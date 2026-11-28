@@ -375,6 +375,10 @@ body[data-tema=vintage]{color-scheme:light;--bg:#f1e8d9;--ink:#3d2418;--mute:#7a
   --btn:linear-gradient(145deg,#f8f1e6,#e8dccb);--btn-ink:#7d2e3a;
   --neu:6px 6px 14px rgba(125,95,75,.32),-6px -6px 14px rgba(255,255,255,.75);--neu-in:inset 4px 4px 10px rgba(125,95,75,.32),inset -4px -4px 10px rgba(255,255,255,.75);
   --pet1:#f3c9b8;--pet2:#c97b6b}
+.pet-wrap .spr,.yo .spr,.prev .spr{width:100%;height:100%;background-repeat:no-repeat;position:relative}
+.spr::before{content:'';position:absolute;left:22%;right:22%;bottom:1%;height:7%;border-radius:50%;background:radial-gradient(rgba(0,0,0,.28),transparent 70%);z-index:-1}
+[data-e=neon] .spr::before,[data-e=lcd] .spr::before,[data-e=doodle] .spr::before{display:none}
+[data-e=lcd] .spr,[data-e=pix128] .spr{image-rendering:pixelated}
 </style>
 <style>html,body{touch-action:manipulation}a,button,label,input,select,textarea,[role=button]{touch-action:manipulation}</style>
 <script>/* Sin zoom con doble toque: touch-action en CSS y, por si el navegador lo ignora, el segundo toque rápido se cambia por un clic normal */
@@ -991,7 +995,8 @@ const DISFRACES={
  abeja:{n:'Abejita',e:'🐝',p1:'#ffe680',p2:'#f2b705',
   atras:`<g fill="rgba(255,255,255,.75)" stroke="#9fd3ff" stroke-width="2"><ellipse cx="22" cy="78" rx="32" ry="19" transform="rotate(-28 22 78)"/><ellipse cx="178" cy="78" rx="32" ry="19" transform="rotate(28 178 78)"/></g><path d="M100 196l-7-12h14z" fill="#2a1420"/>`,
   capucha:`<g stroke="#2a1420" stroke-width="4" stroke-linecap="round" fill="none"><path d="M82 30q-8 -18 -20 -24"/><path d="M118 30q8 -18 20 -24"/></g><circle cx="60" cy="6" r="8" fill="#2a1420"/><circle cx="140" cy="6" r="8" fill="#2a1420"/>${CAPUCHA('#ffd23f')}<g fill="none" stroke="#2a1420" stroke-width="8"><path d="M40 70q60 -40 120 0"/><path d="M24 104q8 -10 18 -10M176 104q-8 -10 -18 -10"/></g>`}};
-const petSVG=(id='pet',fase=S.fase)=>{const g=`url(#${id}g)`,e=(ETAPA[fase]||ETAPA.bebe1)(g),d=DISFRACES[S.disfraz];
+const petSVG=(id='pet',fase=S.fase)=>SPRM[fase]?`<div class="spr" id="${id}" data-f="${fase}"></div>`:petSVG0(id,fase);
+const petSVG0=(id='pet',fase=S.fase)=>{const g=`url(#${id}g)`,e=(ETAPA[fase]||ETAPA.bebe1)(g),d=DISFRACES[S.disfraz];
  return`<svg viewBox="0 0 200 200" id="${id}" data-mood="normal" data-etapa="${fase}" aria-label="Mascota"${d?` data-disfraz="${S.disfraz}" style="--pet1:${d.p1};--pet2:${d.p2}"`:''}>
 <defs><radialGradient id="${id}g" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".25" stop-color="var(--pet1)"/><stop offset="1" stop-color="var(--pet2)"/></radialGradient>
 <radialGradient id="${id}a"><stop offset=".4" stop-color="#ffd34d" stop-opacity=".55"/><stop offset="1" stop-color="#ffd34d" stop-opacity="0"/></radialGradient></defs>
@@ -1527,7 +1532,7 @@ async function batalla(){
   const eq=equipo();eq.forEach(a=>{if(a.usos)yo.usos[a.id]=a.usos});
   const Bt=$('#batalla'),eS=$('#eSpr'),yS=$('#ySpr');Bt.classList.add('on');bloquear(true);
   $('#eNom').textContent=en.n+' '+TIPOS[en.t].e;$('#eNiv').textContent='Nv '+Math.max(1,Math.round(en.pod/4));
-  eS.textContent='';eS._px=null;if(en.px){const sp=spriteEl(en.px,4);eS.appendChild(sp);eS._px=sp._px}else eS.textContent=en.e;eS.style.opacity=1;eS.getAnimations().forEach(x=>x.cancel());yS.innerHTML=petSVG('petB');yS.classList.toggle('grande',nivelIdx()>=3);yS.style.opacity=1;yS.getAnimations().forEach(x=>x.cancel());
+  eS.textContent='';eS._px=null;if(en.px){const sp=spriteEl(en.px,4);eS.appendChild(sp);eS._px=sp._px}else eS.textContent=en.e;eS.style.opacity=1;eS.getAnimations().forEach(x=>x.cancel());yS.innerHTML=petSVG('petB');sprPx(yS);yS.classList.toggle('grande',nivelIdx()>=3);yS.style.opacity=1;yS.getAnimations().forEach(x=>x.cancel());
   $('#yNom').textContent=S.nombre+' '+TIPOS[yo.t].e;$('#yNiv').textContent='Nv '+Math.max(1,Math.round(yo.pod/4));
   const upd=()=>{barra($('#eHp'),en.hp,en.max);barra($('#yHp'),yo.hp,yo.max);$('#yHpn').textContent=Math.max(0,Math.ceil(yo.hp))+'/'+yo.max};upd();
   $('#bMenu').innerHTML='';
@@ -1547,7 +1552,7 @@ async function batalla(){
     if(a.pot){const golpes=a.golpes?Math.floor(rnd(a.golpes[0],a.golpes[1]+1)):1;let total=0,critAlguno=false;
       const g={n:golpes,crit:false,uno:()=>{const crit=Math.random()<(a.crit||.08);if(crit)critAlguno=true;let d=Math.round(danio(yo.pod,a.pot,a.t,yo.atk,en.def,en.t)*(crit?1.5:1));en.hp-=d;total+=d;upd()}};
       if(!a.golpes){g.crit=Math.random()<(a.crit||.08);}
-      if(navigator.vibrate)navigator.vibrate(40);
+      if(navigator.vibrate)navigator.vibrate(40);if(yS._px)yS._px.pose('atk');
       if(a.golpes)await ANIM[a.anim](yS,eS,1,g);
       else{const crit=g.crit;let d=Math.round(danio(yo.pod,a.pot,a.t,yo.atk,en.def,en.t)*(crit?1.5:1));critAlguno=crit;
         const p=ANIM[a.anim](yS,eS,1,g);await espera(a.anim==='rayo'?1300:a.anim==='burbujas'?600:a.anim==='eterno'?500:250);en.hp-=d;total=d;upd();await p}
@@ -1938,6 +1943,31 @@ function evolucionar(forzar){
         for(let k=0;k<10;k++)setTimeout(()=>flota(['✨','💖','⭐'][k%3],rnd(20,r.width-20),rnd(r.height*.2,r.height*.7)),k*90)},450)}},n<6?380:220);
 }
 /* ===== Estilos visuales: 9 maneras de dibujar todo (mascota, huevo, enemigos, ataques y escenarios) ===== */
+
+/* ===== Mascota con hojas de sprites (sprite sheet) hechas en el Taller de animaciones =====
+   Cada etapa con hoja trae un .json (lo exporta el Taller) y un PNG por estilo: una fila por animación.
+   Se anima moviendo background-position cuadro a cuadro, igual que los enemigos. */
+const SPR={bebe1:'/amor/mascota/sprites/gatito_bebe1'};
+const SPR_EST={clay:'plastilina',kawaii:'kawaii',doodle:'doodle',acuarela:'acuarela',papel:'papel',cel:'anime',neon:'neon',lcd:'lcd',pix128:'pixel'};
+const SPRM={};
+for(const f in SPR)fetch(SPR[f]+'.json').then(r=>r.ok?r.json():null).then(m=>{if(!m)return;
+  const ks=Object.keys(m.animaciones);m.cols=Math.max(...ks.map(k=>m.animaciones[k].cuadros));m.filas=ks.length;SPRM[f]=m;
+  if(typeof faseDibujada!=='undefined'){faseDibujada='';try{render()}catch(_){}}}).catch(()=>{});
+// Qué animación toca: dormido con la luz apagada o de noche, feliz mientras come o juega, si no, espera en bucle
+function sprAnim(el){if(el._a)return el._a;const m=el.dataset.mood;if(m==='duerme')return'dormido';if(el.dataset.fijo&&m==='feliz')return'feliz';return'espera'}
+function sprCuadro(el,m,k,i){const a=m.animaciones[k];if(!a)return;const f=a.orden[i%a.orden.length];
+  el.style.backgroundPosition=`${m.cols>1?f/(m.cols-1)*100:0}% ${m.filas>1?a.fila/(m.filas-1)*100:0}%`}
+setInterval(()=>{const t=performance.now();document.querySelectorAll('.spr').forEach(el=>{const m=SPRM[el.dataset.f];if(!m)return;
+  const e=(el.closest('[data-e]')||document.body).dataset.e||'clay',hoja=m.hojas[SPR_EST[e]||'plastilina'];
+  if(el._h!==hoja){el._h=hoja;el.style.backgroundImage=`url(${SPR[el.dataset.f].replace(/[^/]+$/,'')}${hoja})`;el.style.backgroundSize=`${m.cols*100}% ${m.filas*100}%`}
+  const k=sprAnim(el),a=m.animaciones[k];if(!a)return;
+  if(el._k!==k){el._k=k;el._i=0;el._t=0}
+  if(t-(el._t||0)<a.ms)return;el._t=t;sprCuadro(el,m,k,el._i);el._i++;
+  if(el._a&&el._i>=a.orden.length){el._a=null;el._fin&&el._fin()}})},30);
+// En batalla: la mascota usa la misma interfaz que los enemigos (_px.pose)
+function sprPx(caja){const el=caja.querySelector('.spr');caja._px=null;if(!el)return;
+  caja._px={pose(p){const k=p==='atk'?'ataque':p==='hit'?'golpe':null;if(!k)return Promise.resolve();
+    return new Promise(ok=>{el._fin&&el._fin();el._a=k;el._k=null;el._fin=()=>{el._fin=null;ok()}})}}}
 const ESTILOS=[
  {k:'clay',n:'Plastilina',e:'🧸',d:'Claymation',bg:'#e9dccb'},
  {k:'kawaii',n:'Kawaii',e:'🌸',d:'Sticker plano',bg:'#ffe3ee'},
