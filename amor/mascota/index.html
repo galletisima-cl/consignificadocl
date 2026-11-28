@@ -391,6 +391,12 @@ body[data-tema=vintage]{color-scheme:light;--bg:#f1e8d9;--ink:#3d2418;--mute:#7a
 .spr::before{content:'';position:absolute;left:22%;right:22%;bottom:1%;height:7%;border-radius:50%;background:radial-gradient(rgba(0,0,0,.28),transparent 70%);z-index:-1}
 [data-e=neon] .spr::before,[data-e=lcd] .spr::before,[data-e=doodle] .spr::before{display:none}
 [data-e=lcd] .spr,[data-e=pix128] .spr{image-rendering:pixelated}
+/* Reposo: respiración suave (squash & stretch) entre ciclos de la animación de espera */
+.spr.resp{animation:resp 2.6s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes resp{50%{scale:.99 1.025}}
+/* Batalla: el sprite mira a la derecha, hacia el rival (espejo); al recibir golpe se usa el original */
+#ySpr .spr{transform:scaleX(-1)}#ySpr .spr.nm{transform:none}
+@media(prefers-reduced-motion:reduce){.spr.resp{animation:none}}
 </style>
 <style>html,body{touch-action:manipulation}a,button,label,input,select,textarea,[role=button]{touch-action:manipulation}</style>
 <script>/* Sin zoom con doble toque: touch-action en CSS y, por si el navegador lo ignora, el segundo toque rápido se cambia por un clic normal */
@@ -1566,10 +1572,11 @@ async function batalla(){
     if(a.pot){const golpes=a.golpes?Math.floor(rnd(a.golpes[0],a.golpes[1]+1)):1;let total=0,critAlguno=false;
       const g={n:golpes,crit:false,uno:()=>{const crit=Math.random()<(a.crit||.08);if(crit)critAlguno=true;let d=Math.round(danio(yo.pod,a.pot,a.t,yo.atk,en.def,en.t)*(crit?1.5:1));en.hp-=d;total+=d;upd()}};
       if(!a.golpes){g.crit=Math.random()<(a.crit||.08);}
-      if(navigator.vibrate)navigator.vibrate(40);if(yS._px)yS._px.pose('atk');
+      if(navigator.vibrate)navigator.vibrate(40);let finAtk;const pAtk=new Promise(r=>finAtk=r);if(yS._px)yS._px.pose('atk',pAtk);
       if(a.golpes)await ANIM[a.anim](yS,eS,1,g);
       else{const crit=g.crit;let d=Math.round(danio(yo.pod,a.pot,a.t,yo.atk,en.def,en.t)*(crit?1.5:1));critAlguno=crit;
         const p=ANIM[a.anim](yS,eS,1,g);await espera(a.anim==='rayo'?1300:a.anim==='burbujas'?600:a.anim==='eterno'?500:250);en.hp-=d;total=d;upd();await p}
+      finAtk();
       if(a.golpes)await escribe('¡Golpeó '+golpes+' veces!');
       if(critAlguno)await escribe('¡Golpe crítico!');
       const ef=msgEf(eficacia(a.t,en.t));if(ef)await escribe(ef);
@@ -1984,14 +1991,36 @@ function sprCuadro(el,m,k,i){const a=m.animaciones[k];if(!a)return;const f=a.ord
 setInterval(()=>{const t=performance.now();document.querySelectorAll('.spr').forEach(el=>{const m=SPRM[el.dataset.f];if(!m)return;
   const e=(el.closest('[data-e]')||document.body).dataset.e||'clay',hoja=m.hojas[SPR_EST[e]||'plastilina'];
   if(el._h!==hoja){el._h=hoja;el.style.backgroundImage=`url(${SPR[el.dataset.f].replace(/[^/]+$/,'')}${hoja})`;el.style.backgroundSize=`${m.cols*100}% ${m.filas*100}%`}
-  const k=sprAnim(el),a=m.animaciones[k];if(!a)return;
+  const k=sprAnim(el);
+  if(k==='espera'&&m.animaciones.espera){esperaNatural(el,m,t);return}
+  if(el._quieto){el._quieto=0;el.classList.remove('resp')}
+  const a=m.animaciones[k];if(!a)return;
   if(el._k!==k){el._k=k;el._i=0;el._t=0}
-  if(t-(el._t||0)<a.ms)return;el._t=t;sprCuadro(el,m,k,el._i);el._i++;
-  if(el._a&&el._i>=a.orden.length){el._a=null;el._fin&&el._fin()}})},30);
+  if(el._a&&el._i>=a.orden.length){el._a=null;el._fin&&el._fin();return}
+  // Ataque: se queda en la estocada (cuadro del medio) mientras dura el efecto del ataque, y luego vuelve
+  if(el._hold&&k==='ataque'&&el._i===Math.floor(a.orden.length/2)+1)return;
+  if(t-(el._t||0)<a.ms*(k==='ataque'?1.4:1))return;el._t=t;sprCuadro(el,m,k,el._i);el._i++})},30);
+/* Espera natural: en vez de repetir el mismo ciclo sin parar, alterna
+   - reposo en el cuadro neutro con respiración suave (0,8–3,5 s),
+   - el ciclo de espera 1 o 2 veces, a velocidad algo distinta cada vez (±20 %),
+   - y a veces un gesto (la animación feliz) como "tic" espontáneo. */
+function esperaNatural(el,m,t){
+  if(el._k!=='espera'){el._k='espera';el._i=0;el._t=0;el._ciclos=1;el._vel=1;el._fid=null;el._pausa=t+300+Math.random()*1500;el._quieto=0}
+  if(t<el._pausa){if(!el._quieto){el._quieto=1;sprCuadro(el,m,'espera',0);el.classList.add('resp')}return}
+  if(el._quieto){el._quieto=0;el.classList.remove('resp');el._i=0}
+  const fk=el._fid||'espera',A=m.animaciones[fk];
+  if(t-(el._t||0)<A.ms*el._vel)return;el._t=t;sprCuadro(el,m,fk,el._i);el._i++;
+  if(el._i<A.orden.length)return;el._i=0;
+  if(el._fid||--el._ciclos<=0){el._fid=null;el._pausa=t+800+Math.random()*2700;
+    const r=Math.random();el._ciclos=r<.3?2:1;el._vel=.85+Math.random()*.4;
+    if(r>.86&&m.animaciones.feliz)el._fid='feliz'}
+}
 // En batalla: la mascota usa la misma interfaz que los enemigos (_px.pose)
 function sprPx(caja){const el=caja.querySelector('.spr');caja._px=null;if(!el)return;
-  caja._px={pose(p){const k=p==='atk'?'ataque':p==='hit'?'golpe':null;if(!k)return Promise.resolve();
-    return new Promise(ok=>{el._fin&&el._fin();el._a=k;el._k=null;el._fin=()=>{el._fin=null;ok()}})}}}
+  caja._px={pose(p,hasta){const k=p==='atk'?'ataque':p==='hit'?'golpe':null;if(!k)return Promise.resolve();
+    return new Promise(ok=>{el._fin&&el._fin();el._a=k;el._k=null;el._hold=!!hasta;el.classList.toggle('nm',k==='golpe');
+      if(hasta)hasta.then(()=>{el._hold=false});
+      el._fin=()=>{el._fin=null;el._hold=false;el.classList.remove('nm');ok()}})}}}
 const ESTILOS=[
  {k:'clay',n:'Plastilina',e:'🧸',d:'Claymation',bg:'#e9dccb'},
  {k:'kawaii',n:'Kawaii',e:'🌸',d:'Sticker plano',bg:'#ffe3ee'},
