@@ -535,7 +535,7 @@ body[data-tema=vintage]{color-scheme:light;--bg:#f1e8d9;--ink:#3d2418;--mute:#7a
     <button data-a="batalla"><span class="i">⚔️</span>Batalla</button>
     <button data-a="ataques"><span class="i">🗡️</span>Ataques</button>
     <button data-a="estilo"><span class="i">🎨</span>Estilo</button>
-    <button data-a="disfraz"><span class="i">🎭</span>Disfraz</button>
+    <button data-a="disfraz" style="display:none"><span class="i">🎭</span>Disfraz</button>
     <button data-a="cuidados"><span class="i">🩺</span>Cuidados</button>
     <button data-a="luz"><span class="i" id="iLuz">💡</span><span id="tLuz">Luz</span></button>
     <button data-a="diario"><span class="i">📖</span>Diario</button>
@@ -985,6 +985,8 @@ const ETAPA={
   frente:`<path d="M70 34l6-22 12 14 12-20 12 20 12-14 6 22z" fill="#ffd34d" stroke="#c9961a" stroke-width="2" stroke-linejoin="round"/><circle cx="100" cy="22" r="4" fill="var(--red)"/>`})};
 /* Disfraces: un "mameluco" (cambia el color del cuerpo) + capucha que enmarca la cara (en coordenadas de la cara) + detalles detrás del cuerpo */
 const CAPUCHA=c=>`<path fill-rule="evenodd" d="M20 104a80 78 0 1 0 160 0a80 78 0 1 0 -160 0zM44 118a56 44 0 1 0 112 0a56 44 0 1 0 -112 0z" fill="${c}" stroke="rgba(0,0,0,.18)" stroke-width="2"/>`;
+// Disfraces apagados por ahora (28 nov): poner true para volver a activarlos
+const DISFRACES_ON=false;
 const DISFRACES={
  dino:{n:'Dinosaurio',e:'🦖',p1:'#b5ec8c',p2:'#4fae45',
   atras:`<path d="M140 176q40 6 52-26q-22 18 -50 8z" fill="#4fae45"/><path d="M160 168l6-12 6 10zM176 160l7-12 4 12z" fill="#ff9f43"/>`,
@@ -996,7 +998,7 @@ const DISFRACES={
   atras:`<g fill="rgba(255,255,255,.75)" stroke="#9fd3ff" stroke-width="2"><ellipse cx="22" cy="78" rx="32" ry="19" transform="rotate(-28 22 78)"/><ellipse cx="178" cy="78" rx="32" ry="19" transform="rotate(28 178 78)"/></g><path d="M100 196l-7-12h14z" fill="#2a1420"/>`,
   capucha:`<g stroke="#2a1420" stroke-width="4" stroke-linecap="round" fill="none"><path d="M82 30q-8 -18 -20 -24"/><path d="M118 30q8 -18 20 -24"/></g><circle cx="60" cy="6" r="8" fill="#2a1420"/><circle cx="140" cy="6" r="8" fill="#2a1420"/>${CAPUCHA('#ffd23f')}<g fill="none" stroke="#2a1420" stroke-width="8"><path d="M40 70q60 -40 120 0"/><path d="M24 104q8 -10 18 -10M176 104q-8 -10 -18 -10"/></g>`}};
 const petSVG=(id='pet',fase=S.fase)=>SPRM[fase]?`<div class="spr" id="${id}" data-f="${fase}"></div>`:petSVG0(id,fase);
-const petSVG0=(id='pet',fase=S.fase)=>{const g=`url(#${id}g)`,e=(ETAPA[fase]||ETAPA.bebe1)(g),d=DISFRACES[S.disfraz];
+const petSVG0=(id='pet',fase=S.fase)=>{const g=`url(#${id}g)`,e=(ETAPA[fase]||ETAPA.bebe1)(g),d=DISFRACES_ON?DISFRACES[S.disfraz]:null;
  return`<svg viewBox="0 0 200 200" id="${id}" data-mood="normal" data-etapa="${fase}" aria-label="Mascota"${d?` data-disfraz="${S.disfraz}" style="--pet1:${d.p1};--pet2:${d.p2}"`:''}>
 <defs><radialGradient id="${id}g" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".25" stop-color="var(--pet1)"/><stop offset="1" stop-color="var(--pet2)"/></radialGradient>
 <radialGradient id="${id}a"><stop offset=".4" stop-color="#ffd34d" stop-opacity=".55"/><stop offset="1" stop-color="#ffd34d" stop-opacity="0"/></radialGradient></defs>
@@ -1305,7 +1307,7 @@ function dash(){
   const size=()=>{const vv=window.visualViewport;W=vv?vv.width:innerWidth;Hh=vv?vv.height:innerHeight;cv.width=W*dpr;cv.height=Hh*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
     esc=Math.min(W/380,Hh/340);piso=Hh*.66};size();addEventListener('resize',size);
   // Colores del cubo: los de la mascota (o los del disfraz)
-  const cs=getComputedStyle(document.body),dz=DISFRACES[S.disfraz];
+  const cs=getComputedStyle(document.body),dz=DISFRACES_ON?DISFRACES[S.disfraz]:null;
   const c1=dz?dz.p1:(cs.getPropertyValue('--pet1').trim()||'#ffb3c7'),c2=dz?dz.p2:(cs.getPropertyValue('--pet2').trim()||'#ff6f96');
   const N=dashNivel(),DUR=60000,inicio=performance.now();
   let st,intento=0,mejor=0,apreta=false,vivo=true,muerte=0,giro=0,estela=[],trozos=[],sacude=0,completo=false,acc=0,ultimo=inicio,textos=[];
