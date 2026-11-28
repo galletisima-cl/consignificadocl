@@ -109,7 +109,19 @@ svg[data-mood=normal] .m-normal,svg[data-mood=feliz] .m-feliz,svg[data-mood=tris
 .evo-btn{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:9;display:none;flex-direction:column;align-items:center;font-weight:700;font-size:15px;padding:8px 16px;border-radius:16px;background:linear-gradient(135deg,#ffd34d,var(--red));color:#2a0a12;border:0;animation:llama 1.4s ease-in-out infinite}
 .evo-btn small{font-weight:500;font-size:11px}
 .evo-btn.on{display:flex}
-.pet-wrap.evo svg{animation:evoBrillo .38s ease-in-out infinite alternate}
+.pet-wrap.evo svg,.pet-wrap.evo .spr{animation:evoBrillo .38s ease-in-out infinite alternate}
+/* Destellos de evolución: estrellas que se juntan en la mascota (converger) y luego salen disparadas (estallido) */
+.destello{position:absolute;width:var(--t,14px);height:var(--t,14px);margin:calc(var(--t,14px)/-2);pointer-events:none;z-index:21;
+  background:radial-gradient(circle,#fff 0 22%,#ffe14d 45%,#ffb3d1 70%,transparent 72%);
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);filter:drop-shadow(0 0 6px #ffe14d)}
+.destello.junta{animation:dJunta var(--d,1.2s) cubic-bezier(.5,0,.8,.4) var(--r,0s) both}
+.destello.sale{animation:dSale var(--d,.9s) cubic-bezier(.1,.7,.3,1) var(--r,0s) both}
+@keyframes dJunta{0%{transform:translate(var(--x),var(--y)) scale(.2) rotate(0);opacity:0}25%{opacity:1}
+  50%{transform:translate(calc(var(--x)*.55),calc(var(--y)*.55)) scale(1.2) rotate(180deg)}
+  100%{transform:translate(0,0) scale(.3) rotate(540deg);opacity:.2}}
+@keyframes dSale{0%{transform:translate(0,0) scale(.3);opacity:1}60%{opacity:1}
+  100%{transform:translate(var(--x),var(--y)) scale(1.3) rotate(360deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.destello{display:none}}
 @keyframes evoBrillo{from{filter:brightness(1)}to{filter:brightness(0) invert(1) drop-shadow(0 0 18px #ffe14d)}}
 .aura{transform-origin:100px 110px;animation:aura 2.4s ease-in-out infinite}
 @keyframes aura{50%{transform:scale(1.08);opacity:.7}}
@@ -1924,6 +1936,16 @@ function galeria(){$('#galLista').innerHTML='';let nv='';CHILENOS.forEach(c=>{if
   abrir('#shGaleria')}
 
 /* ===== Evolución: silueta brillante que cambia de forma (morph con destellos) ===== */
+/* Destellos: modo 'junta' (vienen desde afuera hacia la mascota) o 'sale' (explotan desde la mascota) */
+function destellos(modo,n=18){
+  const r=stage.getBoundingClientRect(),w=petWrap.getBoundingClientRect(),
+    cx=w.left-r.left+w.width/2,cy=w.top-r.top+w.height/2,R=Math.max(w.width,w.height)*(modo==='sale'?.95:1.1);
+  for(let k=0;k<n;k++){const d=document.createElement('i'),a=k/n*6.283+Math.random()*.5,m=R*(.6+Math.random()*.5);
+    d.className='destello '+modo;d.style.left=cx+'px';d.style.top=cy+'px';
+    d.style.setProperty('--x',Math.cos(a)*m+'px');d.style.setProperty('--y',Math.sin(a)*m+'px');
+    d.style.setProperty('--t',(10+Math.random()*14|0)+'px');d.style.setProperty('--r',(Math.random()*(modo==='sale'?.15:.9)).toFixed(2)+'s');
+    stage.appendChild(d);setTimeout(()=>d.remove(),2600)}
+}
 function evolucionar(forzar){
   if(ocupado)return;
   if(S.fase==='huevo'){if(!forzar)return;S.toques=9;tocarHuevo(new Event('x'));return}
@@ -1935,9 +1957,9 @@ function evolucionar(forzar){
     if(quien===S.listoPor)return toast('Esta evolución la tiene que hacer '+nom(otro(quien))+' 💞');
   }
   ocupado=true;const viejo=petSVG('pet',S.fase),nuevoS=petSVG('pet',sig.id),fl=$('#flash');
-  petWrap.classList.add('evo');if(navigator.vibrate)navigator.vibrate([60,60,60,60,200]);
+  petWrap.classList.add('evo');destellos('junta',22);if(navigator.vibrate)navigator.vibrate([60,60,60,60,200]);
   let n=0;const tic=setInterval(()=>{n++;petWrap.innerHTML=n%2?nuevoS:viejo;
-    if(n>=9){clearInterval(tic);fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');
+    if(n>=9){clearInterval(tic);fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');destellos('sale',26);
       S.fase=sig.id;S.vicNivel=0;S.listo=false;S.listoPor='';faseDibujada='';
       anota((forzar?'(prueba) ':'')+nom(quien)+' lo hizo evolucionar a '+sig.n+' ✨');
       setTimeout(()=>{petWrap.classList.remove('evo');fl.classList.remove('on');ocupado=false;dibujarFase();render();
