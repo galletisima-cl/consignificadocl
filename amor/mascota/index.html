@@ -107,6 +107,7 @@ svg[data-mood=normal] .m-normal,svg[data-mood=feliz] .m-feliz,svg[data-mood=tris
 .huevo-idle{animation:balanceo 2.6s ease-in-out infinite;transform-origin:100px 180px}
 @keyframes balanceo{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
 .evo-btn{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:9;display:none;flex-direction:column;align-items:center;font-weight:700;font-size:15px;padding:8px 16px;border-radius:16px;background:linear-gradient(135deg,#ffd34d,var(--red));color:#2a0a12;border:0;animation:llama 1.4s ease-in-out infinite}
+.es-huevo .acciones button{opacity:.35;filter:grayscale(1)}
 .evo-btn small{font-weight:500;font-size:11px}
 .evo-btn.on{display:flex}
 .pet-wrap.evo svg,.pet-wrap.evo .spr{animation:evoBrillo .38s ease-in-out infinite alternate}
@@ -1063,6 +1064,8 @@ function dibujarFase(){
 }
 function render(){
   simular(ahora());
+  { const h=S.fase==='huevo';document.body.classList.toggle('es-huevo',h);
+    $$('#acciones button').forEach(b=>b.setAttribute('aria-disabled',h?'true':'false')); }
   if(S.fase==='abuelos'){despedida();guardar();return}
   if(faseDibujada!==S.fase)dibujarFase();
   const t=ahora(),noche=esNoche(t),niv=NIVELES.find(n=>n.id===S.fase);
@@ -1219,7 +1222,7 @@ const ACC={cuidados:abrirCuidados,estilo:()=>abrirEstilos(),ataques:()=>{if(S.fa
 function abrirCuidados(){const m=[S.caca&&'💩 hay que limpiar',S.enfermo&&'🤒 está enfermo',S.herido&&'🤕 tiene una herida'].filter(Boolean);
   $('#cuidTxt').textContent=S.fase==='huevo'?'Todavía es un huevo':m.length?'Ahora mismo: '+m.join(' · '):'Está sano y limpio ✨';abrir('#shCuidados')}
 $$('#shCuidados [data-c]').forEach(b=>b.onclick=()=>{audioCtx=audioCtx||(window.AudioContext?new AudioContext():null);cerrarHojas();ACC[b.dataset.c]()});
-$$('#acciones button').forEach(b=>b.onclick=()=>{audioCtx=audioCtx||(window.AudioContext?new AudioContext():null);ACC[b.dataset.a]()});
+$$('#acciones button').forEach(b=>b.onclick=()=>{if(S.fase==='huevo')return toast('Primero tiene que nacer: toca el huevo 🥚');audioCtx=audioCtx||(window.AudioContext?new AudioContext():null);ACC[b.dataset.a]()});
 
 /* ===== Entrenamiento Bebé I: Cortafrutas (tipo Fruit Ninja) ===== */
 function ninja(){
@@ -2000,21 +2003,20 @@ setInterval(()=>{const t=performance.now();document.querySelectorAll('.spr').for
   // Ataque: se queda en la estocada (cuadro del medio) mientras dura el efecto del ataque, y luego vuelve
   if(el._hold&&k==='ataque'&&el._i===Math.floor(a.orden.length/2)+1)return;
   if(t-(el._t||0)<a.ms*(k==='ataque'?1.4:1))return;el._t=t;sprCuadro(el,m,k,el._i);el._i++})},30);
-/* Espera natural: en vez de repetir el mismo ciclo sin parar, alterna
-   - reposo en el cuadro neutro con respiración suave (0,8–3,5 s),
-   - el ciclo de espera 1 o 2 veces, a velocidad algo distinta cada vez (±20 %),
-   - y a veces un gesto (la animación feliz) como "tic" espontáneo. */
+/* Espera: quieto en el cuadro de reposo (el de ojos abiertos, lo elige el Taller) y solo "infla y desinfla" (respiración) */
 function esperaNatural(el,m,t){
-  if(el._k!=='espera'){el._k='espera';el._i=0;el._t=0;el._ciclos=1;el._vel=1;el._fid=null;el._pausa=t+300+Math.random()*1500;el._quieto=0}
-  if(t<el._pausa){if(!el._quieto){el._quieto=1;sprCuadro(el,m,'espera',0);el.classList.add('resp')}return}
-  if(el._quieto){el._quieto=0;el.classList.remove('resp');el._i=0}
-  const fk=el._fid||'espera',A=m.animaciones[fk];
-  if(t-(el._t||0)<A.ms*el._vel)return;el._t=t;sprCuadro(el,m,fk,el._i);el._i++;
-  if(el._i<A.orden.length)return;el._i=0;
-  if(el._fid||--el._ciclos<=0){el._fid=null;el._pausa=t+800+Math.random()*2700;
-    const r=Math.random();el._ciclos=r<.3?2:1;el._vel=.85+Math.random()*.4;
-    if(r>.86&&m.animaciones.feliz)el._fid='feliz'}
+  if(el._k!=='espera'||!el._quieto){el._k='espera';el._quieto=1;sprCuadro(el,m,'espera',m.reposo||0);el.classList.add('resp')}
 }
+/* Al tocar la mascota reacciona al azar: se hace la golpeada (💢) o se pone feliz (💖) */
+function reaccionTocar(e){
+  const el=petWrap.querySelector('.spr');if(!el||!vive()||S.fase==='huevo'||ocupado||el._a)return;
+  const m=SPRM[el.dataset.f];if(!m||el.dataset.mood==='duerme')return;
+  const k=Math.random()<.5?'golpe':'feliz';if(!m.animaciones[k])return;
+  el.classList.remove('resp');el._quieto=0;el._a=k;el._k=null;el._fin=()=>{el._fin=null};
+  const r=stage.getBoundingClientRect();if(typeof flota==='function')flota(k==='golpe'?'💢':'💖',e.clientX-r.left,e.clientY-r.top-20,k==='golpe'?'#ff5a5a':'#ff8fc8');
+  if(navigator.vibrate)navigator.vibrate(k==='golpe'?[30,30,30]:20);
+}
+petWrap.addEventListener('pointerdown',reaccionTocar);
 // En batalla: la mascota usa la misma interfaz que los enemigos (_px.pose)
 function sprPx(caja){const el=caja.querySelector('.spr');caja._px=null;if(!el)return;
   caja._px={pose(p,hasta){const k=p==='atk'?'ataque':p==='hit'?'golpe':null;if(!k)return Promise.resolve();
