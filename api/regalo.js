@@ -13,6 +13,8 @@
 //   POST {accion:"cuaderno", r:SLUG, s?, op}  → cuaderno de citas compartido (lo editan los dos con el link del regalo)
 //   POST {accion:"mascota", r, s?, op:"leer", v?}  → estado compartido del Virtual Monster ({v, estado} o {v, igual:true})
 //   POST {accion:"mascota", r, s?, op:"guardar", v, estado} → guarda si v es la versión actual; si no, 409 con lo último
+//   POST {accion:"prefieres", r, s?, op:"leer"|"enviar"|"adivinar", quien?, k?, elige?, id?, adivina?} → ¿Qué preferirías? (datos._prefieres)
+//   POST {accion:"record", r, s?, op?:"leer", quien?, juego, valor} → récords de los minijuegos (datos._records)
 //   POST {accion:"preguntas", r, s?, op:"leer"|"guardar", quien?, cat?, resp?} → juego de preguntas entre los dos (datos._preguntas)
 //   POST {accion:"abierto", r, s?, juegos?} → anota que quien recibe ya abrió el regalo (y si desbloqueó los juegos)
 //   POST {accion:"entrarPara", r, pass} → sesión de quien recibe (si le puso contraseña a su regalo)
@@ -145,6 +147,7 @@ function revisar(fila, s) {
   return { soy };
 }
 // Juego de preguntas: categoría → [cantidad de preguntas, opciones por pregunta]. Debe calzar con PREGUNTAS de /amor/index.html
+const PREF_N = 60; // cantidad de dilemas de ¿Qué preferirías? (PREFIERES en /amor/index.html)
 const PREG_CATS = { reaccion: [6, 4], situaciones: [6, 4], descanso: [6, 4], relaciones: [6, 4], conflictos: [6, 4], viajes: [6, 2], comida: [6, 2], tech: [6, 2], metas: [6, 2], pop: [6, 2] };
 const MAX_MASCOTA = 60000; // caracteres del estado de la mascota
 
@@ -468,6 +471,82 @@ module.exports = async (req, res) => {
         if (nueva) subs = [nueva, ...subs].slice(0, PUSH.MAX_SUBS);
         return { cambio: { datos: Object.assign({}, fila.datos, { _push: subs }) }, ok: { ok: true, activos: !!nueva } };
       }, "No se pudieron guardar los avisos");
+      res.status(out.status).json(out.j);
+      return;
+    }
+
+    /* ¿Qué preferirías?: uno elige un dilema (k = índice en PREFIERES de /amor/index.html) y su respuesta (elige 0=A, 1=B);
+       el otro adivina qué eligió. datos._prefieres = [{id, k, de:'de'|'para', elige, adivina:null|0|1, at, atR}] (máx. 80, se borran los más viejos). */
+    if (b.accion === "prefieres") {
+      const slug = slugOk(b.r);
+      if (b.op === "leer") {
+        const r0 = await db("amor_regalos?select=id,token_hash,datos&slug=eq." + slug);
+        const fila = r0.ok && Array.isArray(r0.j) && r0.j[0];
+        const rv = revisar(fila, b.s); if (rv.status) { res.status(rv.status).json(rv.j); return; }
+        res.status(200).json({ lista: fila.datos._prefieres || [] }); return;
+      }
+      let filaOk = null, quien = "", aviso = null;
+      const out = await cambiar("slug=eq." + slug, fila => {
+        const rv = revisar(fila, b.s); if (rv.status) return rv;
+        quien = rv.soy || (b.quien === "de" || b.quien === "para" ? b.quien : "");
+        if (!quien) return corta(400, "Falta saber quién eres");
+        const lista = (fila.datos._prefieres || []).slice(), d = fila.datos, yo = (quien === "de" ? d.de : d.para) || "Alguien";
+        if (b.op === "enviar") {
+          const k = Math.round(+b.k), e = Math.round(+b.elige);
+          if (!(k >= 0 && k < PREF_N) || (e !== 0 && e !== 1)) return corta(400, "Pregunta no válida");
+          if (lista.some(x => x.k === k && x.de === quien && x.adivina == null)) return corta(409, "Ya le mandaste esa pregunta");
+          lista.push({ id: rand(4), k, de: quien, elige: e, adivina: null, at: Date.now() });
+          while (lista.length > 80) lista.shift();
+          aviso = { title: "🤔 " + txtAviso(yo, 30) + " te mandó un ¿Qué preferirías?", body: "Adivina qué eligió.", tag: "prefieres-" + slug };
+        } else if (b.op === "adivinar") {
+          const it = lista.find(x => x.id === String(b.id || ""));
+          const g = Math.round(+b.adivina);
+          if (!it || it.de === quien) return corta(400, "Esa pregunta no es para ti");
+          if (it.adivina != null) return { status: 200, j: { lista } };
+          if (g !== 0 && g !== 1) return corta(400, "Elige A o B");
+          Object.assign(it, { adivina: g, atR: Date.now() });
+          aviso = { title: (g === it.elige ? "✔ " : "✖ ") + txtAviso(yo, 30) + (g === it.elige ? " adivinó lo que elegiste" : " no adivinó lo que elegiste"), body: "Mira su respuesta en ¿Qué preferirías?", tag: "prefieres-r-" + slug };
+        } else return corta(400, "Acción no válida");
+        filaOk = fila;
+        return { cambio: { datos: Object.assign({}, fila.datos, { _prefieres: lista }) }, ok: { lista } };
+      }, "No se pudo guardar");
+      if (out.status === 200 && filaOk && aviso)
+        await avisar(filaOk, [{ para: quien === "de" ? "Ella" : "Él", aviso: Object.assign(aviso, { url: "/amor/?r=" + slug + "#prefieres" }) }], String(b.ep || ""));
+      res.status(out.status).json(out.j);
+      return;
+    }
+
+    /* Minijuegos (topo, Miso Rush, puzzle): récord de cada uno en datos._records = { de: {juego: valor}, para: {...} }.
+       Topo y Miso Rush: más es mejor. Puzzle: segundos, menos es mejor. */
+    if (b.accion === "record") {
+      const slug = slugOk(b.r), juego = String(b.juego || ""), menos = juego === "puzzle";
+      if (b.op === "leer") {
+        const r0 = await db("amor_regalos?select=id,token_hash,datos&slug=eq." + slug);
+        const fila = r0.ok && Array.isArray(r0.j) && r0.j[0];
+        const rv = revisar(fila, b.s); if (rv.status) { res.status(rv.status).json(rv.j); return; }
+        res.status(200).json({ records: fila.datos._records || { de: {}, para: {} } }); return;
+      }
+      if (!["topo", "miso", "puzzle"].includes(juego)) { res.status(400).json({ error: "Ese juego no existe" }); return; }
+      const v = Math.round(+b.valor);
+      if (!(v >= (menos ? 1 : 0) && v <= 100000)) { res.status(400).json({ error: "Puntaje no válido" }); return; }
+      let filaOk = null, quien = "", nuevoTop = false;
+      const out = await cambiar("slug=eq." + slug, fila => {
+        const rv = revisar(fila, b.s); if (rv.status) return rv;
+        quien = rv.soy || (b.quien === "de" || b.quien === "para" ? b.quien : "");
+        if (!quien) return corta(400, "Falta saber quién eres");
+        const rc = Object.assign({ de: {}, para: {} }, fila.datos._records || {}), ant = rc[quien][juego];
+        if (ant != null && (menos ? v >= ant : v <= ant)) return { status: 200, j: { records: rc, mejor: false } };
+        const otro = rc[quien === "de" ? "para" : "de"][juego];
+        nuevoTop = otro != null && (menos ? v < otro : v > otro);
+        rc[quien] = Object.assign({}, rc[quien], { [juego]: v });
+        filaOk = fila;
+        return { cambio: { datos: Object.assign({}, fila.datos, { _records: rc }) }, ok: { records: rc, mejor: true } };
+      }, "No se pudo guardar el récord");
+      if (out.status === 200 && filaOk && nuevoTop) {
+        const d = filaOk.datos, yo = quien === "de" ? d.de : d.para, nom = { topo: "Pégale al topo", miso: "Miso Rush", puzzle: "Puzzle" }[juego];
+        await avisar(filaOk, [{ para: quien === "de" ? "Ella" : "Él", aviso: { title: "🏆 " + txtAviso(yo || "Alguien", 30) + " te superó en " + nom,
+          body: "Nuevo récord: " + (menos ? v + " s" : v + " puntos") + ". ¿Le ganas?", url: "/amor/?r=" + slug + "#minijuegos", tag: "record-" + slug + "-" + juego } }], String(b.ep || ""));
+      }
       res.status(out.status).json(out.j);
       return;
     }
