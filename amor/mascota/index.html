@@ -2008,9 +2008,9 @@ setInterval(()=>{const t=performance.now();document.querySelectorAll('.spr').for
 function esperaNatural(el,m,t){
   const prox=()=>t+10000+Math.random()*5000;
   if(el._k!=='espera'){el._k='espera';el._mov=0;el._sig=prox();el._quieto=0}
-  if(!el._mov&&t>=el._sig){el._mov=1;el._i=0;el._t=0;el._quieto=0;el.classList.remove('resp')}
+  if(!el._mov&&t>=el._sig){el._mov=1;el._i=Math.max(0,m.animaciones.espera.orden.indexOf(m.reposo||0));el._n=0;el._t=0;el._quieto=0;el.classList.remove('resp')}
   if(el._mov){const A=m.animaciones.espera;if(t-(el._t||0)<A.ms)return;el._t=t;
-    sprCuadro(el,m,'espera',el._i);el._i++;if(el._i<A.orden.length)return;el._mov=0;el._sig=prox()}
+    el._i++;el._n++;sprCuadro(el,m,'espera',el._i);if(el._n<A.orden.length)return;el._mov=0;el._sig=prox()}
   if(!el._quieto){el._quieto=1;sprCuadro(el,m,'espera',m.reposo||0);el.classList.add('resp')}
 }
 /* Al tocar la mascota reacciona al azar: se hace la golpeada (💢) o se pone feliz (💖) */
