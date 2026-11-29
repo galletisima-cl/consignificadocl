@@ -2039,7 +2039,9 @@ const ESTILOS=[
  {k:'neon',n:'Neón',e:'💡',d:'Líneas que brillan',bg:'#130a22'},
  {k:'lcd',n:'Tamagotchi',e:'📟',d:'Pantalla LCD',bg:'#b9c7a0'},
  {k:'pix128',n:'Pixel 128',e:'👾',d:'Pixel art HD',bg:'#94d0ff'}];
-const estilo=()=>ESTILOS.some(x=>x.k===S.estilo)?S.estilo:'clay';
+const ESTILO_KEY='mascota-estilo';
+const estilo=()=>{if(!ESTILOS.some(x=>x.k===S.estilo)){let g=null;try{g=localStorage.getItem(ESTILO_KEY)}catch(_){}
+  if(ESTILOS.some(x=>x.k===g))S.estilo=g}return ESTILOS.some(x=>x.k===S.estilo)?S.estilo:'clay'};
 const PASOS={clay:83,papel:83,doodle:125,lcd:250,pix128:60};
 // Stop-motion: en estos estilos todas las animaciones (ataques, golpes, saltos) avanzan a saltos, como cuadros dibujados uno por uno
 {const _an=Element.prototype.animate;Element.prototype.animate=function(k,o){const p=PASOS[document.body.dataset.e];
@@ -2120,7 +2122,7 @@ function hojaEstilo(id){const k=estilo(),key=id+'|'+k;if(HOJAE[key])return HOJAE
 /* --- Hoja para elegir el estilo, con vista previa de la mascota en cada uno --- */
 function abrirEstilos(){const fase=S.fase==='huevo'||S.fase==='abuelos'?'bebe1':S.fase,act=estilo();
   $('#estLista').innerHTML=ESTILOS.map(x=>`<button data-k="${x.k}" class="${x.k===act?'on':''}"><div class="prev" data-e="${x.k}" style="background:${x.bg}">${petSVG('pv'+x.k,fase)}</div><b>${x.e} ${x.n}</b><small style="color:var(--mute)">${x.d}</small></button>`).join('');
-  $$('#estLista button').forEach(b=>b.onclick=()=>{S.estilo=b.dataset.k;$$('#estLista button').forEach(x=>x.classList.toggle('on',x===b));
+  $$('#estLista button').forEach(b=>b.onclick=()=>{S.estilo=b.dataset.k;try{localStorage.setItem(ESTILO_KEY,S.estilo)}catch(_){}$$('#estLista button').forEach(x=>x.classList.toggle('on',x===b));
     const x=ESTILOS.find(e=>e.k===S.estilo);anota(nom(quien)+' cambió el estilo a '+x.n+' '+x.e);aplicarEstilo();guardar();render()});
   abrir('#shEstilo')}
 
