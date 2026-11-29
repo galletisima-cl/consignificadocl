@@ -2003,9 +2003,15 @@ setInterval(()=>{const t=performance.now();document.querySelectorAll('.spr').for
   // Ataque: se queda en la estocada (cuadro del medio) mientras dura el efecto del ataque, y luego vuelve
   if(el._hold&&k==='ataque'&&el._i===Math.floor(a.orden.length/2)+1)return;
   if(t-(el._t||0)<a.ms*(k==='ataque'?1.4:1))return;el._t=t;sprCuadro(el,m,k,el._i);el._i++})},30);
-/* Espera: quieto en el cuadro de reposo (el de ojos abiertos, lo elige el Taller) y solo "infla y desinfla" (respiración) */
+/* Espera: quieto en el cuadro de reposo (ojos abiertos) "inflando y desinflando" (respiración),
+   y cada 10–15 s (al azar) hace una vez la animación de espera completa y vuelve al reposo. */
 function esperaNatural(el,m,t){
-  if(el._k!=='espera'||!el._quieto){el._k='espera';el._quieto=1;sprCuadro(el,m,'espera',m.reposo||0);el.classList.add('resp')}
+  const prox=()=>t+10000+Math.random()*5000;
+  if(el._k!=='espera'){el._k='espera';el._mov=0;el._sig=prox();el._quieto=0}
+  if(!el._mov&&t>=el._sig){el._mov=1;el._i=0;el._t=0;el._quieto=0;el.classList.remove('resp')}
+  if(el._mov){const A=m.animaciones.espera;if(t-(el._t||0)<A.ms)return;el._t=t;
+    sprCuadro(el,m,'espera',el._i);el._i++;if(el._i<A.orden.length)return;el._mov=0;el._sig=prox()}
+  if(!el._quieto){el._quieto=1;sprCuadro(el,m,'espera',m.reposo||0);el.classList.add('resp')}
 }
 /* Al tocar la mascota reacciona al azar: se hace la golpeada (💢) o se pone feliz (💖) */
 function reaccionTocar(e){
