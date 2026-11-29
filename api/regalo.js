@@ -13,6 +13,7 @@
 //   POST {accion:"cuaderno", r:SLUG, s?, op}  → cuaderno de citas compartido (lo editan los dos con el link del regalo)
 //   POST {accion:"mascota", r, s?, op:"leer", v?}  → estado compartido del Virtual Monster ({v, estado} o {v, igual:true})
 //   POST {accion:"mascota", r, s?, op:"guardar", v, estado} → guarda si v es la versión actual; si no, 409 con lo último
+//   POST {accion:"preguntas", r, s?, op:"leer"|"guardar", quien?, cat?, resp?} → juego de preguntas entre los dos (datos._preguntas)
 //   POST {accion:"abierto", r, s?, juegos?} → anota que quien recibe ya abrió el regalo (y si desbloqueó los juegos)
 //   POST {accion:"entrarPara", r, pass} → sesión de quien recibe (si le puso contraseña a su regalo)
 //   POST {accion:"clavePara", r, s?, passActual?, passNueva?, email?, quitar?} → quien recibe pone, cambia o quita su contraseña
@@ -143,6 +144,8 @@ function revisar(fila, s) {
   if (protegido(fila.datos) && !soy) return corta(401, "Este regalo tiene contraseña", { bloqueado: true });
   return { soy };
 }
+// Juego de preguntas: categoría → [cantidad de preguntas, opciones por pregunta]. Debe calzar con PREGUNTAS de /amor/index.html
+const PREG_CATS = { reaccion: [6, 4], situaciones: [6, 4], descanso: [6, 4], relaciones: [6, 4], conflictos: [6, 4], viajes: [6, 2], comida: [6, 2], tech: [6, 2], metas: [6, 2], pop: [6, 2] };
 const MAX_MASCOTA = 60000; // caracteres del estado de la mascota
 
 /* Avisos */
@@ -465,6 +468,41 @@ module.exports = async (req, res) => {
         if (nueva) subs = [nueva, ...subs].slice(0, PUSH.MAX_SUBS);
         return { cambio: { datos: Object.assign({}, fila.datos, { _push: subs }) }, ok: { ok: true, activos: !!nueva } };
       }, "No se pudieron guardar los avisos");
+      res.status(out.status).json(out.j);
+      return;
+    }
+
+    /* Juego de preguntas (inspirado en SUSH): cada uno responde una categoría y, cuando los dos la terminan, se comparan.
+       datos._preguntas = { de: {cat: [índices]}, para: {cat: [índices]} }. Una vez respondida, la categoría no se cambia. */
+    if (b.accion === "preguntas") {
+      const slug = slugOk(b.r);
+      if (b.op === "leer") {
+        const r0 = await db("amor_regalos?select=id,token_hash,datos&slug=eq." + slug);
+        const fila = r0.ok && Array.isArray(r0.j) && r0.j[0];
+        const rv = revisar(fila, b.s); if (rv.status) { res.status(rv.status).json(rv.j); return; }
+        res.status(200).json({ resp: fila.datos._preguntas || { de: {}, para: {} } }); return;
+      }
+      const cat = String(b.cat || ""), forma = PREG_CATS[cat];
+      if (!forma) { res.status(400).json({ error: "Esa categoría no existe" }); return; }
+      const resp = Array.isArray(b.resp) ? b.resp.map(x => Math.round(+x)) : [];
+      if (resp.length !== forma[0] || resp.some(x => !(x >= 0 && x < forma[1]))) { res.status(400).json({ error: "Faltan respuestas" }); return; }
+      let filaOk = null, quien = "";
+      const out = await cambiar("slug=eq." + slug, fila => {
+        const rv = revisar(fila, b.s); if (rv.status) return rv;
+        quien = rv.soy || (b.quien === "de" || b.quien === "para" ? b.quien : "");
+        if (!quien) return corta(400, "Falta saber quién eres");
+        const pr = Object.assign({ de: {}, para: {} }, fila.datos._preguntas || {});
+        if (pr[quien][cat]) return { status: 200, j: { resp: pr, ya: true } };
+        pr[quien] = Object.assign({}, pr[quien], { [cat]: resp });
+        filaOk = fila;
+        return { cambio: { datos: Object.assign({}, fila.datos, { _preguntas: pr }) }, ok: { resp: pr } };
+      }, "No se pudieron guardar tus respuestas");
+      if (out.status === 200 && filaOk && !out.j.ya) {
+        const d = filaOk.datos, yo = quien === "de" ? d.de : d.para, otro = quien === "de" ? "para" : "de";
+        const ambos = out.j.resp && out.j.resp[otro] && out.j.resp[otro][cat];
+        await avisar(filaOk, [{ para: otro === "de" ? "Él" : "Ella", aviso: { title: ambos ? "💬 ¡Ya están los resultados!" : "💬 " + txtAviso(yo || "Alguien", 30) + " respondió sus preguntas",
+          body: ambos ? "Miren cuántas respuestas coincidieron." : "Te toca a ti: responde y comparen.", url: "/amor/?r=" + slug + "#preguntas", tag: "preguntas-" + slug } }], String(b.ep || ""));
+      }
       res.status(out.status).json(out.j);
       return;
     }
