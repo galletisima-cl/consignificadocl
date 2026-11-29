@@ -2007,7 +2007,7 @@ function evolucionar(forzar){
 /* ===== Mascota con hojas de sprites (sprite sheet) hechas en el Taller de animaciones =====
    Cada etapa con hoja trae un .json (lo exporta el Taller) y un PNG por estilo: una fila por animación.
    Se anima moviendo background-position cuadro a cuadro, igual que los enemigos. */
-const SPR={bebe1:'/amor/mascota/sprites/gatito_bebe1',bebe2:'/amor/mascota/sprites/gatito_bebe2'};
+const SPR={bebe1:'/amor/mascota/sprites/gatito_bebe1',bebe2:'/amor/mascota/sprites/gatito_bebe2',novato:'/amor/mascota/sprites/gatito_novato',rebelde:'/amor/mascota/sprites/gatito_rebelde'};
 const SPR_EST={clay:'plastilina',kawaii:'kawaii',doodle:'doodle',acuarela:'acuarela',papel:'papel',cel:'anime',neon:'neon',lcd:'lcd',pix128:'pixel'};
 const SPRM={};
 for(const f in SPR)fetch(SPR[f]+'.json').then(r=>r.ok?r.json():null).then(m=>{if(!m)return;
