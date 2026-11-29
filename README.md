@@ -2,7 +2,7 @@
 
 Regalos digitales para pareja, familia y amistad: fotos, cartas, canciones, juegos entre los dos y sorpresas. Se abren con un link, un código QR o una tarjeta NFC.
 
-- Regalo y editor: `amor/index.html` (la raíz de consignificado.cl redirige a `/amor/`)
+- Portada: `index.html` · Regalo y editor: `amor/index.html`
 - Términos y privacidad: `amor/terminos.html`
 - Panel de tarjetas: `amor/tarjetas.html`
 - Virtual Monster (en pausa): `amor/mascota/index.html`
@@ -12,4 +12,4 @@ Variables en Vercel: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` y `ADMIN_KEY` (opcio
 
 Rama de trabajo: `consignificadocl`.
 
-> `index.html` de la raíz, `api/track.js`, `api/informe.js` y `supabase/schema.sql` son de la demo antigua de perfil NFC para negocios; no los usa el regalo.
+> La portada es `index.html`. `demo-negocio.html`, `api/track.js`, `api/informe.js` y `supabase/schema.sql` son de la demo antigua de perfil NFC para negocios; no los usa el regalo.
