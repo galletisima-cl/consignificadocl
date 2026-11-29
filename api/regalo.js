@@ -284,14 +284,14 @@ module.exports = async (req, res) => {
         res.setHeader("Cache-Control", "public, max-age=300");
         res.status(200).send(JSON.stringify({
           id: inicio, name: d.para ? marca + " · " + String(d.para).slice(0, 20) : marca, short_name: marca,
-          description: "Un regalo con fotos, cartas, juegos y un Virtual Monster para cuidar entre los dos.",
+          description: "Un regalo con fotos, cartas, juegos y sorpresas.",
           start_url: inicio, scope: "/amor/", display: "standalone", orientation: "portrait", lang: "es-CL",
           background_color: "#14060d", theme_color: color,
           icons: [
             { src: "/amor/icono-192.png", sizes: "192x192", type: "image/png" },
             { src: "/amor/icono-512.png", sizes: "512x512", type: "image/png" },
             { src: "/amor/icono-mask-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }],
-          shortcuts: slug ? [{ name: "Virtual Monster", url: "/amor/mascota/?r=" + slug, icons: [{ src: "/amor/mascota/icono-192.png", sizes: "192x192" }] }] : []
+          shortcuts: [] // Virtual Monster en pausa (Próximamente). Para activarlo: slug ? [{ name: "Virtual Monster", url: "/amor/mascota/?r=" + slug, icons: [{ src: "/amor/mascota/icono-192.png", sizes: "192x192" }] }] : []
         }));
         return;
       }

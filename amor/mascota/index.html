@@ -8,6 +8,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Virtual Monster">
+<script>/* En pausa (Próximamente): vuelve al regalo. Para seguir probándola: abrir una vez con ?prueba=1 (queda guardado en este celular; ?prueba=0 lo quita). Para activarla para todos: MASCOTA_PAUSA=false aquí y MASCOTA_ON=true en /amor/index.html */
+(function(){var MASCOTA_PAUSA=true;if(!MASCOTA_PAUSA)return;var q=new URLSearchParams(location.search),k='mascota-prueba';
+try{if(q.get('prueba')==='1')localStorage.setItem(k,'1');if(q.get('prueba')==='0')localStorage.removeItem(k);if(localStorage.getItem(k)==='1')return}catch(e){}
+var r=(q.get('r')||'').toLowerCase().replace(/[^a-z0-9-]/g,'');location.replace('/amor/'+(r?'?r='+encodeURIComponent(r):''));})();
+</script>
 <script>/* Desde un regalo, es la misma app del regalo (manifest de ese regalo); suelto, la app del Virtual Monster */
 (function(){var r=(new URLSearchParams(location.search).get('r')||'').toLowerCase().replace(/[^a-z0-9-]/g,'');var l=document.createElement('link');l.rel='manifest';l.href=r?'/api/regalo?manifest='+encodeURIComponent(r):'/amor/mascota/manifest.json';document.head.appendChild(l)})();</script>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">

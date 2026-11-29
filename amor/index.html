@@ -536,7 +536,7 @@ body[data-tema=navidad] h1,body[data-tema=navidad] h2{color:#ffe7a8}
 
   <section class="sec" data-sec="sorpresa" data-sigue="1">
     <h2>El último regalo: 2 juegos</h2>
-    <p class="hint">Al acertar todas las preguntas se desbloquean <b>🥚 Virtual Monster</b> (la mascota virtual que cuidan entre los dos) y <b>🗝️ <span id="nEscape">Escape room de parejas</span></b> (próximamente).</p>
+    <p class="hint" id="hintJuegos">Al acertar todas las preguntas se desbloquean <b>🥚 Virtual Monster</b> (la mascota virtual que cuidan entre los dos) y <b>🗝️ <span id="nEscape">Escape room de parejas</span></b> (próximamente).</p>
     <label for="fFinal">Mensaje que acompaña la sorpresa (opcional)</label><textarea id="fFinal" style="min-height:100px"></textarea>
     <button class="ghost" id="btnFinal" type="button" style="margin-top:8px">Usar el mensaje sugerido</button>
   </section>
@@ -637,8 +637,12 @@ const PREG_T={
     {q:'¿Quién le debe plata a quién?',ops:['Yo a ti','Tú a mí','Ya perdimos la cuenta','Mejor no hablemos de eso']},
     {q:'¿Qué pedimos siempre cuando salimos?',ops:['Papas fritas','Completos','Pizza','Lo que sea, pero con mayo']},
     {q:'¿Cuál es nuestro chiste interno?',ops:['','','','']}]};
-/* Mensaje que acompaña la sorpresa: habla de la mascota que cuidan juntos */
-const FINALES={amor: 'Estos juegos son para los dos. Nos toca cuidar juntos a nuestra mascota virtual: darle de comer, entrenarla y verla crecer. Te amo.', familia: 'Estos juegos son para los dos. Tenemos una mascota virtual para cuidar juntos: darle de comer, jugar con ella y verla crecer.', amistad: 'Estos juegos son para los dos. Nos tocó una mascota virtual para cuidar en equipo: hay que darle de comer, entrenarla y que no se nos muera. ¡Cuento contigo!'};
+/* VirPet Monster en pausa: false = sale como "Próximamente" en el menú y en la sorpresa (y /amor/mascota/ vuelve al regalo). true = activo. */
+const MASCOTA_ON=false;
+/* Mensaje que acompaña la sorpresa: con la mascota activa habla de ella; en pausa, uno sin mascota */
+const FINALES_MASCOTA={amor: 'Estos juegos son para los dos. Nos toca cuidar juntos a nuestra mascota virtual: darle de comer, entrenarla y verla crecer. Te amo.', familia: 'Estos juegos son para los dos. Tenemos una mascota virtual para cuidar juntos: darle de comer, jugar con ella y verla crecer.', amistad: 'Estos juegos son para los dos. Nos tocó una mascota virtual para cuidar en equipo: hay que darle de comer, entrenarla y que no se nos muera. ¡Cuento contigo!'};
+const FINALES=MASCOTA_ON?FINALES_MASCOTA:{amor:'Estos juegos son para los dos y muy pronto vamos a poder jugarlos juntos. Te amo.',familia:'Estos juegos son para los dos y muy pronto vamos a poder jugarlos juntos.',amistad:'Estos juegos son para los dos y muy pronto los vamos a jugar en equipo. ¡Cuento contigo!'};
+const esFinalMascota=t=>Object.values(FINALES_MASCOTA).includes(t);
 const PREMIOS={
   amor:['Un masaje de 15 minutos','Desayuno en la cama','Tú eliges la película','Cena que tú elijas','Un día sin lavar la loza','Salida sorpresa'],
   familia:['Un abrazo de un minuto','Tú eliges el almuerzo del domingo','Te libro de una tarea de la casa','Helado a elección','Tú eliges la película','Una tarde solo para los dos'],
@@ -756,7 +760,7 @@ const S={
   ruleta:{on:true,items:['Un masaje de 15 minutos','Desayuno en la cama','Tú eliges la película','Cena que tú elijas','Un día sin lavar la loza','Una carta escrita a mano','Salida sorpresa','Un abrazo de un minuto']},
   citas:['Picnic al atardecer','Ver las estrellas lejos de la ciudad','Cocinar juntos una receta nueva'],
   qs:[{q:'¿Dónde fue nuestra primera cita?',ops:['En la costanera','En el cine','En un café',''],ok:0},{q:'¿Cómo se llama nuestra perrita?',ops:['Luna','Canela','Mora',''],ok:1}],
-  final:'Estos juegos son para los dos. Nos toca cuidar juntos a nuestra mascota virtual: darle de comer, entrenarla y verla crecer. Te amo.',
+  final:FINALES.amor,
   cartas:[{t:'Abre cuando me extrañes',x:'Cierra los ojos y piensa en nuestro último abrazo. Ya falta menos para el próximo. Te amo.'},{t:'Buenos días, mi amor',x:'Que tengas un día lindo. Acuérdate de que alguien está pensando en ti y sonriendo.'}]
 };
 let ED=null,online=false,RECIP=false,SOY=null,PROT=false,ABIERTO=false,JUEGOS=false,MENU=false;
@@ -787,7 +791,7 @@ const pack=()=>({fondo:S.fondo,tipo:S.tipo,rolDe:S.rolDe,rolPara:S.rolPara,de:S.
   video:med(S.video),voz:med(S.voz)});
 function unpack(d,base){
   for(const k of['de','para','fecha','cancion','yt','carta','final','telDe','telPara'])S[k]=d[k]||'';
-  S.tema=d.tema||'pasion';S.tl=d.tl||[];S.tipo=d.tipo||'amor';if(/nuestro hijo/i.test(S.final))S.final=FINALES[S.tipo]||FINALES.amor;S.fondo=FONDOS[d.fondo]?d.fondo:'corazones';S.rolDe=d.rolDe||'';S.rolPara=d.rolPara||'';
+  S.tema=d.tema||'pasion';S.tl=d.tl||[];S.tipo=d.tipo||'amor';if(/nuestro hijo/i.test(S.final)||(!MASCOTA_ON&&esFinalMascota(S.final)))S.final=FINALES[S.tipo]||FINALES.amor;S.fondo=FONDOS[d.fondo]?d.fondo:'corazones';S.rolDe=d.rolDe||'';S.rolPara=d.rolPara||'';
   S.qs=(d.qs||[]).map(q=>q.ops?q:{q:q.q,ops:[q.ok,...String(q.no||'').split('|')].map(s=>s.trim()).concat(['','','']).slice(0,4),ok:0});
   S.cielo=Object.assign({on:false,ciudad:'santiago',f:d.fecha||'',h:'22:00'},d.cielo||{});
   S.wrapped=!!d.wrapped;S.ruleta=Object.assign({on:false,items:[]},d.ruleta||{});
@@ -1044,6 +1048,7 @@ function renderQ(){$('#listQ').innerHTML=S.qs.map((x,i)=>`<div class="q"><label 
 $('#listQ').addEventListener('input',e=>{const d=e.target.dataset;if(d.q!=null)S.qs[+d.q].q=e.target.value;if(d.qo!=null)S.qs[+d.qo].ops[+d.j]=e.target.value});
 $('#listQ').addEventListener('change',e=>{const d=e.target.dataset;if(d.qok!=null){S.qs[+d.qok].ok=+e.target.value;scheduleSave()}});
 $('#listQ').addEventListener('click',e=>{const i=e.target.dataset.dq;if(i!=null){S.qs.splice(+i,1);renderQ();scheduleSave()}});
+if(!MASCOTA_ON&&$('#hintJuegos'))$('#hintJuegos').innerHTML='Al acertar todas las preguntas aparece la sorpresa final con 2 juegos que vienen pronto: <b>🥚 Virtual Monster</b> (la mascota virtual que cuidarán entre los dos) y <b>🗝️ <span id="nEscape">Escape room de parejas</span></b>. Los dos salen como "Próximamente".';
 $('#btnFinal').onclick=()=>{S.final=FINALES[P().tipo];$('#fFinal').value=S.final;scheduleSave()};
 $('#addQ').onclick=()=>{if(S.qs.length<10){S.qs.push({q:'',ops:['','','',''],ok:0});renderQ()}};
 /* Plantillas según el perfil: agrega la siguiente que todavía no esté */
@@ -1093,7 +1098,7 @@ let pintarSelTipo=null;
 function initTipoEditor(){
   if(!pintarSelTipo){$('#edTipo').innerHTML=tipoHtml('ed');
     let tipoAntes=S.tipo;pintarSelTipo=tipoWire('ed',S,()=>{
-      if(S.tipo!==tipoAntes){tipoAntes=S.tipo;const t=P();S.tema=t.tema0;S.fondo=t.fondo0;if(!S.final||Object.values(FINALES).includes(S.final)||/hijo/i.test(S.final))S.final=FINALES[t.tipo];document.body.dataset.tema=S.tema;fill();edHero();parallax($('#heroEd'));pintarSwitches()}
+      if(S.tipo!==tipoAntes){tipoAntes=S.tipo;const t=P();S.tema=t.tema0;S.fondo=t.fondo0;if(!S.final||Object.values(FINALES).includes(S.final)||esFinalMascota(S.final)||/hijo/i.test(S.final))S.final=FINALES[t.tipo];document.body.dataset.tema=S.tema;fill();edHero();parallax($('#heroEd'));pintarSwitches()}
       pintarTipo();renderCitas();renderRz();if(S.tipo!=='familia'||rolesOk(S.rolDe,S.rolPara))scheduleSave()})}
   else pintarSelTipo();
   pintarTipo();
@@ -1353,7 +1358,8 @@ function renderMenu(){
     <h1 style="margin:.1em 0 .4em">¿Qué quieres hacer hoy?</h1>
     <div class="juegos menu unlock">
       <button class="juego" id="mRegalo" type="button"><span class="ico">🎁</span><b>Ver regalo</b><small>${SOY==='de'?'El regalo que armaste para '+esc(S.para||'quien recibe')+'.':'Lo que te preparó '+esc(S.de||'quien te lo regaló')+': fotos, '+esc(TX.razones)+' y más.'}</small><span class="btn pri">Ver regalo</span></button>
-      ${ok?`<a class="juego" href="${href}"><span class="ico">🥚</span><b>Jugar con VirPet Monster</b><small>Su mascota virtual: comida, entrenamientos, batallas y evoluciones. La cuidan entre los dos.</small><span class="btn pri">Jugar</span></a>`
+      ${!MASCOTA_ON?`<div class="juego pronto"><span class="ico">🥚</span><b>Jugar con VirPet Monster</b><small>Su mascota virtual para cuidar entre los dos: comida, entrenamientos, batallas y evoluciones.</small><span class="tag">Próximamente</span></div>`
+        :ok?`<a class="juego" href="${href}"><span class="ico">🥚</span><b>Jugar con VirPet Monster</b><small>Su mascota virtual: comida, entrenamientos, batallas y evoluciones. La cuidan entre los dos.</small><span class="btn pri">Jugar</span></a>`
         :`<button class="juego bloq" id="mBloq" type="button"><span class="ico">🥚</span><b>Jugar con VirPet Monster</b><small>🔒 Para desbloquearlo, responde las preguntas al final del regalo.</small><span class="btn ghost">Ir a las preguntas</span></button>`}
       <div class="juego pronto"><span class="ico">🗝️</span><b>Jugar Escape Room</b><small>${esc(TX.escapeTxt)}</small><span class="tag">Próximamente</span></div>
     </div>
@@ -1421,10 +1427,11 @@ function renderRegalo(){
   const showFinal=nuevo=>{
     try{localStorage.setItem(claveOk,'1')}catch(e){}
     marcarAbierto(true);
-    $('#quiz').innerHTML=`<p class="script" style="font-size:30px;margin:0">El último regalo</p><h2 style="margin:.2em 0 .4em">¡Desbloqueaste 2 juegos!</h2>
+    $('#quiz').innerHTML=`<p class="script" style="font-size:30px;margin:0">El último regalo</p><h2 style="margin:.2em 0 .4em">${MASCOTA_ON?'¡Desbloqueaste 2 juegos!':'¡Se vienen 2 juegos!'}</h2>
     ${S.final?`<div class="paper" style="text-align:center;white-space:pre-wrap;margin-bottom:18px">${esc(S.final)}</div>`:''}
     <div class="juegos${nuevo?' unlock':''}">
-      <a class="juego" href="/amor/mascota/${slug?'?r='+encodeURIComponent(slug):''}"><span class="ico">🥚</span><b>Virtual Monster</b><small>Una mascota virtual que cuidamos entre los dos: comida, entrenamientos, batallas y evoluciones.</small><span class="btn pri">Hacerlo nacer</span></a>
+      ${MASCOTA_ON?`<a class="juego" href="/amor/mascota/${slug?'?r='+encodeURIComponent(slug):''}"><span class="ico">🥚</span><b>Virtual Monster</b><small>Una mascota virtual que cuidamos entre los dos: comida, entrenamientos, batallas y evoluciones.</small><span class="btn pri">Hacerlo nacer</span></a>`
+        :`<div class="juego pronto"><span class="ico">🥚</span><b>Virtual Monster</b><small>Una mascota virtual que cuidaremos entre los dos: comida, entrenamientos, batallas y evoluciones.</small><span class="tag">Próximamente</span></div>`}
       <div class="juego pronto"><span class="ico">🗝️</span><b>${esc(P().escape)}</b><small>${esc(P().escapeTxt)}</small><span class="tag">Próximamente</span></div>
     </div>`;if(nuevo)rain(60)};
   const showQ=()=>{
