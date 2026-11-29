@@ -14,7 +14,7 @@ function llaves() {
     try {
       const e = crypto.createECDH("prime256v1"); e.setPrivateKey(d);
       LLAVES = { publica: b64u(e.getPublicKey()), privada: b64u(d) };
-      webpush.setVapidDetails("https://infoauntoque-demo.vercel.app", LLAVES.publica, LLAVES.privada);
+      webpush.setVapidDetails("mailto:contacto@consignificado.cl", LLAVES.publica, LLAVES.privada);
       return LLAVES;
     } catch (_) { /* número fuera de la curva (casi imposible): prueba el siguiente */ }
   }

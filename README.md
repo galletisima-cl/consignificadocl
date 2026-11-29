@@ -1,45 +1,15 @@
-# InfoAUnToque · demo de perfil digital NFC
+# ConSignificado.cl
 
-Página estática + funciones serverless que guardan eventos anónimos y muestran un informe.
+Regalos digitales para pareja, familia y amistad: fotos, cartas, canciones, juegos entre los dos y sorpresas. Se abren con un link, un código QR o una tarjeta NFC.
 
-## URL de cada tag
-    https://TU-PROYECTO.vercel.app/?n=NEGOCIO&s=nfc&p=PIEZA
+- Regalo y editor: `amor/index.html` (la raíz de consignificado.cl redirige a `/amor/`)
+- Términos y privacidad: `amor/terminos.html`
+- Panel de tarjetas: `amor/tarjetas.html`
+- Virtual Monster (en pausa): `amor/mascota/index.html`
+- API: `api/regalo.js` (Supabase: tablas `amor_regalos` y `amor_tarjetas`, bucket `amor`)
 
-- `n` = id del negocio (demo, barberia-x...)
-- `s` = origen (`nfc` o `qr`)
-- `p` = id de la pieza (mesa1, caja, barbero1...)
+Variables en Vercel: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` y `ADMIN_KEY` (opcional, activa el control de tarjetas).
 
-## Guardar eventos (Supabase)
-1. Usa un proyecto de Supabase existente (o crea uno) y ejecuta `supabase/schema.sql` en SQL Editor. La tabla se llama `infoauntoque_eventos`, así no choca con otras tablas del proyecto.
-2. En Vercel → proyecto → Settings → Environment Variables, agrega:
-   - `SUPABASE_URL` (Project Settings → API → Project URL)
-   - `SUPABASE_SERVICE_KEY` (clave `service_role`; es secreta, nunca la pegues en un chat ni en el código)
-   - `INFORME_TOKEN` (una clave larga inventada por ti, para proteger el informe)
-3. Redeploy (Deployments → ⋯ → Redeploy).
+Rama de trabajo: `consignificadocl`.
 
-Sin esas variables, los eventos solo se ven en Vercel → Logs buscando `TRACK`.
-
-## Informe para el dueño
-    https://TU-PROYECTO.vercel.app/api/informe?n=NEGOCIO&k=INFORME_TOKEN&dias=7
-
-Muestra toques, clics por botón, origen NFC/QR, piezas, horas y días. Anónimo: no guarda IP ni cookies.
-
-## Personalizar
-Edita el objeto NEGOCIO al inicio del script en `index.html`.
-
-## Regalo de amor (`/amor`)
-Regalo digital para parejas con QR: fotos, canción, carta, línea del tiempo, voz, video, preguntas y sorpresa final. Todavía sin cobro (todos quedan en estado `borrador`).
-
-1. En Supabase → SQL Editor ejecuta `supabase/amor.sql` (crea la tabla `amor_regalos` y el bucket `amor`).
-2. Usa las mismas variables `SUPABASE_URL` y `SUPABASE_SERVICE_KEY` de arriba; no hace falta ninguna nueva.
-3. Redeploy.
-
-- Crear o editar: `https://TU-PROYECTO.vercel.app/amor/`
-- Link del regalo (el que va en el QR): `/amor/?r=SLUG`
-- Link secreto de edición: `/amor/?editar=ID&k=TOKEN` (se muestra al guardar y queda recordado en ese navegador)
-
-Las fotos, la voz y el video se comprimen en el celular y se suben directo a Supabase Storage con un link firmado; `/api/regalo` controla el tope de 15 MB por regalo y 8 MB por archivo.
-
-## Mascota de pareja · demo (`/amor/mascota/`)
-"El hijo de los dos": huevo que nace con 10 toques, indicadores (pancita, fuerza, energía, felicidad), 9 comidas con animación, entrenamiento Cortafrutas (Bebé I), batallas por turnos, caca, enfermedad con dosis, sueño con luz, heridas, avisos y despedida con los abuelos.
-Por ahora se guarda solo en el navegador (localStorage) y trae un modo prueba para adelantar el tiempo. Reglas en el botón "Reglas" de la página.
+> `index.html` de la raíz, `api/track.js`, `api/informe.js` y `supabase/schema.sql` son de la demo antigua de perfil NFC para negocios; no los usa el regalo.
