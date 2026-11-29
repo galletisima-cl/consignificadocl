@@ -657,7 +657,7 @@ body[data-tema=vintage]{color-scheme:light;--bg:#f1e8d9;--ink:#3d2418;--mute:#7a
   <p><b>Mensajes 💌:</b> cada uno elige un mensaje corto y el Virtual Monster se lo dice al otro cuando abra la app, con una animación. En la prueba, cambia a la otra persona con "Soy…" para recibirlo.</p>
   <p><b>Batallas:</b> desde Bebé I, con enemigos de su nivel. No cambian los indicadores, pero la fuerza, el nivel y la energía (velocidad) ayudan a ganar. Puede quedar herido 🩹.</p>
   <p><b>Ataques y tipos:</b> 12 ataques propios que se aprenden al evolucionar; antes de pelear se eligen 4. 🍗 Proteína le gana a 🍬 Dulce, 🍬 Dulce a 🥦 Verdura y 🥦 Verdura a 🍗 Proteína (×1,5); 💗 Amor es neutro. El tipo del hijo es la comida que más ha comido.</p>
-  <p><b>Evolución:</b> con 2 victorias en un nivel queda listo, y solo la otra persona (la que no ganó la segunda batalla) puede apretar "Evolucionar". Niveles: Bebé I → Bebé II → Novato → Novato Rebelde → Campeón → Definitivo.</p>
+  <p><b>Evolución:</b> con 2 victorias en un nivel queda listo, y solo la otra persona (la que no ganó la segunda batalla) puede apretar "Evolucionar". Bebé I → Bebé II siempre. Desde Bebé II, la forma depende del <b>cuidado</b>: cada necesidad que queda más de 1 hora sin atender (hambre, caca, luz, medicina, herida, tristeza) es un descuido; con 3 o menos en el nivel está bien cuidado. Bien cuidado: Novato → Campeón → Definitivo. Descuidado: Novato Rebelde → Troll → Draugr. Novato Rebelde y Troll pueden mejorar a Campeón si los cuidan bien; un Campeón descuidado cae a Draugr. Definitivo y Draugr son formas finales (el Draugr no puede mejorar).</p>
   <p><b>Se va con los abuelos</b> si pasa 12 horas enfermo o con la pancita en 0, o al cumplir 30 días. Después llega un huevo nuevo.</p>
   <button class="cerrar" style="width:100%">Entendido</button></div></div>
 
@@ -717,10 +717,27 @@ const EFECTO={
 const NIVELES=[
   {id:'huevo',n:'Huevo',ent:'Tocar el huevo: con 10 vibraciones nace'},
   {id:'bebe1',n:'Bebé I',ent:'Cortafrutas (30 s)'},
-  {id:'bebe2',n:'Bebé II',ent:'Cubo Saltarín (60 s): toca para saltar'},{id:'novato',n:'Novato'},{id:'rebelde',n:'Novato Rebelde'},{id:'campeon',n:'Campeón'},{id:'definitivo',n:'Definitivo'}];
+  {id:'bebe2',n:'Bebé II',ent:'Cubo Saltarín (60 s): toca para saltar'},{id:'novato',n:'Novato'},{id:'rebelde',n:'Novato Rebelde'},{id:'troll',n:'Troll'},{id:'campeon',n:'Campeón'},
+  {id:'definitivo',n:'Definitivo'},{id:'draugr',n:'Draugr'}];
+/* Rango de cada forma (poder, ataques que aprende, tamaño). Las ramas paralelas comparten o suben de rango. */
+const RANGO={huevo:0,bebe1:1,bebe2:2,novato:3,rebelde:3,troll:4,campeon:5,definitivo:6,draugr:6};
+/* Árbol de evolución: [si lo cuidaron bien, si lo cuidaron mal]. null = forma final.
+   Bebé I → Bebé II siempre. Buena rama: Novato → Campeón → Definitivo.
+   Mala rama: Novato Rebelde → Troll → Draugr. Rebelde y Troll pueden mejorar a Campeón; Campeón descuidado cae a Draugr. */
+const ARBOL={huevo:['bebe1','bebe1'],bebe1:['bebe2','bebe2'],bebe2:['novato','rebelde'],novato:['campeon','troll'],
+  rebelde:['campeon','troll'],troll:['campeon','draugr'],campeon:['definitivo','draugr'],definitivo:null,draugr:null};
+const MAX_DESCUIDOS=3; // hasta 3 descuidos en el nivel = "bien cuidado"
+const bienCuidado=()=>(S.errores||0)<=MAX_DESCUIDOS;
+const nivelDe=id=>NIVELES.find(n=>n.id===id);
+function siguiente(){const a=ARBOL[S.fase];return a?nivelDe(a[bienCuidado()?0:1]):null}
+/* Descuido: una necesidad (comida, caca, luz, medicina, herida, tristeza) que queda más de 1 hora sin atender */
+function revisarCuidado(t){if(!vive())return;const n=necesidades(t).map(x=>x.a);S.desc=S.desc||{};
+  for(const a of n){const d=S.desc[a];if(!d)S.desc[a]={d:t,c:0};else if(!d.c&&t-d.d>H){d.c=1;S.errores=(S.errores||0)+1;anota('Descuido: '+a+' sin atender por más de 1 hora 😟',t)}}
+  for(const a in S.desc)if(!n.includes(a))delete S.desc[a]}
 /* Los enemigos son personajes chilenos en pixel art: ver CHILENOS más abajo */
 const ENEMIGOS={bebe1:[],bebe2:[],novato:[],rebelde:[],campeon:[],definitivo:[]};
-const nivelIdx=()=>NIVELES.findIndex(n=>n.id===S.fase);
+const ENEM_DE={troll:'campeon',draugr:'definitivo'}; // las formas de la mala rama pelean con los enemigos de su rango
+const nivelIdx=()=>RANGO[S.fase]??0;
 const vive=()=>S.fase!=='huevo'&&S.fase!=='abuelos';
 const otro=q=>q==='Él'?'Ella':'Él';
 const nom=q=>(S&&S.nombres&&S.nombres[q])||(q==='Él'?'Matías':'Sofía');
@@ -753,7 +770,7 @@ function nuevo(gen=1,offset=0,tema='pasion'){return{
   fase:'huevo',nombre:'',gen,toques:0,nace:0,t:Date.now()+offset,offset,tema,
   hambre:60,fuerza:10,energia:80,felicidad:70,peso:5,
   nombres:{'Él':'Matías','Ella':'Sofía'},mensajes:[],batallas:0,victorias:0,vicNivel:0,listo:false,listoPor:'',comidas:[],record:0,
-  caca:0,cacaDesde:0,pooAt:0,hambreCero:0,
+  caca:0,cacaDesde:0,pooAt:0,hambreCero:0,errores:0,desc:{},
   enfermo:false,enfermoDesde:0,dosis:0,proxDosis:0,
   herido:false,heridoDesde:0,
   luz:true,dur:false,malaNoche:false,log:[]}}
@@ -872,8 +889,7 @@ function inmediatos(base,nuevo){
     out.push({para:m.para,title:n,body:`💌 Tengo un mensaje de ${nom(m.de)} para ti${tp?': «'+tp.t+' '+tp.e+'»':''}`,k:'msg'})}
   if(nuevo.listo&&!base.listo)out.push({para:otro(nuevo.listoPor||quien),title:n,body:`✨ ¡Estoy listo para evolucionar! Solo tú puedes hacerlo.`,k:'evo'});
   if(base.fase==='huevo'&&nuevo.fase!=='huevo'&&nuevo.fase!=='abuelos')out.push({para:otro(quien),title:'¡Nació! 🐣',body:`${nom(quien)} hizo nacer a su Virtual Monster. ¡Ven a conocerlo!`,k:'nacio'});
-  else{const i0=NIVELES.findIndex(x=>x.id===base.fase),i1=NIVELES.findIndex(x=>x.id===nuevo.fase);
-    if(i0>0&&i1>i0)out.push({para:otro(quien),title:n,body:`🌟 ¡Evolucioné! Ahora soy ${NIVELES[i1].n}.`,k:'evo'})}
+  else if(base.fase!==nuevo.fase&&RANGO[base.fase]>0&&nivelDe(nuevo.fase))out.push({para:otro(quien),title:n,body:`🌟 ¡Evolucioné! Ahora soy ${nivelDe(nuevo.fase).n}.`,k:'evo'});
   if(nuevo.fase==='abuelos'&&base.fase!=='abuelos')out.push({para:otro(quien),title:n,body:'👵👴 Me fui con los abuelos… y llegó un huevo nuevo.',k:'fin'});
   return out.slice(0,3)}
 // Botón 🔔 de arriba
@@ -923,7 +939,7 @@ function simular(hasta){
     if(S.enfermo&&t-S.enfermoDesde>12*H)fin='Pasó demasiado tiempo enfermo y los abuelos se lo llevaron para cuidarlo.';
     else if(S.hambreCero&&t-S.hambreCero>12*H)fin='Pasó demasiado tiempo con hambre y los abuelos se lo llevaron para cuidarlo.';
     else if(t-S.nace>=30*24*H)fin='Cumplió 30 días, ya está grande y se fue a vivir aventuras con los abuelos.';
-    S.t=t;
+    S.t=t;revisarCuidado(t);
     if(fin){S.fase='abuelos';S.motivo=fin;S.fin=t;anota('Se fue con los abuelos 👵👴',t);break}
   }
   S.t=Math.max(S.t,hasta);
@@ -952,6 +968,16 @@ const ubica=(cx,cy,s)=>`translate(${cx} ${cy}) scale(${s}) translate(-100 -112)`
 const CORAZON=(x,y,s,fill)=>`<path transform="translate(${x} ${y}) scale(${s})" d="M0 -6c4-9 17-8 14 1-2 5-8 6-14 11-6-5-12-6-14-11-3-9 10-10 14-1z" fill="${fill}"/>`;
 /* Una figura por etapa: cada evolución es más grande, erguida y "adulta" */
 const ETAPA={
+ troll:g=>{const b=ETAPA.campeon(g);return Object.assign({},b,{cejas:1,cuerpo:b.cuerpo+`
+  <path d="M62 128q-10 30 -6 60h26M138 128q10 30 6 60h-26" fill="none" stroke="#6f8a4c" stroke-width="10" stroke-linecap="round" opacity=".55"/>
+  <circle cx="76" cy="132" r="5" fill="#6f8a4c" opacity=".7"/><circle cx="126" cy="146" r="4" fill="#6f8a4c" opacity=".7"/>
+  <path d="M168 120l14-44q4-10 12-6l-10 52z" fill="#7a5a3a" stroke="#4a3420" stroke-width="2"/>`,
+  frente:`<path d="M90 92l-3-10 6 8zM110 92l3-10 -6 8z" fill="#fff8e8" stroke="#6b5a40" stroke-width="1.5"/>`})},
+ draugr:g=>{const b=ETAPA.definitivo(g);return Object.assign({},b,{aura:0,cejas:1,cuerpo:`
+  <path d="M40 200q4-80 24-120q36-50 72 0q20 40 24 120l-14-10-12 12-10-12-14 12-12-12-12 12-10-12-12 12z" fill="#1e2a3a" opacity=".88"/>`+b.cuerpo+`
+  <path d="M60 104q40 28 80 0" stroke="#9fd8ff" stroke-width="3" fill="none" opacity=".7"/>`,
+  frente:`<path d="M80 52l6-14 6 10 8-16 8 16 6-10 6 14z" fill="#b9e6ff" stroke="#5a8fb5" stroke-width="2"/>
+  <circle cx="90" cy="76" r="4" fill="#7fe0ff" filter="drop-shadow(0 0 4px #7fe0ff)"/><circle cx="110" cy="76" r="4" fill="#7fe0ff" filter="drop-shadow(0 0 4px #7fe0ff)"/>`})},
  bebe1:g=>({cara:ubica(100,112,1),cuerpo:`
   <path d="M100 60c-46 0-70 38-70 76 0 36 28 54 70 54s70-18 70-54c0-38-24-76-70-76z" fill="${g}"/>
   <ellipse cx="72" cy="182" rx="16" ry="9" fill="var(--pet2)"/><ellipse cx="128" cy="182" rx="16" ry="9" fill="var(--pet2)"/>`,
@@ -1071,7 +1097,7 @@ function render(){
   const t=ahora(),noche=esNoche(t),niv=NIVELES.find(n=>n.id===S.fase);
   document.body.dataset.tema=S.tema||'pasion';$('#selTema').value=S.tema||'pasion';aplicarEstilo();
   $('#nom').textContent=S.fase==='huevo'?'Huevito':S.nombre;
-  $('#fase').textContent=(niv?niv.n:'')+(S.listo?' · ¡lista la evolución!':'')+(S.gen>1?' · gen. '+S.gen:'');
+  $('#fase').textContent=(niv?niv.n:'')+(ARBOL[S.fase]&&RANGO[S.fase]>=2?' · '+(bienCuidado()?'💚':'🖤')+' '+(S.errores||0)+'/'+MAX_DESCUIDOS+' descuidos':'')+(S.listo?' · ¡lista la evolución!':'')+(S.gen>1?' · gen. '+S.gen:'');
   $('#edad').textContent=S.fase==='huevo'?0:Math.floor((t-S.nace)/(24*H));
   $('#peso').textContent=S.peso;
   $('#vic').textContent=S.batallas?Math.round(100*S.victorias/S.batallas)+'%':'–';
@@ -1186,9 +1212,9 @@ $$('[data-f]').forEach(b=>b.onclick=()=>comer(b.dataset.f));
 function abrirEntreno(){if(!puede('entrenar'))return;
   // Los entrenamientos de niveles anteriores siguen disponibles (Bebé II puede hacer el de Bebé I, etc.)
   const yo=nivelIdx();
-  $('#niveles').innerHTML=NIVELES.map((n,i)=>{const juega=JUEGOS[n.id]&&i<=yo;
+  $('#niveles').innerHTML=NIVELES.map(n=>{const i=RANGO[n.id],es=n.id===S.fase,juega=JUEGOS[n.id]&&i<=yo;
     const det=n.id==='huevo'?'Tocar el huevo · ya nació 🐣':juega?n.ent:i>yo?'Se desbloquea al llegar a '+n.n:'Entrenamiento próximamente';
-    return`<button class="${i===yo?'tuyo':''}" ${juega?`data-juego="${n.id}"`:'disabled'}><span><b>${n.n}</b>${i===yo?' · su nivel':''}<small>${det}</small></span><span class="ico">${juega?'▶':i>yo?'🔒':n.id==='huevo'?'✓':'⏳'}</span></button>`}).join('');
+    return`<button class="${es?'tuyo':''}" ${juega?`data-juego="${n.id}"`:'disabled'}><span><b>${n.n}</b>${es?' · su nivel':''}<small>${det}</small></span><span class="ico">${juega?'▶':i>yo?'🔒':n.id==='huevo'?'✓':'⏳'}</span></button>`}).join('');
   $$('[data-juego]').forEach(b=>b.onclick=()=>{cerrarHojas();JUEGOS[b.dataset.juego]()});abrir('#shEntrenar')}
 // Minijuego de entrenamiento de cada nivel (desde Novato se agregan aquí)
 const JUEGOS={bebe1:()=>ninja(),bebe2:()=>dash()};
@@ -1549,7 +1575,7 @@ async function batalla(){
   if(S.herido)return toast('Está herido: cúralo con el botiquín');
   if(!await elegirEquipo())return;
   ocupado=true;
-  const lista=ENEMIGOS[S.fase]||ENEMIGOS.bebe1,en=Object.assign({},enemigoForzado||lista[Math.floor(Math.random()*lista.length)]);enemigoForzado=null;
+  const lista=ENEMIGOS[ENEM_DE[S.fase]||S.fase]||ENEMIGOS.bebe1,en=Object.assign({},enemigoForzado||lista[Math.floor(Math.random()*lista.length)]);enemigoForzado=null;
   en.pod=Math.round(en.pod*rnd(.85,1.2));en.max=36+Math.round(en.pod*.6);en.hp=en.max;en.atk=0;en.def=0;en.enam=0;en.vel=en.pod*.5+rnd(0,8);
   const nv=Math.max(0,nivelIdx()-1),yo={pod:12+S.fuerza*.3+nv*9,max:50+nv*12,hp:50+nv*12,atk:0,def:0,escudo:false,recarga:false,vel:10+nv*6+S.energia*.15,usos:{},t:tipoMascota()};
   const eq=equipo();eq.forEach(a=>{if(a.usos)yo.usos[a.id]=a.usos});
@@ -1628,8 +1654,8 @@ async function batalla(){
     else await escribe('Perdiste esta vez. ¡A entrenar!');
     if(herido){S.herido=true;S.heridoDesde=ahora();await escribe(S.nombre+' quedó con una herida. Cúrala con el botiquín 🩹')}
     anota('Batalla contra '+en.n+': '+(gano?'ganó 🏆':'perdió')+(herido?' y quedó herido':''));
-    const sig=NIVELES[nivelIdx()+1];
-    if(gano&&S.vicNivel>=2&&!S.listo&&sig){S.listo=true;S.listoPor=quien;await escribe('¡'+S.nombre+' está listo para evolucionar a '+sig.n+'! ✨ Pero solo '+nom(otro(quien))+' puede hacerlo evolucionar.');anota('¡Listo para evolucionar a '+sig.n+'! Le toca a '+nom(otro(quien))+' ✨')}
+    const sig=ARBOL[S.fase];
+    if(gano&&S.vicNivel>=2&&!S.listo&&sig){S.listo=true;S.listoPor=quien;await escribe('¡'+S.nombre+' está listo para evolucionar! ✨ En qué se convierte depende de cómo lo hayan cuidado. Pero solo '+nom(otro(quien))+' puede hacerlo evolucionar.');anota('¡Listo para evolucionar'+'! Le toca a '+nom(otro(quien))+' ✨')}
   }
   $('#bMenu').innerHTML='<button data-m="ok" style="grid-column:1/-1">Volver</button>';
   $('#bMenu button').onclick=()=>{$$('#batalla .fx').forEach(x=>x.remove());Bt.classList.remove('on');bloquear(false);ocupado=false;render()};
@@ -1959,8 +1985,8 @@ function destellos(modo,n=18){
 function evolucionar(forzar){
   if(ocupado)return;
   if(S.fase==='huevo'){if(!forzar)return;S.toques=9;tocarHuevo(new Event('x'));return}
-  const i=nivelIdx(),sig=NIVELES[i+1];
-  if(!sig)return toast(S.nombre+' ya está en su nivel máximo: Definitivo 👑');
+  const sig=siguiente();
+  if(!sig)return toast(S.fase==='draugr'?S.nombre+' es un Draugr: forma final, ya no puede cambiar 💀':S.nombre+' ya está en su nivel máximo: Definitivo 👑');
   if(!forzar){
     if(!S.listo)return toast('Todavía no: necesita 2 victorias en este nivel');
     if(S.dur)return toast('Está durmiendo: mañana evoluciona');
@@ -1970,8 +1996,8 @@ function evolucionar(forzar){
   petWrap.classList.add('evo');destellos('junta',22);if(navigator.vibrate)navigator.vibrate([60,60,60,60,200]);
   let n=0;const tic=setInterval(()=>{n++;petWrap.innerHTML=n%2?nuevoS:viejo;
     if(n>=9){clearInterval(tic);fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');destellos('sale',26);
-      S.fase=sig.id;S.vicNivel=0;S.listo=false;S.listoPor='';faseDibujada='';
-      anota((forzar?'(prueba) ':'')+nom(quien)+' lo hizo evolucionar a '+sig.n+' ✨');
+      const cuidado=bienCuidado();S.fase=sig.id;S.vicNivel=0;S.listo=false;S.listoPor='';S.errores=0;S.desc={};faseDibujada='';
+      anota((forzar?'(prueba) ':'')+nom(quien)+' lo hizo evolucionar a '+sig.n+(cuidado?' ✨ (bien cuidado)':' 😈 (descuidado)'));
       setTimeout(()=>{petWrap.classList.remove('evo');fl.classList.remove('on');ocupado=false;dibujarFase();render();
         const r=stage.getBoundingClientRect();flota('✨ ¡'+sig.n+'! ✨',r.width/2,r.height*.15,'#ffe14d');
         for(let k=0;k<10;k++)setTimeout(()=>flota(['✨','💖','⭐'][k%3],rnd(20,r.width-20),rnd(r.height*.2,r.height*.7)),k*90)},450)}},n<6?380:220);
