@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ConSignificado.cl · Un regalo que se abre con un toque</title>
+<meta name="description" content="Arma un regalo digital con fotos, una carta, su canción y juegos para los dos. Compártelo con un código QR o una tarjeta. Gratis.">
+<meta name="theme-color" content="#F7DDE4">
+<meta property="og:title" content="ConSignificado.cl · Un regalo que se abre con un toque">
+<meta property="og:description" content="Fotos, una carta, su canción y juegos para los dos, en un regalo que se abre con un código QR o una tarjeta.">
+<meta property="og:image" content="/amor/icono-512.png">
+<link rel="icon" href="/amor/icono-192.png">
+<link rel="apple-touch-icon" href="/amor/icono-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Arima:wght@500;600;700&family=Mulish:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--rubor:#F7DDE4;--papel:#FFF6F8;--vino:#3B0A1C;--vino2:#6E2740;--lacre:#C3163F;--lacre2:#8E0B2C;--rosa:#E9A9BB}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--rubor);color:var(--vino);font:17px/1.6 Mulish,system-ui,sans-serif}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--lacre);outline-offset:3px;border-radius:6px}
+.ancho{width:min(1080px,100% - 40px);margin-inline:auto}
+h1,h2,h3{font-family:Arima,Georgia,serif;font-weight:700;line-height:1.08;margin:0}
+p{margin:0}
+
+/* cabecera */
+.cab{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+.marca{font-family:Arima,serif;font-weight:700;font-size:22px;text-decoration:none;letter-spacing:-.01em}
+.marca span{color:var(--lacre)}
+.cab nav a{font-weight:700;font-size:15px;text-decoration:none;padding:8px 2px}
+
+/* botones */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 26px;border-radius:999px;font:700 17px Mulish,sans-serif;text-decoration:none;border:2px solid var(--vino);transition:transform .15s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--lacre);border-color:var(--lacre);color:#fff;box-shadow:0 6px 0 var(--lacre2)}
+.btn.pri:active{box-shadow:0 2px 0 var(--lacre2);transform:translateY(4px)}
+.btn.sec{background:transparent}
+
+/* portada */
+.portada{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;padding:28px 0 72px}
+.portada h1{font-size:clamp(44px,7.4vw,84px);letter-spacing:-.025em}
+.bajada{font-size:clamp(18px,2.2vw,21px);color:var(--vino2);margin:22px 0 30px;max-width:30ch}
+.acciones{display:flex;flex-wrap:wrap;gap:14px}
+.gratis{margin-top:14px;font-size:14px;color:var(--vino2)}
+
+/* el sobre */
+.escena{display:grid;justify-items:center;gap:14px}
+.sobre{position:relative;width:min(360px,86vw);aspect-ratio:1.42;margin-top:90px;background:none;border:0;padding:0;cursor:pointer;perspective:1100px;-webkit-tap-highlight-color:transparent}
+.sobre .fondo{position:absolute;inset:0;background:#d9a3b3;border-radius:10px}
+.carta{position:absolute;left:7%;right:7%;top:8%;height:86%;background:var(--papel);border-radius:8px;box-shadow:0 2px 12px rgba(59,10,28,.15);padding:18px 20px;text-align:left;transition:transform .9s cubic-bezier(.2,.8,.2,1) .35s,opacity 0s .3s;z-index:1;opacity:0}
+.carta .de{font-family:Arima,serif;font-size:24px;font-weight:700;color:var(--lacre)}
+.carta ul{list-style:none;margin:10px 0 0;padding:0;font-size:14.5px;line-height:1.75;color:var(--vino2)}
+.sobre .bolsillo{position:absolute;inset:0;z-index:2;border-radius:10px;background:
+  linear-gradient(to top right,#efc2cf 50%,transparent 50.4%) left bottom/50.2% 100% no-repeat,
+  linear-gradient(to top left,#efc2cf 50%,transparent 50.4%) right bottom/50.2% 100% no-repeat,
+  linear-gradient(to bottom,transparent 44%,#e8b5c3 44%) }
+.solapa{position:absolute;left:0;right:0;top:0;height:58%;z-index:3;transform-origin:top;transition:transform .55s ease-in,z-index 0s .3s}
+.solapa::before{content:"";position:absolute;inset:0;background:#e5adbd;clip-path:polygon(0 0,100% 0,50% 100%);border-radius:10px 10px 0 0}
+.lacre{position:absolute;left:50%;top:100%;width:76px;height:76px;transform:translate(-50%,-62%);border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#e0365f 0 18%,var(--lacre) 40%,var(--lacre2) 100%);
+  box-shadow:0 3px 0 #6d0822,0 8px 18px rgba(110,8,34,.35),inset 0 0 0 6px rgba(255,255,255,.08);
+  display:grid;place-items:center;transition:opacity .3s}
+.lacre::before{content:"";position:absolute;inset:-5px;border-radius:47% 53% 50% 50%/55% 48% 52% 45%;background:inherit;z-index:-1;filter:brightness(.9)}
+.lacre svg{width:34px;height:34px;fill:#ffd9e2;opacity:.92}
+.sobre.abierto .solapa{transform:rotateX(180deg);z-index:0}
+.sobre.abierto .lacre{opacity:0}
+.sobre.abierto .carta{transform:translateY(-58%);opacity:1}
+.pista{font-size:15px;color:var(--vino2);min-height:1.6em}
+@media (hover:hover){.sobre:not(.abierto):hover .lacre{transform:translate(-50%,-62%) scale(1.06)}}
+
+/* secciones */
+section.bloque{padding:72px 0;border-top:2px solid rgba(59,10,28,.12)}
+.bloque h2{font-size:clamp(32px,4.6vw,48px);letter-spacing:-.02em;max-width:18ch}
+.intro{color:var(--vino2);margin-top:14px;max-width:56ch}
+
+/* qué trae: lista de dos columnas, no tarjetas */
+.trae{display:grid;grid-template-columns:repeat(2,1fr);gap:0 56px;margin-top:36px}
+.trae div{display:grid;grid-template-columns:44px 1fr;gap:4px 14px;padding:18px 0;border-bottom:1px dashed rgba(59,10,28,.25)}
+.trae .ic{font-size:28px;line-height:1.2;grid-row:span 2}
+.trae h3{font-size:22px}
+.trae p{color:var(--vino2);font-size:16px}
+
+/* para quién: selector */
+.tipos{display:flex;gap:10px;flex-wrap:wrap;margin-top:30px}
+.tipos button{font:700 16px Mulish,sans-serif;color:var(--vino);background:transparent;border:2px solid var(--vino);border-radius:999px;padding:10px 20px;cursor:pointer;min-height:46px}
+.tipos button[aria-pressed=true]{background:var(--vino);color:var(--rubor)}
+.muestra{margin-top:26px;background:var(--papel);border-radius:18px;padding:28px clamp(20px,4vw,40px);display:grid;grid-template-columns:auto 1fr;gap:6px 28px;align-items:center;max-width:760px}
+.muestra .num{font-family:Arima,serif;font-weight:700;font-size:clamp(54px,9vw,86px);color:var(--lacre);line-height:1;grid-row:span 2}
+.muestra .t1{font-family:Arima,serif;font-size:24px;font-weight:700}
+.muestra .t2{color:var(--vino2)}
+
+/* pasos: es una secuencia real, por eso van numerados */
+.pasos{list-style:none;padding:0;margin:36px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:32px;counter-reset:p}
+.pasos li{counter-increment:p}
+.pasos li::before{content:counter(p);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--lacre);color:#fff;font:700 20px Arima,serif;margin-bottom:14px}
+.pasos h3{font-size:22px;margin-bottom:6px}
+.pasos p{color:var(--vino2)}
+
+/* privacidad */
+.privado{background:var(--vino);color:var(--rubor);border-radius:28px;padding:clamp(28px,5vw,56px);display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.privado h2{color:#fff}
+.privado ul{margin:0;padding-left:1.1em;line-height:1.9}
+.privado a{font-weight:700}
+
+/* cierre */
+.cierre{text-align:center;padding:84px 0 40px}
+.cierre h2{margin-inline:auto}
+.cierre .acciones{justify-content:center;margin-top:28px}
+footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));font-size:14px;color:var(--vino2);display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:space-between;border-top:2px solid rgba(59,10,28,.12)}
+
+@media (max-width:760px){
+  .portada{grid-template-columns:1fr;gap:8px;padding-bottom:56px}
+  .escena{margin-top:8px}
+  .sobre{margin-top:84px;width:min(320px,84vw)}
+  .bajada{margin:16px 0 24px}
+  .acciones .btn{flex:1 1 100%}
+  .trae{grid-template-columns:1fr}
+  .pasos{grid-template-columns:1fr;gap:26px}
+  .privado{grid-template-columns:1fr}
+  section.bloque{padding:56px 0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="ancho">
+  <header class="cab">
+    <a class="marca" href="/">Con<span>Significado</span>.cl</a>
+    <nav><a href="/amor/">Entrar al editor</a></nav>
+  </header>
+
+  <main>
+    <section class="portada">
+      <div>
+        <h1>Un regalo que se abre con un toque</h1>
+        <p class="bajada">Junta sus fotos, una carta, su canción y juegos para los dos. Quien lo recibe lo abre con un código QR o acercando su celular a una tarjeta.</p>
+        <div class="acciones">
+          <a class="btn pri" href="/amor/?gratis=1">Crear mi regalo gratis</a>
+          <a class="btn sec" href="/amor/#regalo">Ver un ejemplo</a>
+        </div>
+        <p class="gratis">Sin tarjeta y sin pagar: lo compartes con un código QR.</p>
+      </div>
+      <div class="escena">
+        <button class="sobre" id="sobre" type="button" aria-label="Abrir el sobre de ejemplo" aria-expanded="false">
+          <span class="fondo"></span>
+          <span class="carta" aria-hidden="true">
+            <span class="de" id="cartaDe">Para Sofía</span>
+            <ul id="cartaLista">
+              <li>📸 Nuestras fotos favoritas</li>
+              <li>💌 Una carta para ti</li>
+              <li>🎵 Nuestra canción</li>
+              <li>🎲 ¿Qué tanto nos conocemos?</li>
+            </ul>
+          </span>
+          <span class="bolsillo"></span>
+          <span class="solapa"><span class="lacre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.5 1.2 4.3 2.4.8-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></span></span>
+        </button>
+        <p class="pista" id="pista" aria-live="polite">Toca el sello</p>
+      </div>
+    </section>
+
+    <section class="bloque" id="trae">
+      <h2>Todo lo que quieres decirle, en un solo lugar</h2>
+      <p class="intro">Tú eliges qué mostrar. Cada parte se puede encender o apagar.</p>
+      <div class="trae">
+        <div><span class="ic">📸</span><h3>Álbum de fotos</h3><p>Hasta 20 fotos, y 10 razones con su foto.</p></div>
+        <div><span class="ic">💌</span><h3>Una carta</h3><p>Escríbela tú o parte de una idea según la relación.</p></div>
+        <div><span class="ic">🎵</span><h3>Su canción y tu voz</h3><p>Un tema de Spotify o YouTube, un video y una nota de voz.</p></div>
+        <div><span class="ic">✨</span><h3>Mapa de estrellas</h3><p>Cómo estaba el cielo la noche que elijas.</p></div>
+        <div><span class="ic">📒</span><h3>Cuaderno compartido</h3><p>Panoramas pendientes o cupones para canjear, que anotan los dos.</p></div>
+        <div><span class="ic">🎲</span><h3>Juegos para dos</h3><p>¿Qué tanto nos conocemos?, ¿Qué preferirías? y minijuegos con récords.</p></div>
+      </div>
+    </section>
+
+    <section class="bloque" id="para-quien">
+      <h2>Para tu pareja, tu familia o tus amigos</h2>
+      <p class="intro">Al crear el regalo eliges para quién es, y los textos, las ideas y los juegos se ajustan solos.</p>
+      <div class="tipos" role="group" aria-label="Tipo de regalo">
+        <button type="button" data-t="amor" aria-pressed="true">💘 Pareja</button>
+        <button type="button" data-t="familia" aria-pressed="false">🏡 Familia</button>
+        <button type="button" data-t="amistad" aria-pressed="false">🤝 Amistad</button>
+      </div>
+      <div class="muestra" aria-live="polite">
+        <span class="num" id="mNum">1.384</span>
+        <span class="t1" id="mT1">días juntos</span>
+        <span class="t2" id="mT2">Un contador que sigue sumando, la carta, su canción y una rueda para elegir su próxima cita.</span>
+      </div>
+    </section>
+
+    <section class="bloque" id="como">
+      <h2>Así funciona</h2>
+      <ol class="pasos">
+        <li><h3>Armas el regalo</h3><p>Desde tu celular, con tus fotos y tus palabras. Todo se guarda solo.</p></li>
+        <li><h3>Lo compartes</h3><p>Con un código QR o un link. Si tienes una tarjeta, queda grabado en ella.</p></li>
+        <li><h3>Lo abren y juegan</h3><p>Quien lo recibe rompe el sello, recorre el regalo y juegan juntos desde sus celulares.</p></li>
+      </ol>
+    </section>
+
+    <section class="bloque">
+      <div class="privado">
+        <h2>Tus recuerdos son tuyos</h2>
+        <div>
+          <ul>
+            <li>Usamos tus datos solo para que el regalo funcione.</li>
+            <li>No los vendemos ni los usamos para publicidad.</li>
+            <li>Quien lo recibe puede ponerle su propia contraseña.</li>
+          </ul>
+          <p style="margin-top:14px"><a href="/amor/terminos.html">Lee los términos y la política de privacidad</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="cierre">
+      <h2>¿A quién se lo vas a regalar?</h2>
+      <div class="acciones">
+        <a class="btn pri" href="/amor/?gratis=1">Crear mi regalo gratis</a>
+        <a class="btn sec" href="/amor/">¿Tienes una tarjeta? Regístrala</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>© 2026 ConSignificado.cl</span>
+    <span><a href="/amor/terminos.html">Términos y privacidad</a> &nbsp; <a href="mailto:contacto@consignificado.cl">contacto@consignificado.cl</a></span>
+  </footer>
+</div>
+<script>
+/* El sobre: se abre al tocar el sello (rotación 3D de la solapa) y la carta sube */
+const sobre=document.getElementById('sobre'),pista=document.getElementById('pista');
+sobre.addEventListener('click',()=>{
+  const ab=sobre.classList.toggle('abierto');
+  sobre.setAttribute('aria-expanded',ab);sobre.setAttribute('aria-label',ab?'Cerrar el sobre de ejemplo':'Abrir el sobre de ejemplo');
+  pista.textContent=ab?'Así lo recibe la otra persona':'Toca el sello';
+});
+/* Para quién: cambia la muestra y la carta del sobre */
+const dias=Math.floor((Date.now()-new Date('2023-02-14'))/864e5).toLocaleString('es-CL');
+const M={
+  amor:{n:dias,t1:'días juntos',t2:'Un contador que sigue sumando, la carta, su canción y una rueda para elegir su próxima cita.',de:'Para Sofía',l:['📸 Nuestras fotos favoritas','💌 Una carta para ti','🎵 Nuestra canción','🎲 ¿Qué tanto nos conocemos?']},
+  familia:{n:'10',t1:'recuerdos sobre ti',t2:'Cartas de hijo o hija a mamá o papá (y al revés), su canción y cupones del tipo «Vale por una tarde juntos».',de:'Para mamá',l:['📸 10 recuerdos sobre ti','💌 Lo que nunca te dije','🎟️ Cupones para canjear','🎙️ Escucha este mensaje']},
+  amistad:{n:'10',t1:'razones para ser amigos',t2:'Preguntas para reírse («¿quién llega siempre tarde?»), su canción y juegos para ver quién conoce más al otro.',de:'Para la Coni',l:['📸 Nuestras peores fotos','🙌 10 razones para ser amigos','🎵 La canción que me recuerdas','🤔 ¿Qué preferirías?']}
+};
+document.getElementById('mNum').textContent=dias;
+document.querySelectorAll('.tipos button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tipos button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  const m=M[b.dataset.t];
+  mNum.textContent=m.n;mT1.textContent=m.t1;mT2.textContent=m.t2;
+  cartaDe.textContent=m.de;cartaLista.innerHTML=m.l.map(x=>'<li>'+x+'</li>').join('');
+}));
+</script>
+</body>
+</html>

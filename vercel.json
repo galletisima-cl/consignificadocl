@@ -1,7 +1,10 @@
 {
+  "rewrites": [
+    { "source": "/", "has": [{ "type": "host", "value": "consignificado.cl" }], "destination": "/amor/inicio.html" }
+  ],
   "redirects": [
-    { "source": "/", "has": [{ "type": "host", "value": "consignificado.cl" }], "destination": "/amor/", "permanent": false },
-    { "source": "/", "has": [{ "type": "host", "value": "www.consignificado.cl" }], "destination": "https://consignificado.cl/amor/", "permanent": false },
+    { "source": "/", "has": [{ "type": "host", "value": "www.consignificado.cl" }], "destination": "https://consignificado.cl/", "permanent": false },
+    { "source": "/inicio", "destination": "/amor/inicio.html", "permanent": false },
     { "source": "/terminos", "destination": "/amor/terminos.html", "permanent": false },
     { "source": "/privacidad", "destination": "/amor/terminos.html#datos", "permanent": false }
   ]
