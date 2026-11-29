@@ -4,7 +4,7 @@
 //                                      { registro:false } si la tarjeta aún no se registra
 //                                      { off:true } si quien regala lo deshabilitó
 //   GET  /api/regalo?id=ID&k=TOKEN   → regalo para editar (solo quien regala)
-//   POST {accion:"registrar", r, tipo, rolDe?, rolPara?, de:{nombre,email,tel}, para:{nombre,tel}, pass} → registra la tarjeta
+//   POST {accion:"registrar", r | gratis:true, acepto:true, tipo, rolDe?, rolPara?, de:{nombre,email,tel}, para:{nombre,tel}, pass} → registra la tarjeta
 //        tipo: "amor" (pareja) | "familia" (rolDe/rolPara: hijo, hija, padre, madre) | "amistad"
 //   POST {accion:"entrar", r, pass}  → inicia sesión de quien regala (devuelve id y token de sesión)
 //   POST {accion:"perfil", id, token, email?, off?, passActual?, passNueva?} → perfil, contraseña y deshabilitar
@@ -90,6 +90,7 @@ const CODIGO = /^[a-z0-9][a-z0-9-]{7,59}$/; // códigos de tarjeta: 8+ caractere
 /* Tarjetas fabricadas: con ADMIN_KEY en Vercel, solo se registran los códigos de la tabla amor_tarjetas en estado "activa"
    (se activan al venderlas desde /amor/tarjetas.html). Sin ADMIN_KEY, cualquier código válido se puede registrar (como antes). */
 const ADMIN = String(process.env.ADMIN_KEY || "");
+const TERMINOS_V = "2026-11-29"; // versión de /amor/terminos.html que se acepta al registrar
 const ALFA = "abcdefghjkmnpqrstuvwxyz23456789";
 const nuevoCodigo = () => [...crypto.randomBytes(12)].map(x => ALFA[x % ALFA.length]).join("").replace(/(.{4})(?!$)/g, "$1-");
 function adminOk(k) {
@@ -409,7 +410,9 @@ module.exports = async (req, res) => {
     }
 
     if (b.accion === "registrar" || b.accion === "entrar") {
-      const slug = String(b.r || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60);
+      // Versión gratuita (solo QR, sin tarjeta): el código lo crea el servidor
+      const gratis = b.accion === "registrar" && b.gratis === true;
+      const slug = gratis ? nuevoCodigo() : String(b.r || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60);
       const pass = String(b.pass || "");
       const r0 = await db("amor_regalos?select=id,token_hash&slug=eq." + slug);
       const fila = r0.ok && Array.isArray(r0.j) && r0.j[0];
@@ -419,7 +422,7 @@ module.exports = async (req, res) => {
       }
       if (fila) { res.status(409).json({ error: "Esta tarjeta ya está registrada" }); return; }
       if (!CODIGO.test(slug)) { res.status(400).json({ error: "El código de la tarjeta no es válido" }); return; }
-      const tj = await tarjeta(slug);
+      const tj = gratis ? { estado: "activa" } : await tarjeta(slug);
       if (!tj || tj.estado !== "activa") { res.status(403).json({ error: TXT_TARJETA[tj ? tj.estado : "nula"] || TXT_TARJETA.nula }); return; }
       const de = b.de || {}, para = b.para || {}, email = String(de.email || "").trim().toLowerCase().slice(0, 120);
       if (!String(de.nombre || "").trim() || !String(para.nombre || "").trim()) { res.status(400).json({ error: "Faltan los nombres" }); return; }
@@ -427,16 +430,19 @@ module.exports = async (req, res) => {
       if (pass.length < 6) { res.status(400).json({ error: "La contraseña debe tener al menos 6 caracteres" }); return; }
       if (!TIPOS_REGALO.includes(b.tipo)) { res.status(400).json({ error: "Elige el tipo de regalo" }); return; }
       if (b.tipo === "familia" && !rolesOk(b.rolDe, b.rolPara)) { res.status(400).json({ error: "Elige quién eres tú y a quién se lo regalas" }); return; }
+      if (b.acepto !== true) { res.status(400).json({ error: "Para seguir, acepta los Términos y la Política de privacidad" }); return; }
       const id = crypto.randomUUID(), th = passHash(pass);
       const datos = limpiar(Object.assign({ tema: "pasion", wrapped: true }, b.datos || {}, {
         de: de.nombre, para: para.nombre, telDe: de.tel, telPara: para.tel,
         tipo: b.tipo, rolDe: b.rolDe, rolPara: b.rolPara }), id);
       datos.cuaderno = semilla(datos.citas);
-      datos._priv = { email, registrado: new Date().toISOString() };
+      datos._priv = { email, registrado: new Date().toISOString(), plan: gratis ? "gratis" : "tarjeta", terminos: TERMINOS_V };
       const r = await db("amor_regalos", { method: "POST", headers: { Prefer: "return=minimal" },
         body: JSON.stringify({ id, slug, token_hash: th, datos }) });
       if (!r.ok) { res.status(r.status === 409 ? 409 : 502).json({ error: r.status === 409 ? "Esta tarjeta ya está registrada" : "No se pudo registrar" }); return; }
-      if (ADMIN) await db("amor_tarjetas?codigo=eq." + encodeURIComponent(slug), { method: "PATCH", body: JSON.stringify({ estado: "registrada", registrada_at: new Date().toISOString() }) });
+      if (ADMIN && gratis) await db("amor_tarjetas", { method: "POST", headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ codigo: slug, lote: "Gratis (QR)", estado: "registrada", nota: "Versión gratuita", activada_at: new Date().toISOString(), registrada_at: new Date().toISOString() }) });
+      else if (ADMIN) await db("amor_tarjetas?codigo=eq." + encodeURIComponent(slug), { method: "PATCH", body: JSON.stringify({ estado: "registrada", registrada_at: new Date().toISOString() }) });
       res.status(200).json({ id, slug, token: sesion(id, th) });
       return;
     }

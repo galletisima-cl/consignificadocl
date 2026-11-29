@@ -145,6 +145,8 @@ details.pass{margin-top:12px}details.pass summary{cursor:pointer;min-height:44px
 .sw{display:flex;align-items:center;gap:10px;margin:6px 0}
 .sw input{width:20px;height:20px;accent-color:var(--red)}
 .sw label{margin:0;font-weight:500}
+.sw.acepto{margin-top:16px;align-items:flex-start}.sw.acepto input{flex:none;margin-top:2px}.sw.acepto a{color:inherit;font-weight:700}
+.legal{text-align:center;margin:22px 0 10px}.legal a{color:inherit;opacity:.75}
 select{font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);width:100%}
 input[type=time],input[type=tel]{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
 .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -678,9 +680,10 @@ body[data-tema=navidad] h1,body[data-tema=navidad] h2{color:#ffe7a8}
   <section class="sec">
     <h2>Guardar y compartir</h2>
     <div id="sinGuardar">
-      <p class="hint">Para guardar tu regalo, primero registra tu tarjeta: acércala al celular, o escribe el código que viene con ella.</p>
+      <p class="hint">Crea tu regalo gratis: lo compartes con un <b>código QR</b> o un link, sin necesidad de tarjeta.</p>
+      <a class="btn pri" id="btnGratis" href="/amor/?gratis=1" style="width:100%;justify-content:center">🎁 Crear mi regalo gratis</a>
+      <p class="hint" style="margin-top:18px">¿Tienes una tarjeta? Acércala al celular o escribe el código que viene con ella.</p>
       <form class="cuad-add" id="fCodigoForm"><input type="text" id="fCodigo" placeholder="Código de la tarjeta" autocapitalize="off" aria-label="Código de la tarjeta"><button class="pri">Registrar</button></form>
-      <button class="ghost" id="btnPrueba" style="margin-top:12px">Probar con una tarjeta de prueba</button>
       <p class="note" id="saveMsg"></p>
     </div>
     <div id="guardado" class="hide">
@@ -697,13 +700,14 @@ body[data-tema=navidad] h1,body[data-tema=navidad] h2{color:#ffe7a8}
       </div>
       <button class="ghost" id="btnNfc" type="button">📲 Grabar en tarjeta NFC</button>
       <p class="note" id="nfcMsg" aria-live="polite"></p>
-      <p class="note">Este es el mismo link que abre la tarjeta. Para editar desde otro celular, abre el regalo y toca <b>👤 Quien regala</b>.</p>
+      <p class="note">Este link (y su código QR) abre tu regalo; si tienes tarjeta, es el mismo que va grabado en ella. Para editar desde otro celular, abre el regalo y toca <b>👤 Quien regala</b>.</p>
       <div id="linkViejo" class="hide"><label>Tu link para editar (regalo antiguo sin tarjeta)</label>
       <p style="margin:0 0 10px;word-break:break-all;font-size:14px" id="linkEd"></p>
       <button class="ghost" id="copyEd">Copiar link de edición</button></div>
       <button class="x" id="nuevo">Cerrar sesión</button>
     </div>
   </section>
+  <p class="note legal"><a href="/amor/terminos.html" target="_blank" rel="noopener">Términos y privacidad</a></p>
 </main>
 
 <div id="regalo"></div>
@@ -1256,9 +1260,7 @@ function showSaved(){
   updWa();
 }
 /* Sin tarjeta registrada: ir a registrar (por código o con una tarjeta de prueba) */
-const nuevoCodigo=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(12));return [...r].map(x=>a[x%a.length]).join('').replace(/(.{4})(?!$)/g,'$1-')};
 $('#fCodigoForm').onsubmit=e=>{e.preventDefault();const c=$('#fCodigo').value.trim().toLowerCase().replace(/[^a-z0-9-]/g,'');if(c.length<8){$('#saveMsg').textContent='El código tiene al menos 8 caracteres.';return}location.href=location.pathname+'?r='+c};
-$('#btnPrueba').onclick=()=>{location.href=location.pathname+'?r=prueba-'+nuevoCodigo()};
 const copiar=async(txt,el)=>{try{await navigator.clipboard.writeText(txt);el.textContent='Copiado.'}catch(e){el.textContent='No se pudo copiar; selecciónalo a mano.'}};
 $('#copy').onclick=()=>copiar($('#link').textContent,$('#copied'));
 $('#copyEd').onclick=()=>copiar($('#linkEd').textContent,$('#copied'));
@@ -1541,6 +1543,7 @@ function renderRegalo(){
   <section class="scene" id="secRueda"><div><h2>Rueda de la fortuna</h2><div class="seg" id="ruedaModos"></div><p style="color:var(--mute)" id="ruedaTxt"></p><div class="wheel-wrap"><div class="pointer"></div><div id="ruedaSvg"></div></div><button id="btnGirar" class="pri">Girar</button><div class="premio" id="premio" aria-live="polite"></div></div></section>
   <section class="scene s-env${vis('sorpresa')?'':' hide'}"><div id="quiz"></div></section>
   ${S.telDe||hayMenu()?`<div class="foot">${S.telDe?`<a class="btn wa" target="_blank" rel="noopener" href="${wa(S.telDe,TX.waResp)}">Responder a ${esc(S.de)} por WhatsApp</a>`:''}${hayMenu()?'<button class="ghost vmenu" data-menu>← Volver al menú</button>':''}</div>`:''}
+  <p class="note legal"><a href="/amor/terminos.html" target="_blank" rel="noopener">Términos y privacidad</a></p>
   </div>`;
   parallax($('#hero'));
   r.querySelectorAll('[data-menu]').forEach(b=>b.onclick=()=>{MENU=true;route()});
@@ -1588,8 +1591,11 @@ const inicio=tipo=>({tema:{amor:'pasion',familia:'vintage',amistad:'pastel'}[tip
   ruleta:{on:tipo==='amor',items:PREMIOS[tipo]},
   final:FINALES[tipo],qs:tipo==='amor'?[]:PREG_T[tipo].slice(0,2).map(x=>({q:x.q,ops:[...x.ops],ok:0}))});
 function vistaRegistro(codigo){
+  const gratis=!codigo;
   document.body.dataset.tema='pasion';
-  $('#regalo').innerHTML=`<main class="wrap reg"><div class="lead"><p class="script" style="font-size:30px;margin:0">¡Hola!</p><h1 style="margin:.1em 0">Esta tarjeta todavía no tiene regalo</h1><p class="hint">Si tú la vas a regalar, regístrala y arma tu regalo. Quien la reciba verá el regalo al acercar su celular.</p><p class="note">Tarjeta <b>${esc(codigo)}</b></p></div>
+  $('#regalo').innerHTML=`<main class="wrap reg"><div class="lead"><p class="script" style="font-size:30px;margin:0">¡Hola!</p>${gratis
+    ?`<h1 style="margin:.1em 0">Crea tu regalo gratis</h1><p class="hint">Arma tu regalo y compártelo con un código QR o un link. No necesitas tarjeta.</p>`
+    :`<h1 style="margin:.1em 0">Esta tarjeta todavía no tiene regalo</h1><p class="hint">Si tú la vas a regalar, regístrala y arma tu regalo. Quien la reciba verá el regalo al acercar su celular.</p><p class="note">Tarjeta <b>${esc(codigo)}</b></p>`}</div>
   <form id="regForm">
   <section class="sec"><h2>¿Qué tipo de regalo es?</h2><p class="hint">Según la relación, el regalo trae sus propios textos, ideas de carta, panoramas y premios.</p>
     ${tipoHtml('r')}<p class="note" id="rTipoMsg"></p></section>
@@ -1603,7 +1609,8 @@ function vistaRegistro(codigo){
   <section class="sec"><h2>Contraseña para editar</h2><p class="hint">Con ella entras a editar tu regalo desde la pestaña <b>👤 Quien regala</b>. Quien recibe no la necesita (si quiere, después le pone su propia contraseña al regalo).</p>
     <div class="row"><div><label for="rPass">Contraseña (mínimo 6)</label><input id="rPass" type="password" required minlength="6" autocomplete="new-password"></div>
     <div><label for="rPass2">Repítela</label><input id="rPass2" type="password" required minlength="6" autocomplete="new-password"></div></div>
-    <button class="pri" style="margin-top:16px;width:100%">Registrar tarjeta y armar mi regalo</button><p class="note" id="regMsg" aria-live="polite"></p></section>
+    <div class="sw acepto"><input type="checkbox" id="rAcepto" required><label for="rAcepto">Leí y acepto los <a href="/amor/terminos.html" target="_blank" rel="noopener">Términos y la Política de privacidad</a></label></div>
+    <button class="pri" style="margin-top:16px;width:100%">${gratis?'Crear mi regalo gratis':'Registrar tarjeta y armar mi regalo'}</button><p class="note" id="regMsg" aria-live="polite"></p></section>
   </form></main>`;
   const RT={tipo:'',rolDe:'',rolPara:''};
   const regTxt=()=>{const tm={amor:'tu pareja',amistad:'tu amigo o amiga'}[RT.tipo]||(RT.rolPara?'tu '+TRATO[RT.rolPara]:'');
@@ -1614,9 +1621,10 @@ function vistaRegistro(codigo){
     if(!RT.tipo){$('#rTipoMsg').textContent='Elige el tipo de regalo.';$('#rTipos').scrollIntoView({behavior:'smooth',block:'center'});return}
     if(RT.tipo==='familia'&&!rolesOk(RT.rolDe,RT.rolPara)){$('#rTipoMsg').textContent='Elige a quién se lo regalas y quién eres tú.';$('#rFam').scrollIntoView({behavior:'smooth',block:'center'});return}
     if($('#rPass').value!==$('#rPass2').value){m.textContent='Las contraseñas no coinciden.';return}
-    m.textContent='Registrando…';
-    try{const j=await api({accion:'registrar',r:codigo,tipo:RT.tipo,rolDe:RT.tipo==='familia'?RT.rolDe:'',rolPara:RT.tipo==='familia'?RT.rolPara:'',pass:$('#rPass').value,de:{nombre:v('rDe'),email:v('rEmail'),tel:v('rTelDe')},para:{nombre:v('rPara'),tel:v('rTelPara')},datos:inicio(RT.tipo)});
-      store.set({id:j.id,token:j.token,slug:j.slug});sessionStorage.setItem('amor_bienvenida','1');location.href=location.pathname}
+    if(!$('#rAcepto').checked){m.textContent='Para seguir, acepta los Términos y la Política de privacidad.';return}
+    m.textContent=gratis?'Creando tu regalo…':'Registrando…';
+    try{const j=await api({accion:'registrar',...(gratis?{gratis:true}:{r:codigo}),acepto:true,tipo:RT.tipo,rolDe:RT.tipo==='familia'?RT.rolDe:'',rolPara:RT.tipo==='familia'?RT.rolPara:'',pass:$('#rPass').value,de:{nombre:v('rDe'),email:v('rEmail'),tel:v('rTelDe')},para:{nombre:v('rPara'),tel:v('rTelPara')},datos:inicio(RT.tipo)});
+      store.set({id:j.id,token:j.token,slug:j.slug});sessionStorage.setItem('amor_bienvenida',gratis?'gratis':'1');location.href=location.pathname}
     catch(e){m.textContent=e.message}};
 }
 function vistaOff(j){
@@ -2090,7 +2098,11 @@ function renderAll(){initTipoEditor();pintarPerfil();pintarSwitches();edHero();f
 addEventListener('hashchange',()=>{if(!RECIP)route()});
 async function init(){
   const p=new URLSearchParams(location.search),aviso=$('#aviso');
-  try{const r=await fetch(API+'?ping=1');online=r.ok;const pj=await r.json().catch(()=>({}));if(pj.tarjetas&&$('#btnPrueba'))$('#btnPrueba').classList.add('hide')}catch(e){online=false}
+  try{const r=await fetch(API+'?ping=1');online=r.ok;const pj=await r.json().catch(()=>({}));void pj}catch(e){online=false}
+  if(p.get('gratis')&&online){
+    RECIP=true;$('#crear').style.display='none';$('.tabs').style.display='none';$('#quotaTop').style.display='none';$('#regalo').style.display='block';
+    vistaRegistro(null);return;
+  }
   if(p.get('r')){
     RECIP=true;
     try{
@@ -2117,7 +2129,8 @@ async function init(){
       const r=await fetch(API+'?id='+encodeURIComponent(ed.id)+'&k='+encodeURIComponent(ed.token));const j=await r.json();
       if(!r.ok)throw new Error(j.error);
       ED={id:j.id,token:ed.token,slug:j.slug};store.set(ED);unpack(j.datos,j.base);estado('Guardado ✓');PERFIL=j.perfil||null;
-      if(sessionStorage.getItem('amor_bienvenida')){sessionStorage.removeItem('amor_bienvenida');aviso.textContent='¡Listo! Tu tarjeta quedó registrada. Arma tu regalo: todo se guarda solo.'}
+      const bv=sessionStorage.getItem('amor_bienvenida');
+      if(bv){sessionStorage.removeItem('amor_bienvenida');aviso.textContent=bv==='gratis'?'¡Listo! Tu regalo quedó creado. Arma tu regalo: todo se guarda solo. Al final, en «Guardar y compartir», está tu código QR para compartirlo.':'¡Listo! Tu tarjeta quedó registrada. Arma tu regalo: todo se guarda solo.'}
       if(p.get('editar'))history.replaceState(null,'',location.pathname+location.hash);
     }catch(e){aviso.textContent='No se pudo abrir el regalo guardado: '+e.message;store.set(null)}
   }
