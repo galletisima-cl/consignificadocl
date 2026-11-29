@@ -2090,7 +2090,7 @@ function renderAll(){initTipoEditor();pintarPerfil();pintarSwitches();edHero();f
 addEventListener('hashchange',()=>{if(!RECIP)route()});
 async function init(){
   const p=new URLSearchParams(location.search),aviso=$('#aviso');
-  try{const r=await fetch(API+'?ping=1');online=r.ok}catch(e){online=false}
+  try{const r=await fetch(API+'?ping=1');online=r.ok;const pj=await r.json().catch(()=>({}));if(pj.tarjetas&&$('#btnPrueba'))$('#btnPrueba').classList.add('hide')}catch(e){online=false}
   if(p.get('r')){
     RECIP=true;
     try{
@@ -2099,6 +2099,7 @@ async function init(){
       if(!r.ok)throw new Error(j.error||'No se encontró el regalo');
       $('#crear').style.display='none';$('.tabs').style.display='none';$('#quotaTop').style.display='none';$('#regalo').style.display='block';
       if(j.registro===false){vistaRegistro(j.codigo);return}
+      if(j.tarjeta){document.body.dataset.tema='pasion';$('#regalo').innerHTML=`<section class="scene s-env"><div><p style="font-size:56px;margin:0">${j.tarjeta==='fabricada'?'⏳':'🚫'}</p><h1>${j.tarjeta==='fabricada'?'Tarjeta sin activar':'Tarjeta no válida'}</h1><p>${esc(j.mensaje||'')}</p></div></section>`;return}
       const q=$('#tQuien');q.classList.remove('hide');q.onclick=()=>abrirAcceso(j.slug,(j.datos&&j.datos.de)||j.de);
       const ses=store.get();if(ses&&ses.slug===j.slug)q.textContent='✏️ Editar mi regalo';
       if(j.off){vistaOff(j);return}

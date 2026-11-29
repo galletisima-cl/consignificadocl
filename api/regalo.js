@@ -15,6 +15,7 @@
 //   POST {accion:"mascota", r, s?, op:"guardar", v, estado} → guarda si v es la versión actual; si no, 409 con lo último
 //   POST {accion:"prefieres", r, s?, op:"leer"|"enviar"|"adivinar", quien?, k?, elige?, id?, adivina?} → ¿Qué preferirías? (datos._prefieres)
 //   POST {accion:"record", r, s?, op?:"leer", quien?, juego, valor} → récords de los minijuegos (datos._records)
+//   POST {accion:"admin", key, op:"entrar"|"crear"|"listar"|"estado", ...} → panel de tarjetas fabricadas (tabla amor_tarjetas, requiere ADMIN_KEY)
 //   POST {accion:"preguntas", r, s?, op:"leer"|"guardar", quien?, cat?, resp?} → juego de preguntas entre los dos (datos._preguntas)
 //   POST {accion:"abierto", r, s?, juegos?} → anota que quien recibe ya abrió el regalo (y si desbloqueó los juegos)
 //   POST {accion:"entrarPara", r, pass} → sesión de quien recibe (si le puso contraseña a su regalo)
@@ -86,6 +87,23 @@ function quienEs(fila, token) {
   return null;
 }
 const CODIGO = /^[a-z0-9][a-z0-9-]{7,59}$/; // códigos de tarjeta: 8+ caracteres
+/* Tarjetas fabricadas: con ADMIN_KEY en Vercel, solo se registran los códigos de la tabla amor_tarjetas en estado "activa"
+   (se activan al venderlas desde /amor/tarjetas.html). Sin ADMIN_KEY, cualquier código válido se puede registrar (como antes). */
+const ADMIN = String(process.env.ADMIN_KEY || "");
+const ALFA = "abcdefghjkmnpqrstuvwxyz23456789";
+const nuevoCodigo = () => [...crypto.randomBytes(12)].map(x => ALFA[x % ALFA.length]).join("").replace(/(.{4})(?!$)/g, "$1-");
+function adminOk(k) {
+  if (!ADMIN) return false;
+  const a = crypto.createHash("sha256").update(String(k || "")).digest(), b = crypto.createHash("sha256").update(ADMIN).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+async function tarjeta(slug) { // null = no existe; si no hay ADMIN_KEY, toda tarjeta cuenta como activa
+  if (!ADMIN) return { estado: "activa", libre: true };
+  const r = await db("amor_tarjetas?select=codigo,estado&codigo=eq." + encodeURIComponent(slug));
+  return r.ok && Array.isArray(r.j) && r.j[0] || null;
+}
+const TXT_TARJETA = { fabricada: "Esta tarjeta todavía no está activada. Pídele a la tienda donde la compraste que la active.",
+  anulada: "Esta tarjeta fue dada de baja.", nula: "Esta tarjeta no es válida." };
 const publico = d => { const o = Object.assign({}, d); Object.keys(o).forEach(k => { if (k[0] === "_") delete o[k]; }); return o; };
 const privados = d => Object.keys(d || {}).reduce((o, k) => (k[0] === "_" ? (o[k] = d[k], o) : o), {});
 const slugOk = r => String(r || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60);
@@ -277,7 +295,7 @@ module.exports = async (req, res) => {
 
     if (req.method === "GET") {
       const q = req.query || {};
-      if (q.ping) { res.status(200).json({ ok: true }); return; }
+      if (q.ping) { res.status(200).json({ ok: true, tarjetas: !!ADMIN }); return; } // tarjetas: solo se registran las fabricadas y activadas
       if (q.vapid) { res.status(200).json({ publica: PUSH.llaves().publica }); return; }
       if (q.manifest != null) {
         // Manifest de la app instalable: una app por regalo, que abre ese regalo
@@ -307,7 +325,11 @@ module.exports = async (req, res) => {
         if (!r.ok) { res.status(502).json({ error: "No se pudo leer el regalo" }); return; }
         const row = Array.isArray(r.j) && r.j[0];
         if (!row) {
-          if (CODIGO.test(slug)) { res.status(200).json({ registro: false, codigo: slug }); return; }
+          if (CODIGO.test(slug)) {
+            const t = await tarjeta(slug);
+            if (t && t.estado === "activa") { res.status(200).json({ registro: false, codigo: slug }); return; }
+            res.status(200).json({ tarjeta: t ? t.estado : "nula", mensaje: TXT_TARJETA[t ? t.estado : "nula"] || TXT_TARJETA.nula }); return;
+          }
           res.status(404).json({ error: "Este regalo no existe" }); return;
         }
         const d = row.datos || {};
@@ -353,6 +375,39 @@ module.exports = async (req, res) => {
       return;
     }
 
+    /* Panel de tarjetas (/amor/tarjetas.html): {accion:"admin", key, op, ...}
+       op crear {n, lote} · listar {lote?} · estado {codigos[], estado: activa|fabricada|anulada, nota?} */
+    if (b.accion === "admin") {
+      if (!ADMIN) { res.status(503).json({ error: "Falta configurar ADMIN_KEY en Vercel" }); return; }
+      if (!adminOk(b.key)) { await new Promise(ok => setTimeout(ok, 1500)); res.status(401).json({ error: "Clave de administrador incorrecta" }); return; }
+      if (b.op === "entrar") { res.status(200).json({ ok: true }); return; }
+      if (b.op === "crear") {
+        const n = Math.max(1, Math.min(500, Math.round(+b.n || 0))), lote = String(b.lote || "").trim().slice(0, 80) || "Lote " + new Date().toISOString().slice(0, 10);
+        const filas = Array.from({ length: n }, () => ({ codigo: nuevoCodigo(), lote, estado: "fabricada" }));
+        const r = await db("amor_tarjetas", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(filas) });
+        if (!r.ok) { res.status(502).json({ error: "No se pudieron guardar los códigos (¿creaste la tabla amor_tarjetas?)" }); return; }
+        res.status(200).json({ tarjetas: filas }); return;
+      }
+      if (b.op === "listar") {
+        const f = b.lote ? "&lote=eq." + encodeURIComponent(String(b.lote)) : "";
+        const r = await db("amor_tarjetas?select=codigo,lote,estado,nota,created_at,activada_at,registrada_at&order=created_at.desc&limit=2000" + f);
+        if (!r.ok) { res.status(502).json({ error: "No se pudo leer la tabla amor_tarjetas (¿la creaste?)" }); return; }
+        res.status(200).json({ tarjetas: r.j || [] }); return;
+      }
+      if (b.op === "estado") {
+        const est = String(b.estado || ""), cods = (Array.isArray(b.codigos) ? b.codigos : []).map(slugOk).filter(c => CODIGO.test(c)).slice(0, 500);
+        if (!["activa", "fabricada", "anulada"].includes(est) || !cods.length) { res.status(400).json({ error: "Datos no válidos" }); return; }
+        const cambio = { estado: est }; if (est === "activa") cambio.activada_at = new Date().toISOString();
+        if (typeof b.nota === "string") cambio.nota = b.nota.trim().slice(0, 120);
+        // una tarjeta ya registrada no cambia de estado (su regalo se deshabilita desde el editor)
+        const r = await db("amor_tarjetas?select=codigo,lote,estado,nota,created_at,activada_at,registrada_at&estado=neq.registrada&codigo=in.(" + cods.map(encodeURIComponent).join(",") + ")",
+          { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(cambio) });
+        if (!r.ok) { res.status(502).json({ error: "No se pudo cambiar el estado" }); return; }
+        res.status(200).json({ tarjetas: r.j || [] }); return;
+      }
+      res.status(400).json({ error: "Acción no válida" }); return;
+    }
+
     if (b.accion === "registrar" || b.accion === "entrar") {
       const slug = String(b.r || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60);
       const pass = String(b.pass || "");
@@ -364,6 +419,8 @@ module.exports = async (req, res) => {
       }
       if (fila) { res.status(409).json({ error: "Esta tarjeta ya está registrada" }); return; }
       if (!CODIGO.test(slug)) { res.status(400).json({ error: "El código de la tarjeta no es válido" }); return; }
+      const tj = await tarjeta(slug);
+      if (!tj || tj.estado !== "activa") { res.status(403).json({ error: TXT_TARJETA[tj ? tj.estado : "nula"] || TXT_TARJETA.nula }); return; }
       const de = b.de || {}, para = b.para || {}, email = String(de.email || "").trim().toLowerCase().slice(0, 120);
       if (!String(de.nombre || "").trim() || !String(para.nombre || "").trim()) { res.status(400).json({ error: "Faltan los nombres" }); return; }
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { res.status(400).json({ error: "Revisa el correo" }); return; }
@@ -379,6 +436,7 @@ module.exports = async (req, res) => {
       const r = await db("amor_regalos", { method: "POST", headers: { Prefer: "return=minimal" },
         body: JSON.stringify({ id, slug, token_hash: th, datos }) });
       if (!r.ok) { res.status(r.status === 409 ? 409 : 502).json({ error: r.status === 409 ? "Esta tarjeta ya está registrada" : "No se pudo registrar" }); return; }
+      if (ADMIN) await db("amor_tarjetas?codigo=eq." + encodeURIComponent(slug), { method: "PATCH", body: JSON.stringify({ estado: "registrada", registrada_at: new Date().toISOString() }) });
       res.status(200).json({ id, slug, token: sesion(id, th) });
       return;
     }
