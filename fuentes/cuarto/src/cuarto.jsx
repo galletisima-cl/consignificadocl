@@ -8,7 +8,7 @@ import { TiempoJuntos, Telescopio, Planner, Consola } from './extras4.jsx';
 const CIUDADES = { arica: 'Arica', antofagasta: 'Antofagasta', laserena: 'La Serena', valparaiso: 'Valparaíso', santiago: 'Santiago', concepcion: 'Concepción', temuco: 'Temuco', puertomontt: 'Puerto Montt', puntaarenas: 'Punta Arenas' };
 const spotify = u => { const m = String(u || '').match(/open\.spotify\.com\/(?:intl-\w+\/)?(track|album|playlist)\/(\w+)/); return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}` : null; };
 const fechaLocal = (f, h = '00:00') => /^\d{4}-\d{2}-\d{2}$/.test(f || '') ? new Date(f + 'T' + (h || '00:00') + ':00') : null;
-const DEMO = { qs: [], tl: [], fecha: '2024-11-17', rolPara: '', wrapped: true, ocultas: [], telDe: '', soy: null, protegido: false, abierto: true, slug: null, ses: '', de: 'Pedro', para: 'Ana', tipo: 'amor', desde: new Date('2024-11-17T20:30:00'), carta: null, mensajes: MENSAJES, fotos: [], voz: null, cancion: '', yt: '', video: null, notas: NOTAS, cieloFecha: new Date('2024-11-17T22:00:00'), lugar: 'Santiago, Chile', final: '', juegos: true };
+const DEMO = { canciones: [], apagadas: [], qs: [], tl: [], fecha: '2024-11-17', rolPara: '', wrapped: true, ocultas: [], telDe: '', soy: null, protegido: false, abierto: true, slug: null, ses: '', de: 'Pedro', para: 'Ana', tipo: 'amor', desde: new Date('2024-11-17T20:30:00'), carta: null, mensajes: MENSAJES, fotos: [], voz: null, cancion: '', yt: '', video: null, notas: NOTAS, cieloFecha: new Date('2024-11-17T22:00:00'), lugar: 'Santiago, Chile', final: '', juegos: true };
 function armarDatos(j) {
   const d = j.datos || {}, base = j.base || '';
   const razones = (d.razones || []).map(r => r.t).filter(Boolean);
@@ -18,7 +18,7 @@ function armarDatos(j) {
     slug: j.slug, ses: '', de: d.de || '', para: d.para || '', tipo: d.tipo || 'amor',
     desde: fechaLocal(d.fecha) || new Date(), carta: d.carta || '', mensajes,
     fotos: (d.fotos || []).map(f => ({ url: base + f.ruta, cap: f.cap || '' })),
-    voz: d.voz ? base + d.voz.ruta : null, cancion: d.cancion || '', yt: d.yt || '', video: d.video ? base + d.video.ruta : null,
+    voz: d.voz ? base + d.voz.ruta : null, cancion: d.cancion || '', canciones: (d.canciones && d.canciones.length ? d.canciones : d.cancion ? [d.cancion] : []).filter(u => spotify(u) || idYoutube(u)), apagadas: d.apagadas || [], yt: d.yt || '', video: d.video ? base + d.video.ruta : null,
     notas: razones.length ? razones : NOTAS,
     cieloFecha: fechaLocal(c.f || d.fecha, c.h || '22:00') || new Date(), lugar: (CIUDADES[c.ciudad] || 'Santiago') + ', Chile',
     final: d.final || '', juegos: !!j.juegos,
@@ -35,11 +35,12 @@ const idYoutube = u => {
 };
 /* ---------- recorrido automático ---------- */
 const ESTACIONES = [
-  ['corazon', 'El corazón', 'Guarda la sorpresa final.'], ['reloj', 'El reloj', 'Cuenta el tiempo que llevamos juntos.'],
-  ['telescopio', 'El telescopio', 'El cielo de nuestra noche.'], ['calendario', 'El calendario', 'Nuestros próximos panoramas.'],
+  ['reloj', 'El reloj', 'Cuenta el tiempo que llevamos juntos.'], ['calendario', 'El calendario', 'Nuestros próximos panoramas.'],
   ['cuadro', 'El cuadro', 'Nuestras fotos.'], ['carta', 'La carta', 'Escrita solo para ti.'], ['consola', 'La consola', 'Juegos para los dos.'],
-  ['frasco', 'El frasco de luciérnagas', 'Cada luz es una razón.'], ['disco', 'El tocadiscos', 'Nuestra canción o un mensaje de voz.'],
-  ['librero', 'El librero', 'Cada libro dorado guarda un mensaje.'], ['tv', 'El televisor', 'Un video para ti.'], ['ventana', 'La ventana al mar', 'Baja la persiana y mira nuestro Wrapped.'],
+  ['disco', 'El tocadiscos', 'Nuestra lista de canciones.'], ['librero', 'El librero', 'Cada libro dorado guarda un mensaje.'],
+  ['tv', 'El televisor', 'Un video que grabé para ti.'], ['radio', 'La radiocasetera', 'Un mensaje con mi voz.'],
+  ['telescopio', 'El telescopio', 'Mira el mar y el cielo de nuestra noche.'], ['ventana', 'La ventana al mar', 'Baja la persiana y mira nuestro Wrapped.'],
+  ['corazon', 'El corazón', 'La sorpresa final.'],
 ];
 /* ---------- Wrapped ---------- */
 const TXW = {
@@ -63,8 +64,7 @@ function slidesW(G) {
   if (G.fecha) { out.push({ k: num(d), t: T.dias, s: 'desde el ' + fechaLarga(G.fecha) }); out.push({ k: num(ms / 36e5), t: 'horas compartidas', s: `y unos ${num(d * 100800 / 1e6)} millones de latidos (aprox.)` }); }
   if (G.tl.length) out.push({ k: G.tl.length, t: T.mom, s: 'el primero: ' + G.tl[0].t });
   if (G.fotos.length) out.push({ k: G.fotos.length, t: 'fotos que guardamos para este regalo' });
-  if (G.cancion) out.push({ k: '♫', t: 'Nuestra canción sonó más que cualquier otra', s: 'búscala en el tocadiscos' });
-  const nr = G.slug ? G.notas.length : 0; if (nr) out.push({ k: nr, t: T.razones, s: 'están en el frasco de luciérnagas' });
+  if (G.canciones.length) out.push({ k: G.canciones.length, t: G.canciones.length > 1 ? 'canciones en nuestra lista' : 'canción que es nuestra', s: 'búscalas en el tocadiscos' });
   const na = proxAniv(G.fecha); if (na != null) out.push({ k: na === 0 ? '¡Hoy!' : na, t: na === 0 ? 'es ' + T.aniv : T.anivDias });
   out.push({ k: T.sym, t: 'Y esto recién empieza', s: `${G.de} + ${G.para}` });
   const bg = ['#c8102e', '#7a0a1c', '#d6336c', '#4a1f8c', '#b3123b', '#0f0b24', '#8c2f39'];
@@ -74,7 +74,6 @@ function infoPersiana(G) {
   const T = textosW(G), ms = Math.max(0, Date.now() - G.desde.getTime()), na = proxAniv(G.fecha), filas = [];
   filas.push([num(ms / 36e5), 'horas compartidas']);
   if (G.fotos.length) filas.push([String(G.fotos.length), 'fotos en este regalo']);
-  if (G.slug && G.notas.length) filas.push([String(G.notas.length), T.razC]);
   if (na != null) filas.push([na === 0 ? '¡Hoy!' : String(na), T.anivC]);
   return { sub: T.titulo, grande: num(ms / 864e5), grandeT: T.dias, filas };
 }
@@ -244,7 +243,7 @@ function App({ G }) {
   const [tour, setTour] = useState(-1);
   const [wrap, setWrap] = useState(false);
   const [desb, setDesb] = useState(() => !G.slug || G.juegos || G.soy === 'de' || !G.qs.length || G.ocultas.includes('sorpresa') || !!leer('amor-ok-' + G.slug));
-  const ESTS = ESTACIONES.filter(e => e[0] !== 'librero' || G.mensajes.length);
+  const ESTS = ESTACIONES.filter(e => !G.apagadas.includes(e[0]) && (e[0] !== 'librero' || G.mensajes.length));
   const iniciarTour = () => { setMas(false); setModal(null); setFoco(null); esc.current.rapido(AUTO); esc.current.recorrido(ESTS.map(e => e[0]), AUTO ? 2.2 : 6); setTour(0); };
   const iniciarTourRef = useRef(null); iniciarTourRef.current = iniciarTour;
   const desbloquear = () => {
@@ -269,15 +268,15 @@ function App({ G }) {
   const pararTodo = () => {
     if (audio.current) { audio.current.pause(); audio.current = null; }
     if (musica.current) musica.current.stop();
-    esc.current && esc.current.musica(false); setSuena(false);
+    esc.current && (esc.current.musica(false), esc.current.radio(false)); setSuena(false);
   };
   const tocarVoz = url => {
     pararTodo();
     const a = new Audio(url); audio.current = a;
-    a.onended = () => { esc.current.musica(false); setSuena(false); audio.current = null; };
-    esc.current.musica(true); setSuena(true);
+    a.onended = () => { esc.current.radio(false); setSuena(false); audio.current = null; };
+    esc.current.radio(true); setSuena(true);
     a.play().then(() => { a.pause(); a.currentTime = 0; setTimeout(() => { if (audio.current === a) a.play().catch(() => {}); }, 1300); })
-      .catch(() => { esc.current.musica(false); setSuena(false); });
+      .catch(() => { esc.current.radio(false); setSuena(false); });
   };
   const tocarEjemplo = () => {
     pararTodo(); setModal(null);
@@ -296,23 +295,27 @@ function App({ G }) {
     if (a === 'sinfoco') return setFoco(null);
     if (a === 'corazon') { esc.current.latir(); setTimeout(() => setModal({ tipo: 'corazon' }), 1100); return; }
     if (a === 'carta') return setModal({ tipo: 'carta' });
-    if (a === 'disco') {
+    if (a === 'radio') {
       if (suena) return pararTodo();
       if (voz || G.voz) return tocarVoz(voz || G.voz);
-      if (spotify(G.cancion) || idYoutube(G.cancion)) return setModal({ tipo: 'cancion' });
       if (G.slug) return setModal({ tipo: 'sinvoz' });
       return setModal({ tipo: 'voz' });
+    }
+    if (a === 'disco') {
+      if (G.canciones.length) { pararTodo(); esc.current.musica(true); return setModal({ tipo: 'lista', i: 0 }); }
+      if (G.slug) return setModal({ tipo: 'sinlista' });
+      if (suena) return pararTodo();
+      return tocarEjemplo();
     }
     if (a === 'cuadro') return setModal({ tipo: 'cuadro', i: esc.current.cuadroIndice() });
     if (a === 'tv') { esc.current.tv(true); return setModal({ tipo: 'tv' }); }
     if (['reloj', 'telescopio', 'calendario', 'consola'].includes(a)) return setModal({ tipo: a });
     if (a.startsWith('libro:')) return setModal({ tipo: 'libro', i: +a.slice(6) });
-    if (a === 'frasco') setModal({ tipo: 'nota', t: G.notas[nota.current++ % G.notas.length] });
   };
   const accionRef = useRef(accion); accionRef.current = accion;
 
   useEffect(() => {
-    esc.current = crearEscena(lienzoRef.current, a => accionRef.current(a), { nLibros: G.mensajes.length });
+    esc.current = crearEscena(lienzoRef.current, a => accionRef.current(a), { nLibros: G.mensajes.length, apagadas: G.apagadas });
     if (G.fotos.length) esc.current.cargarFotos(G.fotos.map(f => f.url));
     esc.current.progreso(0); esc.current.libre(true); if (!SIN_INTRO) esc.current.entrada();
     if (G.wrapped && G.fecha) { const pinta = () => esc.current && esc.current.persianaTexto(infoPersiana(G)); (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(pinta); }
@@ -321,7 +324,7 @@ function App({ G }) {
   }, []);
 
   const [leidos, setLeidos] = useState(0);
-  const cerrar = () => { if (esc.current) esc.current.pausarRecorrido(false); if (modal && modal.tipo === 'tv') esc.current.tv(false); if (modal && modal.tipo === 'libro') setLeidos(esc.current.guardarLibro() || 0); setModal(null); };
+  const cerrar = () => { if (esc.current) { esc.current.pausarRecorrido(false); if (modal && modal.tipo === 'lista') esc.current.musica(false); } if (modal && modal.tipo === 'tv') esc.current.tv(false); if (modal && modal.tipo === 'libro') setLeidos(esc.current.guardarLibro() || 0); setModal(null); };
   const id = idYoutube(video);
   const FOTOS = G.fotos.length ? G.fotos : null, NF = FOTOS ? FOTOS.length : RECUERDOS.length;
   const R = modal && modal.tipo === 'cuadro' ? (FOTOS ? { t: FOTOS[modal.i % NF].cap || 'Recuerdo ' + (modal.i % NF + 1), h: '', img: FOTOS[modal.i % NF].url } : RECUERDOS[modal.i % NF]) : null;
@@ -389,7 +392,7 @@ function App({ G }) {
             ) : modal.tipo === 'tv' ? (
               <motion.div className="tele" onClick={e => e.stopPropagation()} initial={{ scaleY: 0.02, scaleX: 0.6, opacity: 0 }} animate={{ scaleY: 1, scaleX: 1, opacity: 1 }} exit={{ scaleY: 0.02, scaleX: 0.4, opacity: 0, transition: { duration: 0.25 } }} transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}>
                 <div className="tele-pantalla">
-                  {!id && G.video
+                  {G.video
                     ? <video src={G.video} controls autoPlay playsInline />
                     : id
                     ? <iframe title="Video" src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
@@ -407,7 +410,15 @@ function App({ G }) {
                 {modal.tipo === 'carta' && <><p className="saludo">{G.para}:</p><p className="manuscrita" style={{ whiteSpace: 'pre-wrap' }}>{G.carta != null ? (G.carta || 'Todavía no hay una carta aquí.') : 'Hay días en que pienso en todo lo que hemos caminado y me da risa lo nerviosos que estábamos al principio. Gracias por las tardes largas y por quedarte cuando era difícil. No sé qué viene, pero sé con quién quiero verlo.'}</p><p className="firma">{G.de}</p></>}
                 {modal.tipo === 'corazon' && <Corazon G={G} desbloqueado={desb} onListo={desbloquear} />}
                 {modal.tipo === 'cancion' && <><p className="saludo">Nuestra canción</p>{spotify(G.cancion) ? <iframe className="embed-cancion" src={spotify(G.cancion)} allow="encrypted-media; autoplay" title="Canción" /> : <iframe className="embed-cancion yt" src={`https://www.youtube-nocookie.com/embed/${idYoutube(G.cancion)}?autoplay=1&playsinline=1`} allow="autoplay; encrypted-media" title="Canción" />}</>}
-                {modal.tipo === 'sinvoz' && <><p className="saludo">El tocadiscos</p><p>Todavía no hay una nota de voz ni una canción en este regalo.</p></>}
+                {modal.tipo === 'sinvoz' && <><p className="saludo">La radiocasetera</p><p>Todavía no hay un mensaje de voz en este regalo.</p></>}
+                {modal.tipo === 'sinlista' && <><p className="saludo">El tocadiscos</p><p>Todavía no hay canciones en este regalo.</p></>}
+                {modal.tipo === 'lista' && <><p className="saludo">Nuestra lista</p>
+                  <div className="pistas">{G.canciones.map((u, k) => <button key={k} className={'pista-n' + (k === modal.i ? ' on' : '')} onClick={() => setModal({ tipo: 'lista', i: k })}>{k + 1}</button>)}</div>
+                  <AnimatePresence mode="wait"><motion.div key={modal.i} initial={{ opacity: 0, rotate: -8, scale: 0.9 }} animate={{ opacity: 1, rotate: 0, scale: 1 }} exit={{ opacity: 0, rotate: 8, scale: 0.9 }} transition={{ duration: 0.3 }}>
+                    {spotify(G.canciones[modal.i]) ? <iframe className="embed-cancion" src={spotify(G.canciones[modal.i])} allow="encrypted-media; autoplay" title={'Canción ' + (modal.i + 1)} /> : <iframe className="embed-cancion yt" src={`https://www.youtube-nocookie.com/embed/${idYoutube(G.canciones[modal.i])}?playsinline=1`} allow="autoplay; encrypted-media" title={'Canción ' + (modal.i + 1)} />}
+                  </motion.div></AnimatePresence>
+                  {G.canciones.length > 1 && <div className="fila-sec"><button className="enlace" onClick={() => setModal({ tipo: 'lista', i: (modal.i + G.canciones.length - 1) % G.canciones.length })}>← Anterior</button><span className="contador">{modal.i + 1} / {G.canciones.length}</span><button className="enlace" onClick={() => setModal({ tipo: 'lista', i: (modal.i + 1) % G.canciones.length })}>Siguiente →</button></div>}
+                </>}
                 {modal.tipo === 'cuadro' && R && (
                   <>
                     <AnimatePresence mode="wait"><motion.div key={modal.i} className="foto" style={R.img ? { backgroundImage: `url("${R.img}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : { background: `linear-gradient(${R.c.join(',')})` }} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} /></AnimatePresence>

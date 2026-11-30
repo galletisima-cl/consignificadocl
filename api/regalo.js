@@ -267,7 +267,11 @@ function limpiar(d, id) {
     video: media(d.video),
     voz: media(d.voz),
     // mensajes del librero del cuarto 3D: de 5 a 20, uno por libro
-    mensajes: (Array.isArray(d.mensajes) ? d.mensajes : []).slice(0, 20).map(x => txt(x, 400).trim()).filter(Boolean)
+    mensajes: (Array.isArray(d.mensajes) ? d.mensajes : []).slice(0, 20).map(x => txt(x, 400).trim()).filter(Boolean),
+    // lista de canciones del tocadiscos (Spotify o YouTube), hasta 5
+    canciones: (Array.isArray(d.canciones) ? d.canciones : []).slice(0, 5).map(x => txt(x, 300).trim()).filter(Boolean),
+    // estaciones del cuarto que quien regala apagó
+    apagadas: (Array.isArray(d.apagadas) ? d.apagadas : []).filter(x => ["carta", "cuadro", "librero", "disco", "radio", "tv", "telescopio", "reloj", "calendario", "consola", "ventana", "corazon"].includes(x))
   });
 }
 

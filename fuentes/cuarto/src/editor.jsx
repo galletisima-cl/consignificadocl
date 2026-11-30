@@ -79,13 +79,16 @@ const Campo = ({ label, hint, children }) => <label className="campo"><span clas
 function Interruptor({ on, onChange, children }) {
   return <button type="button" className={'sw' + (on ? ' on' : '')} role="switch" aria-checked={on} onClick={() => onChange(!on)}><span className="perilla"><motion.i layout transition={{ type: 'spring', stiffness: 500, damping: 30 }} /></span>{children}</button>;
 }
-function Seccion({ id, ico, titulo, objeto, listo, abierta, onAbrir, children }) {
+function Seccion({ id, ico, titulo, objeto, listo, abierta, onAbrir, children, est, apagadas, onEst }) {
+  const off = est && apagadas && apagadas.includes(est);
   return (
-    <motion.section layout className={'sec' + (abierta ? ' abierta' : '')} id={'s-' + id} transition={{ type: 'spring', stiffness: 260, damping: 30 }}>
+    <motion.section layout className={'sec' + (abierta ? ' abierta' : '') + (off ? ' apagada' : '')} id={'s-' + id} transition={{ type: 'spring', stiffness: 260, damping: 30 }}>
       <button type="button" className="sec-cab" onClick={onAbrir} aria-expanded={abierta}>
         <span className="sec-ico">{ico}</span>
-        <span className="sec-tit"><b>{titulo}</b><small>{objeto}</small></span>
-        <span className={'sec-ok' + (listo ? ' si' : '')}>{listo ? '✓' : ''}</span>
+        <span className="sec-tit"><b>{titulo}{est && listo && !off ? ' ✓' : ''}</b><small>{off ? 'Oculto en el cuarto' : objeto}</small></span>
+        {est ? <span className={'mini-sw' + (off ? '' : ' on')} role="switch" aria-checked={!off} aria-label={(off ? 'Mostrar ' : 'Ocultar ') + titulo + ' en el cuarto'} tabIndex={0}
+          onClick={e => { e.stopPropagation(); onEst(est); }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onEst(est); } }}><i /></span>
+          : <span className={'sec-ok' + (listo ? ' si' : '')}>{listo ? '✓' : ''}</span>}
         <motion.span className="sec-flecha" animate={{ rotate: abierta ? 180 : 0 }}>⌄</motion.span>
       </button>
       <AnimatePresence initial={false}>{abierta && (
@@ -153,7 +156,7 @@ function Editor({ ses }) {
     fetch(API + '?id=' + encodeURIComponent(ses.id) + '&k=' + encodeURIComponent(ses.token)).then(r => r.json().then(j => ({ ok: r.ok, j }))).then(({ ok, j }) => {
       if (!ok) throw new Error(j.error || 'No se pudo abrir');
       store.set({ id: j.id, token: ses.token, slug: j.slug }); setSlug(j.slug); setBase(j.base || ''); setPerfil(j.perfil || null);
-      setD(Object.assign({ tipo: 'amor', mensajes: [], razones: [], fotos: [], qs: [], cielo: { on: false, ciudad: 'santiago', f: '', h: '22:00' } }, j.datos)); setEstado('Guardado ✓');
+      { const d0 = Object.assign({ tipo: 'amor', mensajes: [], razones: [], fotos: [], qs: [], canciones: [], apagadas: [], cielo: { on: false, ciudad: 'santiago', f: '', h: '22:00' } }, j.datos); if (!(d0.canciones || []).length && d0.cancion) d0.canciones = [d0.cancion]; setD(d0); } setEstado('Guardado ✓');
       if (new URLSearchParams(location.search).get('editar')) history.replaceState(null, '', location.pathname);
     }).catch(e => { setError(e.message); store.set(null); });
   }, []);
@@ -183,17 +186,20 @@ function Editor({ ses }) {
   const qsOk = (D.qs || []).filter(q => q.q && q.ops.filter(o => o.trim()).length > 1 && (q.ops[q.ok] || '').trim()).length;
   const SECS = [
     ['para', '🕰️', 'Para quién es', 'El reloj cuenta el tiempo juntos', !!(D.de && D.para && D.fecha)],
-    ['carta', '✉️', 'La carta', 'Sobre lacrado en la mesita', !!(D.carta || '').trim()],
-    ['fotos', '🖼️', 'El cuadro', 'Marco dorado que pasa sus fotos', (D.fotos || []).length > 0],
-    ['librero', '📚', 'El librero', 'Un libro dorado por mensaje (5 a 20)', (D.mensajes || []).length >= 5],
-    ['frasco', '✨', 'El frasco de luciérnagas', tx.razones, (D.razones || []).filter(r => r.t).length > 0],
-    ['disco', '🎶', 'El tocadiscos', 'Tu voz o su canción', !!(D.voz || D.cancion)],
-    ['tv', '📺', 'El televisor', 'Un video para ver juntos', !!(D.yt || D.video)],
-    ['cielo', '🔭', 'El telescopio', 'El cielo de una noche especial', !!(D.cielo && D.cielo.on && D.cielo.f)],
-    ['corazon', '❤️', 'El corazón', 'Preguntas y la sorpresa final', qsOk > 0 || !!(D.final || '').trim()],
-    ['ventana', '🌊', 'La ventana al mar', 'La persiana con su Wrapped', !!D.wrapped],
+    ['carta', '✉️', 'La carta', 'Sobre lacrado en la mesita', !!(D.carta || '').trim(), 'carta'],
+    ['fotos', '🖼️', 'El cuadro', 'Marco dorado que pasa sus fotos', (D.fotos || []).length > 0, 'cuadro'],
+    ['librero', '📚', 'El librero', 'Un libro dorado por mensaje (5 a 20)', (D.mensajes || []).length >= 5, 'librero'],
+    ['disco', '🎶', 'El tocadiscos', 'Una lista de hasta 5 canciones', (D.canciones || []).filter(Boolean).length > 0, 'disco'],
+    ['radio', '📻', 'La radiocasetera', 'Tu mensaje de voz', !!D.voz, 'radio'],
+    ['tv', '📺', 'El televisor', 'Un video grabado por ti', !!D.video, 'tv'],
+    ['cielo', '🔭', 'El telescopio', 'Junto al ventanal, mirando el mar', !!(D.cielo && D.cielo.on && D.cielo.f), 'telescopio'],
+    ['ventana', '🌊', 'La ventana al mar', 'La persiana con su Wrapped', !!D.wrapped, 'ventana'],
+    ['corazon', '❤️', 'El corazón', 'Preguntas y la sorpresa final', qsOk > 0 || !!(D.final || '').trim(), 'corazon'],
   ];
-  const listos = SECS.filter(s => s[4]).length;
+  const apagadas = D.apagadas || [];
+  const onEst = k => cambiar('apagadas', a => (a || []).includes(k) ? a.filter(x => x !== k) : [...(a || []), k]);
+  const S = id => { const x = SECS.find(z => z[0] === id); return { id, ico: x[1], titulo: x[2], objeto: x[3], listo: x[4], est: x[5], apagadas, onEst, abierta: abierta === id, onAbrir: () => abrir(id) }; };
+  const listos = SECS.filter(s => s[4] && !apagadas.includes(s[5])).length, total = SECS.filter(s => !apagadas.includes(s[5])).length;
   const ancha = ancho >= 960;
   const abrir = id => setAbierta(a => a === id ? '' : id);
 
@@ -209,12 +215,12 @@ function Editor({ ses }) {
           <div className="intro">
             <p className="mano">Para {D.para || 'quien quieres'}</p>
             <h1>Arma su rincón</h1>
-            <p>Cada parte del regalo es un objeto del cuarto 3D. Todo se guarda solo.</p>
-            <div className="avance"><div className="avance-barra"><motion.i animate={{ width: (listos / SECS.length * 100) + '%' }} /></div><span>{listos} de {SECS.length} objetos listos</span></div>
+            <p>Cada parte del regalo es un objeto del cuarto 3D. Con el interruptor de cada objeto lo muestras u ocultas en el cuarto. Todo se guarda solo.</p>
+            <div className="avance"><div className="avance-barra"><motion.i animate={{ width: (listos / Math.max(1, total) * 100) + '%' }} /></div><span>{listos} de {total} objetos listos</span></div>
             {aviso && <motion.p className="aviso" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>{aviso} <button className="enlace" onClick={() => setAviso('')}>Cerrar</button></motion.p>}
           </div>
 
-          <Seccion id="para" ico="🕰️" titulo="Para quién es" objeto="El reloj cuenta el tiempo juntos" listo={SECS[0][4]} abierta={abierta === 'para'} onAbrir={() => abrir('para')}>
+          <Seccion {...S('para')}>
             <div className="tipos">{[['amor', '💘', 'Amor'], ['familia', '🏡', 'Familia'], ['amistad', '🤝', 'Amistad']].map(([k, i, n]) => (
               <button type="button" key={k} className={'tipo' + (D.tipo === k ? ' on' : '')} onClick={() => setD(d => ({ ...d, tipo: k, ...(k === 'familia' ? { rolDe: d.rolDe || 'hijo', rolPara: d.rolPara || 'madre' } : {}) }))}><span>{i}</span>{n}</button>))}</div>
             {D.tipo === 'familia' && <div className="fila2">
@@ -232,38 +238,38 @@ function Editor({ ses }) {
             </div>
           </Seccion>
 
-          <Seccion id="carta" ico="✉️" titulo="La carta" objeto="Sobre lacrado en la mesita" listo={SECS[1][4]} abierta={abierta === 'carta'} onAbrir={() => abrir('carta')}>
+          <Seccion {...S('carta')}>
             <div className="chips">{tx.ideas.map(i => <button type="button" key={i} className="chip" onClick={() => cambiar('carta', c => (c ? c + '\n\n' : '') + i)}>💡 {i.slice(0, 34)}…</button>)}</div>
             <Campo label="Escríbele algo que no le dices seguido" hint={(D.carta || '').length + ' de 5.000 letras'}><textarea rows={9} maxLength={5000} value={D.carta || ''} onChange={e => cambiar('carta', e.target.value)} /></Campo>
           </Seccion>
 
-          <Seccion id="fotos" ico="🖼️" titulo="El cuadro" objeto="Marco dorado que pasa sus fotos" listo={SECS[2][4]} abierta={abierta === 'fotos'} onAbrir={() => abrir('fotos')}>
+          <Seccion {...S('fotos')}>
             <Fotos D={D} setD={setD} base={base} subir={subir} borrar={borrar} hay={hay} />
           </Seccion>
 
-          <Seccion id="librero" ico="📚" titulo="El librero" objeto="Un libro dorado por mensaje (5 a 20)" listo={SECS[3][4]} abierta={abierta === 'librero'} onAbrir={() => abrir('librero')}>
+          <Seccion {...S('librero')}>
             <Lista valores={D.mensajes || []} max={20} min={5} largo={400} filas={2} nombre="Mensaje" agregar="+ Agregar un libro" onChange={v => cambiar('mensajes', v)}
               hint={n => n < 5 ? `Escribe al menos 5 (llevas ${n}).` : `${n} de 20 libros.`} />
           </Seccion>
 
-          <Seccion id="frasco" ico="✨" titulo="El frasco de luciérnagas" objeto={tx.razones} listo={SECS[4][4]} abierta={abierta === 'frasco'} onAbrir={() => abrir('frasco')}>
-            <p className="hint">Cada vez que toque el frasco, sale una de estas.</p>
-            <Lista valores={(D.razones || []).map(r => r.t)} max={10} largo={160} nombre="Razón" agregar="+ Agregar una razón"
-              onChange={v => setD(d => ({ ...d, razones: v.map((t, i) => ({ ...((d.razones || [])[i] || {}), t })) }))} hint={n => n + ' de 10.'} />
+          <Seccion {...S('disco')}>
+            <p className="hint">Pega hasta 5 links de Spotify o YouTube. En el cuarto, el tocadiscos las muestra como una lista.</p>
+            {[0, 1, 2, 3, 4].map(k => { const v = (D.canciones || [])[k] || ''; return (
+              <div className="item" key={k}><span className="num">{k + 1}</span><span style={{ flex: 1 }}><input value={v} placeholder={k ? 'Otra canción (opcional)' : 'https://open.spotify.com/track/…'} onChange={e => cambiar('canciones', c => { const n = [...(c || [])]; while (n.length < 5) n.push(''); n[k] = e.target.value; return n; })} />
+                {v && <span className="hint">{spot(v) ? 'Spotify reconocido ✓' : ytId(v) ? 'YouTube reconocido ✓' : 'No reconozco ese link.'}</span>}</span></div>); })}
           </Seccion>
 
-          <Seccion id="disco" ico="🎶" titulo="El tocadiscos" objeto="Tu voz o su canción" listo={SECS[5][4]} abierta={abierta === 'disco'} onAbrir={() => abrir('disco')}>
+          <Seccion {...S('radio')}>
+            <p className="hint">Solo tu voz: grábala aquí o sube un audio de tu celular. Sonará en la radiocasetera, con los parlantes latiendo.</p>
             <Voz D={D} setD={setD} base={base} subir={subir} borrar={borrar} hay={hay} />
-            <Campo label="Su canción (Spotify o YouTube)" hint={!D.cancion ? 'Si no grabas tu voz, el disco toca esta canción.' : spot(D.cancion) ? 'Spotify reconocido ✓' : ytId(D.cancion) ? 'YouTube reconocido ✓' : 'No reconozco ese link: usa uno de Spotify o YouTube.'}>
-              <input value={D.cancion || ''} onChange={e => cambiar('cancion', e.target.value)} placeholder="https://open.spotify.com/track/…" /></Campo>
           </Seccion>
 
-          <Seccion id="tv" ico="📺" titulo="El televisor" objeto="Un video para ver juntos" listo={SECS[6][4]} abierta={abierta === 'tv'} onAbrir={() => abrir('tv')}>
-            <Campo label="Link de YouTube" hint={D.yt ? (ytId(D.yt) ? 'YouTube reconocido ✓' : 'No reconozco ese link.') : 'O sube un video corto de tu celular (hasta 30 segundos).'}><input value={D.yt || ''} onChange={e => cambiar('yt', e.target.value)} placeholder="https://youtu.be/…" /></Campo>
+          <Seccion {...S('tv')}>
+            <p className="hint">Graba un video con la cámara o sube uno de tu celular (hasta 30 segundos). Se verá en el televisor de los 90.</p>
             <Video D={D} setD={setD} base={base} subir={subir} borrar={borrar} hay={hay} />
           </Seccion>
 
-          <Seccion id="cielo" ico="🔭" titulo="El telescopio" objeto="El cielo de una noche especial" listo={SECS[7][4]} abierta={abierta === 'cielo'} onAbrir={() => abrir('cielo')}>
+          <Seccion {...S('cielo')}>
             <Interruptor on={!!(D.cielo && D.cielo.on)} onChange={v => cambiar('cielo', c => ({ ...c, on: v }))}>Mostrar el cielo de esa noche</Interruptor>
             <div className="fila3">
               <Campo label="Fecha"><input type="date" value={(D.cielo && D.cielo.f) || ''} onChange={e => cambiar('cielo', c => ({ ...c, f: e.target.value }))} /></Campo>
@@ -272,15 +278,20 @@ function Editor({ ses }) {
             </div>
           </Seccion>
 
-          <Seccion id="corazon" ico="❤️" titulo="El corazón" objeto="Preguntas y la sorpresa final" listo={SECS[8][4]} abierta={abierta === 'corazon'} onAbrir={() => abrir('corazon')}>
+          <Seccion {...S('ventana')}>
+            <Interruptor on={!!D.wrapped} onChange={v => cambiar('wrapped', v)}>Al bajar la persiana, mostrar nuestro Wrapped</Interruptor>
+            <p className="hint">Un resumen en números: días juntos, horas, fotos y cuánto falta para el próximo aniversario. Se arma solo con lo que pusiste arriba.</p>
+          </Seccion>
+
+          <Seccion {...S('corazon')}>
             <Preguntas D={D} cambiar={cambiar} />
             <Campo label="Mensaje de la sorpresa final" hint="Aparece cuando responde bien todas las preguntas."><textarea rows={4} maxLength={1500} value={D.final || ''} onChange={e => cambiar('final', e.target.value)} /></Campo>
           </Seccion>
 
-          <Seccion id="ventana" ico="🌊" titulo="La ventana al mar" objeto="La persiana con su Wrapped" listo={SECS[9][4]} abierta={abierta === 'ventana'} onAbrir={() => abrir('ventana')}>
-            <Interruptor on={!!D.wrapped} onChange={v => cambiar('wrapped', v)}>Al bajar la persiana, mostrar nuestro Wrapped</Interruptor>
-            <p className="hint">Un resumen en números: días juntos, horas, fotos y cuánto falta para el próximo aniversario. Se arma solo con lo que pusiste arriba.</p>
-          </Seccion>
+          <section className="sec mas-obj"><div className="sec-in"><p className="et">Más objetos del cuarto</p>
+            {[['reloj', '🕰️', 'El reloj'], ['calendario', '📅', 'El calendario de panoramas'], ['consola', '🎮', 'La consola con juegos']].map(([k, i, n]) =>
+              <Interruptor key={k} on={!apagadas.includes(k)} onChange={() => onEst(k)}>{i} {n}</Interruptor>)}
+          </div></section>
 
           <div className="peso"><span>Espacio del regalo</span><div className="avance-barra"><motion.i animate={{ width: Math.min(100, usado / CUOTA * 100) + '%' }} /></div><span>{fmt(usado)} de 15 MB</span></div>
 
@@ -388,7 +399,29 @@ function Voz({ D, setD, base, subir, borrar, hay }) {
 }
 
 function Video({ D, setD, base, subir, borrar, hay }) {
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState(''), [cam, setCam] = useState(null), [seg, setSeg] = useState(0), [grab, setGrab] = useState(false), [local, setLocal] = useState(null);
+  const vivo = useRef(null), rec = useRef(null), reloj = useRef(null);
+  useEffect(() => { if (vivo.current && cam) vivo.current.srcObject = cam; }, [cam]);
+  useEffect(() => () => { clearInterval(reloj.current); cam && cam.getTracks().forEach(t => t.stop()); }, [cam]);
+  const guardarVideo = async (blob, orig) => {
+    if (!hay(blob.size - ((D.video && D.video.peso) || 0))) { setMsg('El video no cabe en el espacio que queda. Prueba uno más corto.'); return; }
+    try { setMsg('Subiendo…'); const ruta = await subir(blob, 'video'); if (D.video) borrar(D.video.ruta); setLocal(URL.createObjectURL(blob)); setD(d => ({ ...d, video: { ruta, peso: blob.size, orig: orig || blob.size } })); setMsg('Video listo ✓ Se verá en el televisor.'); }
+    catch (err) { setMsg(err.message); }
+  };
+  const abrirCam = async () => {
+    setMsg('');
+    try { const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } }, audio: true }); setCam(st); }
+    catch (e) { setMsg('No se pudo usar la cámara. Revisa los permisos o sube un video.'); }
+  };
+  const cerrarCam = () => { clearInterval(reloj.current); if (cam) cam.getTracks().forEach(t => t.stop()); setCam(null); setGrab(false); };
+  const grabar = () => {
+    const mime = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+    const r = new MediaRecorder(cam, mime ? { mimeType: mime, videoBitsPerSecond: 1100000, audioBitsPerSecond: 64000 } : undefined), partes = [];
+    r.ondataavailable = e => e.data.size && partes.push(e.data);
+    r.onstop = () => { const blob = new Blob(partes, { type: (r.mimeType || 'video/mp4').split(';')[0] }); cerrarCam(); guardarVideo(blob); };
+    r.start(1000); rec.current = r; setGrab(true); setSeg(0);
+    reloj.current = setInterval(() => setSeg(x => { if (x + 1 >= 30 && r.state !== 'inactive') r.stop(); return x + 1; }), 1000);
+  };
   const elegir = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     if (f.size > 200 * 1048576) { setMsg('Ese video es muy pesado. Usa uno más corto o un link de YouTube.'); return; }
@@ -396,14 +429,15 @@ function Video({ D, setD, base, subir, borrar, hay }) {
     try { blob = await achicarVideo(f, p => setMsg(`Preparando el video… ${Math.round(p * 100)} %`)); }
     catch (err) { if (err === 'dur') { setMsg('El video dura más de 30 segundos. Recórtalo o usa un link de YouTube.'); return; } if (f.size <= 6 * 1048576) blob = f; else { setMsg('Este navegador no pudo preparar el video. Prueba con uno más corto o un link de YouTube.'); return; } }
     if (!hay(blob.size - ((D.video && D.video.peso) || 0))) { setMsg('El video no cabe en el espacio que queda.'); return; }
-    try { setMsg('Subiendo…'); const ruta = await subir(blob, 'video'); if (D.video) borrar(D.video.ruta); setD(d => ({ ...d, video: { ruta, peso: blob.size, orig: f.size } })); setMsg('Video listo ✓'); }
-    catch (err) { setMsg(err.message); }
+    guardarVideo(blob, f.size);
   };
   return (<div className="voz">
-    <div className="fila-acc"><label className="boton claro">📹 {D.video ? 'Cambiar video' : 'Subir video'}<input type="file" accept="video/*" hidden onChange={elegir} /></label>
+    {cam && <div className="camara"><video ref={vivo} autoPlay muted playsInline />
+      <div className="fila-acc">{grab ? <motion.button type="button" className="boton grabando" onClick={() => rec.current && rec.current.stop()} animate={{ scale: [1, 1.04, 1] }} transition={{ repeat: Infinity, duration: 1.2 }}><span className="punto" /> Detener · 0:{String(seg).padStart(2, '0')} / 0:30</motion.button>
+        : <button type="button" className="boton" onClick={grabar}>⏺ Empezar a grabar</button>}<button type="button" className="enlace" onClick={cerrarCam}>Cancelar</button></div></div>}
+    <div className="fila-acc">{!cam && <button type="button" className="boton" onClick={abrirCam}>🎥 {D.video ? 'Grabar otro video' : 'Grabar video'}</button>}<label className="boton claro">📹 {D.video ? 'Cambiar video' : 'Subir video'}<input type="file" accept="video/*" hidden onChange={elegir} /></label>
       {D.video && <button type="button" className="enlace" onClick={() => { borrar(D.video.ruta); setD(d => ({ ...d, video: null })); }}>Quitar video</button>}</div>
-    {D.video && !ytId(D.yt) && <video className="mini-video" src={base + D.video.ruta} controls playsInline />}
-    {D.video && ytId(D.yt) && <p className="hint">Hay un link de YouTube: el televisor muestra ese.</p>}
+    {D.video && !cam && <video className="mini-video" src={local || base + D.video.ruta} controls playsInline />}
     {msg && <p className="hint">{msg}</p>}
   </div>);
 }
