@@ -623,6 +623,13 @@ body[data-tema=navidad] h1,body[data-tema=navidad] h2{color:#ffe7a8}
     <label for="fCarta">Carta</label><textarea id="fCarta"></textarea>
   </section>
 
+  <section class="sec" data-sec="mensajes">
+    <h2>Mensajes del librero</h2>
+    <p class="hint">En el cuarto 3D hay un librero: cada mensaje queda guardado dentro de un libro dorado que quien recibe puede sacar y abrir. Escribe de 5 a 20, uno por línea.</p>
+    <label for="fMensajes">Mensajes (uno por línea)</label><textarea id="fMensajes" rows="8" placeholder="Gracias por reírte de mis chistes malos.&#10;Eres mi lugar seguro.&#10;…"></textarea>
+    <div class="msg" id="msgMensajes"></div>
+  </section>
+
   <section class="sec" data-sec="cielo" data-sigue="1">
     <h2>Mapa de estrellas</h2>
     <p class="hint">El cielo que había sobre su ciudad esa noche, calculado con las estrellas más brillantes.</p>
@@ -921,7 +928,8 @@ const pack=()=>({fondo:S.fondo,tipo:S.tipo,rolDe:S.rolDe,rolPara:S.rolPara,de:S.
   telDe:S.telDe,telPara:S.telPara,tema:S.tema,cielo:S.cielo,wrapped:S.wrapped,ruleta:S.ruleta,citas:S.citas,cartas:S.cartas,ocultas:S.ocultas||[],
   razones:S.razones.map(r=>({t:r.t,ruta:r.ruta||null,peso:r.size||0,orig:r.orig||0})),
   fotos:S.fotos.filter(f=>f.ruta&&f.mini).map(f=>({ruta:f.ruta,mini:f.mini,cap:f.cap,peso:f.size,orig:f.orig})),
-  video:med(S.video),voz:med(S.voz)});
+  video:med(S.video),voz:med(S.voz),
+  mensajes:String(S.mensajesTxt||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,20)});
 function unpack(d,base){
   for(const k of['de','para','fecha','cancion','yt','carta','final','telDe','telPara'])S[k]=d[k]||'';
   S.tema=d.tema||'pasion';S.tl=d.tl||[];S.tipo=d.tipo||'amor';if(/nuestro hijo/i.test(S.final)||(!MASCOTA_ON&&esFinalMascota(S.final)))S.final=FINALES[S.tipo]||FINALES.amor;S.fondo=FONDOS[d.fondo]?d.fondo:'corazones';S.rolDe=d.rolDe||'';S.rolPara=d.rolPara||'';
@@ -932,7 +940,7 @@ function unpack(d,base){
   S.razones=(d.razones||[]).map(r=>({t:r.t||'',ruta:r.ruta||null,url:r.ruta?base+r.ruta:null,size:r.peso||0,orig:r.orig||0}));
   S.fotos=(d.fotos||[]).map(f=>({ruta:f.ruta,mini:f.mini,url:base+f.ruta,thumb:base+f.mini,size:f.peso,orig:f.orig,cap:f.cap||''}));
   const m=x=>x&&{ruta:x.ruta,url:base+x.ruta,size:x.peso,orig:x.orig};
-  S.video=m(d.video);S.voz=m(d.voz);
+  S.video=m(d.video);S.voz=m(d.voz);S.mensajesTxt=(d.mensajes||[]).join('\n');
 }
 const estado=t=>{$('#estado').textContent=t};
 async function ensure(){
@@ -1238,11 +1246,12 @@ function initTipoEditor(){
 }
 
 /* ---------- campos simples, guardado y QR ---------- */
-const F={'#fDe':'de','#fPara':'para','#fFecha':'fecha','#fCancion':'cancion','#fYt':'yt','#fCarta':'carta','#fFinal':'final','#fTelDe':'telDe','#fTelPara':'telPara'};
-for(const[id,k]of Object.entries(F))$(id).addEventListener('input',e=>{S[k]=e.target.value;if(k==='cancion')songInfo();if(k==='telPara'||k==='de'||k==='para')updWa();if(k==='de'||k==='para')pintarTipo()});
+const F={'#fDe':'de','#fPara':'para','#fFecha':'fecha','#fCancion':'cancion','#fYt':'yt','#fCarta':'carta','#fFinal':'final','#fTelDe':'telDe','#fTelPara':'telPara','#fMensajes':'mensajesTxt'};
+for(const[id,k]of Object.entries(F))$(id).addEventListener('input',e=>{S[k]=e.target.value;if(k==='cancion')songInfo();if(k==='telPara'||k==='de'||k==='para')updWa();if(k==='de'||k==='para')pintarTipo();if(k==='mensajesTxt')contarMensajes()});
+function contarMensajes(){const n=String(S.mensajesTxt||'').split('\n').map(x=>x.trim()).filter(Boolean).length,m=$('#msgMensajes');if(m)m.textContent=!n?'':n<5?`${n} mensaje${n>1?'s':''}: faltan ${5-n} para llegar a 5.`:n>20?`${n} mensajes: solo se guardan los primeros 20.`:`${n} mensajes ✓ = ${Math.min(n,20)} libros dorados.`}
 function fill(){
   pintarTemas();pintarFondos();
-  for(const[id,k]of Object.entries(F))$(id).value=S[k]||'';
+  for(const[id,k]of Object.entries(F))$(id).value=S[k]||'';contarMensajes();
   const t=document.querySelector(`#temas input[value="${S.tema}"]`)||document.querySelector('#temas input');t.checked=true;
   const fo=document.querySelector(`#fondos input[value="${S.fondo||'corazones'}"]`);if(fo)fo.checked=true;pintarFondo();
   $('#fCieloOn').checked=!!S.cielo.on;$('#fCiudad').value=S.cielo.ciudad;$('#fCieloF').value=S.cielo.f||'';$('#fCieloH').value=S.cielo.h||'22:00';
@@ -1488,6 +1497,7 @@ function renderMenu(){
     <p class="script" style="font-size:28px;margin:0">Hola${yo?', '+esc(yo):''}</p>
     <h1 style="margin:.1em 0 .4em">¿Qué quieres hacer hoy?</h1>
     <div class="juegos menu unlock">
+      <a class="juego" href="/amor/cuarto/${slug?'?r='+encodeURIComponent(slug):''}"><span class="ico">🏠</span><b>Entrar a nuestro rincón</b><small>Un cuarto en 3D donde cada objeto guarda algo: la carta, las fotos, la voz, los libros con mensajes y mucho más.</small><span class="btn pri">Entrar</span></a>
       <button class="juego" id="mRegalo" type="button"><span class="ico">🎁</span><b>Ver regalo</b><small>${SOY==='de'?'El regalo que armaste para '+esc(S.para||'quien recibe')+'.':'Lo que te preparó '+esc(S.de||'quien te lo regaló')+': fotos, '+esc(TX.razones)+' y más.'}</small><span class="btn pri">Ver regalo</span></button>
       ${!MASCOTA_ON?`<div class="juego pronto"><span class="ico">🥚</span><b>Jugar con VirPet Monster</b><small>Su mascota virtual para cuidar entre los dos: comida, entrenamientos, batallas y evoluciones.</small><span class="tag">Próximamente</span></div>`
         :ok?`<a class="juego" href="${href}"><span class="ico">🥚</span><b>Jugar con VirPet Monster</b><small>Su mascota virtual: comida, entrenamientos, batallas y evoluciones. La cuidan entre los dos.</small><span class="btn pri">Jugar</span></a>`
