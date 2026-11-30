@@ -107,7 +107,7 @@ p{margin:0}
 .cel{position:absolute;width:262px;height:540px;border-radius:44px;background:#1d0a12;padding:11px;box-shadow:0 2px 0 #4a2232 inset,0 30px 60px rgba(59,10,28,.35);
   transform:translateY(calc((1 - var(--t,0)) * 85vh)) rotate(calc((1 - var(--t,0)) * -6deg));z-index:4}
 .cel .pantalla{width:100%;height:100%;border-radius:34px;overflow:hidden;background:#0d0208;position:relative}
-.cel iframe{width:375px;height:745px;border:0;transform:scale(.64);transform-origin:0 0;display:block}
+.cel iframe{width:375px;height:745px;border:0;pointer-events:none;transform:scale(.64);transform-origin:0 0;display:block}
 .cel .isla{position:absolute;left:50%;top:9px;width:84px;height:22px;border-radius:12px;background:#1d0a12;transform:translateX(-50%);z-index:2}
 .cel .toca{position:absolute;left:50%;bottom:-46px;transform:translateX(-50%) rotate(-3deg);white-space:nowrap;font-size:24px;color:var(--lacre);opacity:var(--t,0)}
 .mesa .polaroid{--w:150px;z-index:3;opacity:var(--t,0)}
@@ -228,7 +228,7 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));font-size:14px;co
       </div>
       <figure class="polaroid q1" style="margin:0" aria-hidden="true"><span class="cinta"></span><div class="foto f-noche"></div><figcaption class="pie">El cielo de esa noche</figcaption></figure>
       <figure class="polaroid q2" style="margin:0" aria-hidden="true"><span class="cinta amarilla"></span><div class="foto f-cafe"></div><figcaption class="pie">Nuestro café</figcaption></figure>
-      <div class="cel"><div class="pantalla"><span class="isla"></span><iframe id="demo" title="Regalo de ejemplo" loading="lazy" data-src="/amor/?muestra=1#regalo"></iframe></div><span class="toca mano">¡Tócalo! ↑</span></div>
+      <div class="cel"><div class="pantalla"><span class="isla"></span><iframe id="demo" title="Regalo de ejemplo" loading="lazy" data-src="/amor/cuarto/?auto=1"></iframe></div><span class="toca mano">¡Tócalo! ↑</span></div>
     </div>
   </div>
 </section>

@@ -6,6 +6,7 @@
   },
   "dependencies": {
     "motion": "11.18.2",
+    "qrcode-generator": "^1.4.4",
     "react": "^19",
     "react-dom": "^19",
     "three": "0.170.0"

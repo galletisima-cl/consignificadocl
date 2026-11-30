@@ -1,0 +1,470 @@
+// Editor del regalo (quien regala) en React: /amor/crear/
+// Cada sección es un objeto del cuarto 3D. A la derecha (o en "Vista previa" en el celular) el cuarto real con marca de agua.
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { MotionConfig, motion, AnimatePresence } from 'motion/react';
+import qrcode from 'qrcode-generator';
+
+const API = '/api/regalo';
+const CUOTA = 15 * 1048576;
+const api = async body => {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+  return j;
+};
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem('amor_ed')); } catch (e) { return null; } },
+  set(v) { try { v ? localStorage.setItem('amor_ed', JSON.stringify(v)) : localStorage.removeItem('amor_ed'); } catch (e) {} },
+};
+const fmt = b => b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+const ytId = u => (String(u || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/) || [])[1];
+const spot = u => /open\.spotify\.com\/(?:intl-\w+\/)?(track|album|playlist)\/\w+/.test(String(u || ''));
+const CIUDADES = [['arica', 'Arica'], ['antofagasta', 'Antofagasta'], ['laserena', 'La Serena'], ['valparaiso', 'Valparaíso'], ['santiago', 'Santiago'], ['concepcion', 'Concepción'], ['temuco', 'Temuco'], ['puertomontt', 'Puerto Montt'], ['puntaarenas', 'Punta Arenas']];
+const ROLES = { hijo: 'Hijo', hija: 'Hija', padre: 'Padre', madre: 'Madre' };
+const HIJOS = ['hijo', 'hija'];
+
+/* textos según el tipo de regalo */
+function T(d) {
+  const tipo = d.tipo || 'amor', aHijo = HIJOS.includes(d.rolPara);
+  if (tipo === 'familia') return {
+    tipo, fecha: aHijo ? '¿Cuándo nació tu ' + (ROLES[d.rolPara] || 'hijo').toLowerCase() + '?' : '¿Cuándo naciste tú? (desde ahí cuenta el tiempo juntos)',
+    razones: 'Recuerdos sobre ti', off: 'Si necesitas suspender este regalo, puedes deshabilitarlo aquí. No se borra nada.',
+    ideas: aHijo ? ['Desde el día en que llegaste, mi vida tiene otro color…', 'Quiero que sepas lo orgulloso/a que estoy de ti…', 'Hay cosas que no te digo seguido, así que te las escribo…']
+      : ['Gracias por cada cosa que hiciste por mí, incluso las que no vi…', 'Hay recuerdos de mi infancia que guardo como tesoros…', 'Hoy que soy grande entiendo mejor todo lo que me diste…'],
+  };
+  if (tipo === 'amistad') return { tipo, fecha: '¿Desde cuándo son amigos?', razones: 'Razones para ser amigos', off: 'Si necesitas suspender este regalo, puedes deshabilitarlo aquí. No se borra nada.',
+    ideas: ['¿Te acuerdas del día en que nos conocimos? Yo sí…', 'Gracias por estar en las buenas, en las malas y en las ridículas…', 'Tengo una lista de aventuras pendientes contigo…'] };
+  return { tipo, fecha: '¿Desde cuándo están juntos?', razones: 'Razones por las que te amo', off: 'Si la relación se acaba, puedes deshabilitar este regalo desde este botón. No se borra nada, solo se suspende el servicio.',
+    ideas: ['Hay días en que pienso en todo lo que hemos caminado…', 'Te escribo esto para que lo leas cuando me extrañes…', 'Gracias por elegirme todos los días…'] };
+}
+
+/* ---------- compresión ---------- */
+async function achicar(file, max, q) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  let b = await new Promise(r => c.toBlob(r, 'image/webp', q));
+  if (!b || b.type !== 'image/webp') b = await new Promise(r => c.toBlob(r, 'image/jpeg', q + 0.05));
+  return b;
+}
+async function achicarVideo(file, onp) {
+  const src = URL.createObjectURL(file), v = document.createElement('video');
+  v.src = src; v.playsInline = true; v.preload = 'auto';
+  await new Promise((r, j) => { v.onloadedmetadata = r; v.onerror = () => j('leer'); });
+  if (v.duration > 30.5) throw 'dur';
+  const k = Math.min(1, 720 / Math.min(v.videoWidth, v.videoHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k / 2) * 2; c.height = Math.round(v.videoHeight * k / 2) * 2;
+  const ctx = c.getContext('2d'), cs = c.captureStream(30);
+  try { const ac = new AudioContext(), s = ac.createMediaElementSource(v), d = ac.createMediaStreamDestination(); s.connect(d); d.stream.getAudioTracks().forEach(t => cs.addTrack(t)); } catch (e) {}
+  const mime = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  if (!mime) throw 'rec';
+  const rec = new MediaRecorder(cs, { mimeType: mime, videoBitsPerSecond: 1200000, audioBitsPerSecond: 64000 }), partes = [];
+  rec.ondataavailable = e => e.data.size && partes.push(e.data);
+  const fin = new Promise(r => rec.onstop = r);
+  let raf; const dibujar = () => { ctx.drawImage(v, 0, 0, c.width, c.height); onp(v.currentTime / v.duration); raf = requestAnimationFrame(dibujar); };
+  rec.start(1000); await v.play(); dibujar();
+  await new Promise(r => v.onended = r); cancelAnimationFrame(raf); rec.stop(); await fin; URL.revokeObjectURL(src);
+  return new Blob(partes, { type: mime.split(';')[0] });
+}
+
+/* ---------- piezas de interfaz ---------- */
+const Campo = ({ label, hint, children }) => <label className="campo"><span className="et">{label}</span>{children}{hint && <span className="hint">{hint}</span>}</label>;
+function Interruptor({ on, onChange, children }) {
+  return <button type="button" className={'sw' + (on ? ' on' : '')} role="switch" aria-checked={on} onClick={() => onChange(!on)}><span className="perilla"><motion.i layout transition={{ type: 'spring', stiffness: 500, damping: 30 }} /></span>{children}</button>;
+}
+function Seccion({ id, ico, titulo, objeto, listo, abierta, onAbrir, children }) {
+  return (
+    <motion.section layout className={'sec' + (abierta ? ' abierta' : '')} id={'s-' + id} transition={{ type: 'spring', stiffness: 260, damping: 30 }}>
+      <button type="button" className="sec-cab" onClick={onAbrir} aria-expanded={abierta}>
+        <span className="sec-ico">{ico}</span>
+        <span className="sec-tit"><b>{titulo}</b><small>{objeto}</small></span>
+        <span className={'sec-ok' + (listo ? ' si' : '')}>{listo ? '✓' : ''}</span>
+        <motion.span className="sec-flecha" animate={{ rotate: abierta ? 180 : 0 }}>⌄</motion.span>
+      </button>
+      <AnimatePresence initial={false}>{abierta && (
+        <motion.div className="sec-cuerpo" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}>
+          <div className="sec-in">{children}</div>
+        </motion.div>
+      )}</AnimatePresence>
+    </motion.section>
+  );
+}
+
+/* ---------- vista previa: el cuarto real con marca de agua ---------- */
+function Vista({ datos, base, slug, visible }) {
+  const ref = useRef(null), ultimo = useRef(null), listo = useRef(false);
+  const mandar = () => { const f = ref.current; if (!f || !f.contentWindow || !listo.current) return; f.contentWindow.postMessage({ tipo: 'cs-vista', j: { slug, datos, base, abierto: true, juegos: false } }, location.origin); ultimo.current = datos; };
+  useEffect(() => {
+    const h = e => { if (e.origin === location.origin && e.data && e.data.tipo === 'cs-vista-lista') { listo.current = true; mandar(); } };
+    addEventListener('message', h); return () => removeEventListener('message', h);
+  }, [datos, base]);
+  useEffect(() => { if (!visible) return; const t = setTimeout(() => { if (ultimo.current !== datos) mandar(); }, 1400); return () => clearTimeout(t); }, [datos, visible]);
+  return (
+    <div className="telefono"><div className="pantalla"><span className="isla" />
+      {visible && <iframe ref={ref} title="Vista previa del regalo" src="/amor/cuarto/?vista=1" />}
+    </div></div>
+  );
+}
+
+/* ---------- entrar (sin sesión) ---------- */
+function Entrar() {
+  const [cod, setCod] = useState(''), [pass, setPass] = useState(''), [msg, setMsg] = useState(''), [env, setEnv] = useState(false);
+  const enviar = async e => {
+    e.preventDefault(); setMsg(''); setEnv(true);
+    try { const j = await api({ accion: 'entrar', r: cod.trim().toLowerCase(), pass }); store.set({ id: j.id, token: j.token, slug: j.slug }); location.reload(); }
+    catch (err) { setMsg(err.message); setEnv(false); }
+  };
+  return (
+    <main className="entrar">
+      <motion.div className="hoja" initial={{ y: 30, opacity: 0, rotate: -2 }} animate={{ y: 0, opacity: 1, rotate: -0.5 }} transition={{ type: 'spring', stiffness: 120, damping: 14 }}>
+        <p className="mano">Con significado</p>
+        <h1>Arma tu regalo</h1>
+        <p>Si tienes una tarjeta, acércala a tu celular para registrarla. Si ya la registraste, entra con el código y tu contraseña.</p>
+        <form onSubmit={enviar}>
+          <Campo label="Código de la tarjeta"><input value={cod} onChange={e => setCod(e.target.value)} placeholder="k7f3-q9x2-m4p8" autoCapitalize="none" required /></Campo>
+          <Campo label="Contraseña"><input type="password" value={pass} onChange={e => setPass(e.target.value)} autoComplete="current-password" required /></Campo>
+          <button className="boton" disabled={env}>{env ? 'Entrando…' : 'Entrar'}</button>
+          {msg && <p className="error">{msg}</p>}
+        </form>
+        <div className="o"><span>o</span></div>
+        <a className="boton claro" href="/amor/?gratis=1">🎁 Crear mi regalo gratis</a>
+      </motion.div>
+    </main>
+  );
+}
+
+/* ---------- editor ---------- */
+function Editor({ ses }) {
+  const [D, setD] = useState(null), [base, setBase] = useState(''), [perfil, setPerfil] = useState(null), [slug, setSlug] = useState(ses.slug);
+  const [estado, setEstado] = useState(''), [error, setError] = useState(''), [abierta, setAbierta] = useState('para');
+  const [vistaMovil, setVistaMovil] = useState(false), [ancho, setAncho] = useState(innerWidth);
+  const [aviso, setAviso] = useState(() => { const b = sessionStorage.getItem('amor_bienvenida'); if (b) sessionStorage.removeItem('amor_bienvenida'); return b ? (b === 'gratis' ? '¡Listo! Tu regalo quedó creado. Arma tu cuarto: todo se guarda solo. Al final, en «Compartir», está tu código QR.' : '¡Listo! Tu tarjeta quedó registrada. Arma tu cuarto: todo se guarda solo.') : ''; });
+  const cargado = useRef(false), guardando = useRef(false), otraVez = useRef(false), Dref = useRef(null); Dref.current = D;
+  useEffect(() => { const r = () => setAncho(innerWidth); addEventListener('resize', r); return () => removeEventListener('resize', r); }, []);
+  useEffect(() => {
+    fetch(API + '?id=' + encodeURIComponent(ses.id) + '&k=' + encodeURIComponent(ses.token)).then(r => r.json().then(j => ({ ok: r.ok, j }))).then(({ ok, j }) => {
+      if (!ok) throw new Error(j.error || 'No se pudo abrir');
+      store.set({ id: j.id, token: ses.token, slug: j.slug }); setSlug(j.slug); setBase(j.base || ''); setPerfil(j.perfil || null);
+      setD(Object.assign({ tipo: 'amor', mensajes: [], razones: [], fotos: [], qs: [], cielo: { on: false, ciudad: 'santiago', f: '', h: '22:00' } }, j.datos)); setEstado('Guardado ✓');
+      if (new URLSearchParams(location.search).get('editar')) history.replaceState(null, '', location.pathname);
+    }).catch(e => { setError(e.message); store.set(null); });
+  }, []);
+  const guardar = async () => {
+    if (guardando.current) { otraVez.current = true; return; }
+    guardando.current = true; setEstado('Guardando…');
+    try { await api({ accion: 'guardar', id: ses.id, token: ses.token, datos: Dref.current }); setEstado('Guardado ✓'); } catch (e) { setEstado('No se pudo guardar: ' + e.message); }
+    guardando.current = false; if (otraVez.current) { otraVez.current = false; guardar(); }
+  };
+  useEffect(() => { if (!D) return; if (!cargado.current) { cargado.current = true; return; } setEstado('Cambios sin guardar'); const t = setTimeout(guardar, 1200); return () => clearTimeout(t); }, [D]);
+  const cambiar = (k, v) => setD(d => ({ ...d, [k]: typeof v === 'function' ? v(d[k]) : v }));
+  const subir = async (blob, clase) => {
+    const tipo = (blob.type || '').split(';')[0];
+    const j = await api({ accion: 'subir', id: ses.id, token: ses.token, tipo, bytes: blob.size, clase });
+    const r = await fetch(j.subida, { method: 'PUT', headers: { 'Content-Type': tipo, 'x-upsert': 'false' }, body: blob });
+    if (!r.ok) throw new Error('La subida falló (' + r.status + ')');
+    return j.ruta;
+  };
+  const borrar = (...rutas) => { rutas = rutas.filter(Boolean); if (rutas.length) api({ accion: 'borrar', id: ses.id, token: ses.token, rutas }).catch(() => {}); };
+
+  if (error) return <main className="entrar"><div className="hoja"><h1>Ups</h1><p>{error}</p><a className="boton" href="/amor/crear/">Volver a entrar</a></div></main>;
+  if (!D) return <div className="cargando"><span className="mano">Abriendo tu regalo…</span></div>;
+
+  const tx = T(D);
+  const usado = (D.fotos || []).reduce((a, f) => a + (f.peso || 0), 0) + (D.razones || []).reduce((a, r) => a + (r.peso || 0), 0) + ((D.video && D.video.peso) || 0) + ((D.voz && D.voz.peso) || 0);
+  const hay = b => usado + b <= CUOTA;
+  const qsOk = (D.qs || []).filter(q => q.q && q.ops.filter(o => o.trim()).length > 1 && (q.ops[q.ok] || '').trim()).length;
+  const SECS = [
+    ['para', '🕰️', 'Para quién es', 'El reloj cuenta el tiempo juntos', !!(D.de && D.para && D.fecha)],
+    ['carta', '✉️', 'La carta', 'Sobre lacrado en la mesita', !!(D.carta || '').trim()],
+    ['fotos', '🖼️', 'El cuadro', 'Marco dorado que pasa sus fotos', (D.fotos || []).length > 0],
+    ['librero', '📚', 'El librero', 'Un libro dorado por mensaje (5 a 20)', (D.mensajes || []).length >= 5],
+    ['frasco', '✨', 'El frasco de luciérnagas', tx.razones, (D.razones || []).filter(r => r.t).length > 0],
+    ['disco', '🎶', 'El tocadiscos', 'Tu voz o su canción', !!(D.voz || D.cancion)],
+    ['tv', '📺', 'El televisor', 'Un video para ver juntos', !!(D.yt || D.video)],
+    ['cielo', '🔭', 'El telescopio', 'El cielo de una noche especial', !!(D.cielo && D.cielo.on && D.cielo.f)],
+    ['corazon', '❤️', 'El corazón', 'Preguntas y la sorpresa final', qsOk > 0 || !!(D.final || '').trim()],
+    ['ventana', '🌊', 'La ventana al mar', 'La persiana con su Wrapped', !!D.wrapped],
+  ];
+  const listos = SECS.filter(s => s[4]).length;
+  const ancha = ancho >= 960;
+  const abrir = id => setAbierta(a => a === id ? '' : id);
+
+  return (
+    <div className={'editor' + (ancha ? ' ancha' : '')}>
+      <header className="barra">
+        <a className="logo" href="/">Con significado</a>
+        <span className={'estado' + (estado.startsWith('No') ? ' mal' : '')}>{estado}</span>
+        {!ancha && <button className="boton chico" onClick={() => setVistaMovil(true)}>👁 Vista previa</button>}
+      </header>
+      <div className="columnas">
+        <main className="form">
+          <div className="intro">
+            <p className="mano">Para {D.para || 'quien quieres'}</p>
+            <h1>Arma su rincón</h1>
+            <p>Cada parte del regalo es un objeto del cuarto 3D. Todo se guarda solo.</p>
+            <div className="avance"><div className="avance-barra"><motion.i animate={{ width: (listos / SECS.length * 100) + '%' }} /></div><span>{listos} de {SECS.length} objetos listos</span></div>
+            {aviso && <motion.p className="aviso" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>{aviso} <button className="enlace" onClick={() => setAviso('')}>Cerrar</button></motion.p>}
+          </div>
+
+          <Seccion id="para" ico="🕰️" titulo="Para quién es" objeto="El reloj cuenta el tiempo juntos" listo={SECS[0][4]} abierta={abierta === 'para'} onAbrir={() => abrir('para')}>
+            <div className="tipos">{[['amor', '💘', 'Amor'], ['familia', '🏡', 'Familia'], ['amistad', '🤝', 'Amistad']].map(([k, i, n]) => (
+              <button type="button" key={k} className={'tipo' + (D.tipo === k ? ' on' : '')} onClick={() => setD(d => ({ ...d, tipo: k, ...(k === 'familia' ? { rolDe: d.rolDe || 'hijo', rolPara: d.rolPara || 'madre' } : {}) }))}><span>{i}</span>{n}</button>))}</div>
+            {D.tipo === 'familia' && <div className="fila2">
+              <Campo label="Se lo regalas a tu…"><select value={D.rolPara || 'madre'} onChange={e => { const p = e.target.value; setD(d => ({ ...d, rolPara: p, rolDe: HIJOS.includes(p) ? (HIJOS.includes(d.rolDe) ? 'padre' : d.rolDe || 'padre') : (HIJOS.includes(d.rolDe) ? d.rolDe : 'hijo') })); }}>{Object.entries(ROLES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
+              <Campo label="Y tú eres su…"><select value={D.rolDe || 'hijo'} onChange={e => cambiar('rolDe', e.target.value)}>{Object.entries(ROLES).filter(([k]) => HIJOS.includes(D.rolPara) ? !HIJOS.includes(k) : HIJOS.includes(k)).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
+            </div>}
+            <div className="fila2">
+              <Campo label="Tu nombre"><input value={D.de || ''} maxLength={40} onChange={e => cambiar('de', e.target.value)} /></Campo>
+              <Campo label="Su nombre"><input value={D.para || ''} maxLength={40} onChange={e => cambiar('para', e.target.value)} /></Campo>
+            </div>
+            <Campo label={tx.fecha} hint="Desde esta fecha cuenta el reloj y el Wrapped."><input type="date" value={D.fecha || ''} onChange={e => cambiar('fecha', e.target.value)} /></Campo>
+            <div className="fila2">
+              <Campo label="Tu WhatsApp (opcional)" hint="Para que te responda desde el cuarto."><input inputMode="tel" value={D.telDe || ''} onChange={e => cambiar('telDe', e.target.value)} placeholder="+56 9…" /></Campo>
+              <Campo label="Su WhatsApp (opcional)"><input inputMode="tel" value={D.telPara || ''} onChange={e => cambiar('telPara', e.target.value)} placeholder="+56 9…" /></Campo>
+            </div>
+          </Seccion>
+
+          <Seccion id="carta" ico="✉️" titulo="La carta" objeto="Sobre lacrado en la mesita" listo={SECS[1][4]} abierta={abierta === 'carta'} onAbrir={() => abrir('carta')}>
+            <div className="chips">{tx.ideas.map(i => <button type="button" key={i} className="chip" onClick={() => cambiar('carta', c => (c ? c + '\n\n' : '') + i)}>💡 {i.slice(0, 34)}…</button>)}</div>
+            <Campo label="Escríbele algo que no le dices seguido" hint={(D.carta || '').length + ' de 5.000 letras'}><textarea rows={9} maxLength={5000} value={D.carta || ''} onChange={e => cambiar('carta', e.target.value)} /></Campo>
+          </Seccion>
+
+          <Seccion id="fotos" ico="🖼️" titulo="El cuadro" objeto="Marco dorado que pasa sus fotos" listo={SECS[2][4]} abierta={abierta === 'fotos'} onAbrir={() => abrir('fotos')}>
+            <Fotos D={D} setD={setD} base={base} subir={subir} borrar={borrar} hay={hay} />
+          </Seccion>
+
+          <Seccion id="librero" ico="📚" titulo="El librero" objeto="Un libro dorado por mensaje (5 a 20)" listo={SECS[3][4]} abierta={abierta === 'librero'} onAbrir={() => abrir('librero')}>
+            <Lista valores={D.mensajes || []} max={20} min={5} largo={400} filas={2} nombre="Mensaje" agregar="+ Agregar un libro" onChange={v => cambiar('mensajes', v)}
+              hint={n => n < 5 ? `Escribe al menos 5 (llevas ${n}).` : `${n} de 20 libros.`} />
+          </Seccion>
+
+          <Seccion id="frasco" ico="✨" titulo="El frasco de luciérnagas" objeto={tx.razones} listo={SECS[4][4]} abierta={abierta === 'frasco'} onAbrir={() => abrir('frasco')}>
+            <p className="hint">Cada vez que toque el frasco, sale una de estas.</p>
+            <Lista valores={(D.razones || []).map(r => r.t)} max={10} largo={160} nombre="Razón" agregar="+ Agregar una razón"
+              onChange={v => setD(d => ({ ...d, razones: v.map((t, i) => ({ ...((d.razones || [])[i] || {}), t })) }))} hint={n => n + ' de 10.'} />
+          </Seccion>
+
+          <Seccion id="disco" ico="🎶" titulo="El tocadiscos" objeto="Tu voz o su canción" listo={SECS[5][4]} abierta={abierta === 'disco'} onAbrir={() => abrir('disco')}>
+            <Voz D={D} setD={setD} base={base} subir={subir} borrar={borrar} hay={hay} />
+            <Campo label="Su canción (Spotify o YouTube)" hint={!D.cancion ? 'Si no grabas tu voz, el disco toca esta canción.' : spot(D.cancion) ? 'Spotify reconocido ✓' : ytId(D.cancion) ? 'YouTube reconocido ✓' : 'No reconozco ese link: usa uno de Spotify o YouTube.'}>
+              <input value={D.cancion || ''} onChange={e => cambiar('cancion', e.target.value)} placeholder="https://open.spotify.com/track/…" /></Campo>
+          </Seccion>
+
+          <Seccion id="tv" ico="📺" titulo="El televisor" objeto="Un video para ver juntos" listo={SECS[6][4]} abierta={abierta === 'tv'} onAbrir={() => abrir('tv')}>
+            <Campo label="Link de YouTube" hint={D.yt ? (ytId(D.yt) ? 'YouTube reconocido ✓' : 'No reconozco ese link.') : 'O sube un video corto de tu celular (hasta 30 segundos).'}><input value={D.yt || ''} onChange={e => cambiar('yt', e.target.value)} placeholder="https://youtu.be/…" /></Campo>
+            <Video D={D} setD={setD} base={base} subir={subir} borrar={borrar} hay={hay} />
+          </Seccion>
+
+          <Seccion id="cielo" ico="🔭" titulo="El telescopio" objeto="El cielo de una noche especial" listo={SECS[7][4]} abierta={abierta === 'cielo'} onAbrir={() => abrir('cielo')}>
+            <Interruptor on={!!(D.cielo && D.cielo.on)} onChange={v => cambiar('cielo', c => ({ ...c, on: v }))}>Mostrar el cielo de esa noche</Interruptor>
+            <div className="fila3">
+              <Campo label="Fecha"><input type="date" value={(D.cielo && D.cielo.f) || ''} onChange={e => cambiar('cielo', c => ({ ...c, f: e.target.value }))} /></Campo>
+              <Campo label="Hora"><input type="time" value={(D.cielo && D.cielo.h) || '22:00'} onChange={e => cambiar('cielo', c => ({ ...c, h: e.target.value }))} /></Campo>
+              <Campo label="Ciudad"><select value={(D.cielo && D.cielo.ciudad) || 'santiago'} onChange={e => cambiar('cielo', c => ({ ...c, ciudad: e.target.value }))}>{CIUDADES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
+            </div>
+          </Seccion>
+
+          <Seccion id="corazon" ico="❤️" titulo="El corazón" objeto="Preguntas y la sorpresa final" listo={SECS[8][4]} abierta={abierta === 'corazon'} onAbrir={() => abrir('corazon')}>
+            <Preguntas D={D} cambiar={cambiar} />
+            <Campo label="Mensaje de la sorpresa final" hint="Aparece cuando responde bien todas las preguntas."><textarea rows={4} maxLength={1500} value={D.final || ''} onChange={e => cambiar('final', e.target.value)} /></Campo>
+          </Seccion>
+
+          <Seccion id="ventana" ico="🌊" titulo="La ventana al mar" objeto="La persiana con su Wrapped" listo={SECS[9][4]} abierta={abierta === 'ventana'} onAbrir={() => abrir('ventana')}>
+            <Interruptor on={!!D.wrapped} onChange={v => cambiar('wrapped', v)}>Al bajar la persiana, mostrar nuestro Wrapped</Interruptor>
+            <p className="hint">Un resumen en números: días juntos, horas, fotos y cuánto falta para el próximo aniversario. Se arma solo con lo que pusiste arriba.</p>
+          </Seccion>
+
+          <div className="peso"><span>Espacio del regalo</span><div className="avance-barra"><motion.i animate={{ width: Math.min(100, usado / CUOTA * 100) + '%' }} /></div><span>{fmt(usado)} de 15 MB</span></div>
+
+          <Seccion id="compartir" ico="🔗" titulo="Compartir" objeto="Link, código QR y tarjeta NFC" listo={false} abierta={abierta === 'compartir'} onAbrir={() => abrir('compartir')}>
+            <Compartir slug={slug} D={D} />
+          </Seccion>
+          <Seccion id="cuenta" ico="👤" titulo="Mi cuenta" objeto="Correo, contraseña y deshabilitar" listo={false} abierta={abierta === 'cuenta'} onAbrir={() => abrir('cuenta')}>
+            <Cuenta ses={ses} slug={slug} perfil={perfil} setPerfil={setPerfil} tx={tx} />
+          </Seccion>
+          <p className="pie">¿Dudas? Escríbenos a contacto@consignificado.cl · <a href="/terminos">Términos y privacidad</a></p>
+        </main>
+        {ancha && <aside className="lado"><p className="mano centro">Así lo verá {D.para || 'quien recibe'}</p><Vista datos={D} base={base} slug={slug} visible /></aside>}
+      </div>
+      <AnimatePresence>{!ancha && vistaMovil && (
+        <motion.div className="vista-movil" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 200, damping: 26 }}>
+          <div className="vista-cab"><span className="mano">Vista previa</span><button className="boton chico claro" onClick={() => setVistaMovil(false)}>Volver a editar</button></div>
+          <Vista datos={D} base={base} slug={slug} visible />
+        </motion.div>
+      )}</AnimatePresence>
+    </div>
+  );
+}
+
+function Lista({ valores, max, min = 0, largo, filas = 1, nombre, agregar, onChange, hint }) {
+  const set = (i, v) => onChange(valores.map((x, j) => j === i ? v : x));
+  return (<>
+    <AnimatePresence initial={false}>{valores.map((v, i) => (
+      <motion.div key={i} className="item" layout initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12, height: 0 }}>
+        <span className="num">{i + 1}</span>
+        {filas > 1 ? <textarea rows={filas} maxLength={largo} value={v} placeholder={nombre + ' ' + (i + 1)} onChange={e => set(i, e.target.value)} /> : <input maxLength={largo} value={v} placeholder={nombre + ' ' + (i + 1)} onChange={e => set(i, e.target.value)} />}
+        <button type="button" className="quitar" aria-label={'Quitar ' + nombre.toLowerCase() + ' ' + (i + 1)} onClick={() => onChange(valores.filter((_, j) => j !== i))}>✕</button>
+      </motion.div>))}</AnimatePresence>
+    <div className="fila-acc"><button type="button" className="boton chico claro" disabled={valores.length >= max} onClick={() => onChange([...valores, ''])}>{agregar}</button><span className={'hint' + (valores.length < min ? ' alerta' : '')}>{hint(valores.filter(x => String(x).trim()).length)}</span></div>
+  </>);
+}
+
+function Fotos({ D, setD, base, subir, borrar, hay }) {
+  const [msg, setMsg] = useState(''), [locales, setLocales] = useState({});
+  const elegir = async e => {
+    const files = [...e.target.files]; e.target.value = ''; let ok = 0;
+    for (const f of files) {
+      if ((Dact().fotos || []).length >= 20) { setMsg('Llegaste al máximo de 20 fotos.'); break; }
+      setMsg(`Preparando ${ok + 1} de ${files.length}…`);
+      let g, ch; try { g = await achicar(f, 1600, 0.75); ch = await achicar(f, 400, 0.7); } catch (err) { setMsg('No se pudo leer ' + f.name + '. Prueba con JPG o PNG.'); continue; }
+      if (!hay(g.size + ch.size)) { setMsg('Ya no queda espacio para más fotos.'); break; }
+      try {
+        setMsg(`Subiendo ${ok + 1} de ${files.length}…`);
+        const ruta = await subir(g, 'foto'), mini = await subir(ch, 'mini');
+        setLocales(l => ({ ...l, [mini]: URL.createObjectURL(ch) }));
+        setD(d => ({ ...d, fotos: [...(d.fotos || []), { ruta, mini, cap: '', peso: g.size + ch.size, orig: f.size }] })); ok++;
+      } catch (err) { setMsg(err.message); break; }
+    }
+    if (ok) setMsg(`${ok} foto${ok > 1 ? 's' : ''} lista${ok > 1 ? 's' : ''} ✓`);
+  };
+  const ref = useRef(D); ref.current = D; const Dact = () => ref.current;
+  return (<>
+    <div className="grilla">
+      <AnimatePresence>{(D.fotos || []).map((f, i) => (
+        <motion.figure key={f.ruta} layout initial={{ scale: 0.8, opacity: 0, rotate: -4 }} animate={{ scale: 1, opacity: 1, rotate: i % 2 ? 1.5 : -1.5 }} exit={{ scale: 0.6, opacity: 0 }} className="polaroid">
+          <img src={locales[f.mini] || base + f.mini} alt="" />
+          <input value={f.cap || ''} maxLength={120} placeholder="Pie de foto" onChange={e => setD(d => ({ ...d, fotos: d.fotos.map((x, j) => j === i ? { ...x, cap: e.target.value } : x) }))} />
+          <button type="button" className="quitar" aria-label={'Quitar foto ' + (i + 1)} onClick={() => { borrar(f.ruta, f.mini); setD(d => ({ ...d, fotos: d.fotos.filter((_, j) => j !== i) })); }}>✕</button>
+        </motion.figure>))}</AnimatePresence>
+      {(D.fotos || []).length < 20 && <label className="polaroid agregar"><span>＋</span><small>Agregar fotos</small><input type="file" accept="image/*" multiple hidden onChange={elegir} /></label>}
+    </div>
+    <p className="hint">{msg || `${(D.fotos || []).length} de 20 fotos. Se achican solas para que el regalo cargue rápido.`}</p>
+  </>);
+}
+
+function Voz({ D, setD, base, subir, borrar, hay }) {
+  const [estado, setEstado] = useState('inicio'), [seg, setSeg] = useState(0), [msg, setMsg] = useState(''), [local, setLocal] = useState(null);
+  const rec = useRef(null), partes = useRef([]), reloj = useRef(null);
+  useEffect(() => () => clearInterval(reloj.current), []);
+  const guardarBlob = async (blob, orig) => {
+    if (!hay(blob.size - ((D.voz && D.voz.peso) || 0))) { setMsg('No queda espacio para la voz.'); return; }
+    setMsg('Subiendo…');
+    try { const ruta = await subir(blob, 'voz'); if (D.voz) borrar(D.voz.ruta); setLocal(URL.createObjectURL(blob)); setD(d => ({ ...d, voz: { ruta, peso: blob.size, orig: orig || blob.size } })); setMsg('Lista ✓ Sonará en el tocadiscos.'); }
+    catch (e) { setMsg(e.message); }
+  };
+  const empezar = async () => {
+    setMsg('');
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const tipo = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+      const r = new MediaRecorder(st, tipo ? { mimeType: tipo, audioBitsPerSecond: 64000 } : undefined); partes.current = [];
+      r.ondataavailable = e => e.data.size && partes.current.push(e.data);
+      r.onstop = () => { st.getTracks().forEach(t => t.stop()); clearInterval(reloj.current); setEstado('inicio'); guardarBlob(new Blob(partes.current, { type: (r.mimeType || 'audio/mp4').split(';')[0] })); };
+      r.start(); rec.current = r; setEstado('grabando'); setSeg(0);
+      reloj.current = setInterval(() => setSeg(s => { if (s + 1 >= 60 && r.state !== 'inactive') r.stop(); return s + 1; }), 1000);
+    } catch (e) { setMsg('No se pudo usar el micrófono. Puedes subir un audio.'); }
+  };
+  return (
+    <div className="voz">
+      <p className="et">Tu mensaje de voz (hasta 1 minuto)</p>
+      <div className="fila-acc">
+        {estado === 'grabando'
+          ? <motion.button type="button" className="boton grabando" onClick={() => rec.current && rec.current.stop()} animate={{ scale: [1, 1.04, 1] }} transition={{ repeat: Infinity, duration: 1.2 }}><span className="punto" /> Detener · 0:{String(seg).padStart(2, '0')}</motion.button>
+          : <button type="button" className="boton" onClick={empezar}>🎙️ {D.voz ? 'Grabar otra vez' : 'Grabar'}</button>}
+        <label className="boton claro">Subir audio<input type="file" accept="audio/*" hidden onChange={e => { const f = e.target.files[0]; e.target.value = ''; if (f) guardarBlob(f, f.size); }} /></label>
+      </div>
+      {D.voz && <div className="fila-acc"><audio controls src={local || base + D.voz.ruta} /><button type="button" className="enlace" onClick={() => { borrar(D.voz.ruta); setD(d => ({ ...d, voz: null })); setLocal(null); }}>Quitar</button></div>}
+      {msg && <p className="hint">{msg}</p>}
+    </div>
+  );
+}
+
+function Video({ D, setD, base, subir, borrar, hay }) {
+  const [msg, setMsg] = useState('');
+  const elegir = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (f.size > 200 * 1048576) { setMsg('Ese video es muy pesado. Usa uno más corto o un link de YouTube.'); return; }
+    let blob; setMsg('Preparando el video… no cierres la pantalla.');
+    try { blob = await achicarVideo(f, p => setMsg(`Preparando el video… ${Math.round(p * 100)} %`)); }
+    catch (err) { if (err === 'dur') { setMsg('El video dura más de 30 segundos. Recórtalo o usa un link de YouTube.'); return; } if (f.size <= 6 * 1048576) blob = f; else { setMsg('Este navegador no pudo preparar el video. Prueba con uno más corto o un link de YouTube.'); return; } }
+    if (!hay(blob.size - ((D.video && D.video.peso) || 0))) { setMsg('El video no cabe en el espacio que queda.'); return; }
+    try { setMsg('Subiendo…'); const ruta = await subir(blob, 'video'); if (D.video) borrar(D.video.ruta); setD(d => ({ ...d, video: { ruta, peso: blob.size, orig: f.size } })); setMsg('Video listo ✓'); }
+    catch (err) { setMsg(err.message); }
+  };
+  return (<div className="voz">
+    <div className="fila-acc"><label className="boton claro">📹 {D.video ? 'Cambiar video' : 'Subir video'}<input type="file" accept="video/*" hidden onChange={elegir} /></label>
+      {D.video && <button type="button" className="enlace" onClick={() => { borrar(D.video.ruta); setD(d => ({ ...d, video: null })); }}>Quitar video</button>}</div>
+    {D.video && !ytId(D.yt) && <video className="mini-video" src={base + D.video.ruta} controls playsInline />}
+    {D.video && ytId(D.yt) && <p className="hint">Hay un link de YouTube: el televisor muestra ese.</p>}
+    {msg && <p className="hint">{msg}</p>}
+  </div>);
+}
+
+function Preguntas({ D, cambiar }) {
+  const qs = D.qs || [];
+  const set = (i, q) => cambiar('qs', qs.map((x, j) => j === i ? q : x));
+  return (<>
+    <p className="hint">Para abrir la sorpresa tiene que responder bien. Marca la respuesta correcta con el círculo.</p>
+    <AnimatePresence initial={false}>{qs.map((q, i) => (
+      <motion.div key={i} className="pregunta" layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }}>
+        <div className="item"><span className="num">{i + 1}</span><input value={q.q} maxLength={200} placeholder="¿Dónde fue nuestra primera cita?" onChange={e => set(i, { ...q, q: e.target.value })} />
+          <button type="button" className="quitar" aria-label={'Quitar pregunta ' + (i + 1)} onClick={() => cambiar('qs', qs.filter((_, j) => j !== i))}>✕</button></div>
+        <div className="ops">{[0, 1, 2, 3].map(o => (
+          <label key={o} className={'op' + (q.ok === o ? ' ok' : '')}><input type="radio" name={'ok' + i} checked={q.ok === o} onChange={() => set(i, { ...q, ok: o })} aria-label={'Opción ' + (o + 1) + ' es la correcta'} />
+            <input value={q.ops[o] || ''} maxLength={100} placeholder={'Opción ' + (o + 1)} onChange={e => set(i, { ...q, ops: q.ops.map((x, j) => j === o ? e.target.value : x) })} /></label>))}</div>
+      </motion.div>))}</AnimatePresence>
+    <div className="fila-acc"><button type="button" className="boton chico claro" disabled={qs.length >= 10} onClick={() => cambiar('qs', [...qs, { q: '', ops: ['', '', '', ''], ok: 0 }])}>+ Agregar una pregunta</button><span className="hint">{qs.length} de 10</span></div>
+  </>);
+}
+
+function Compartir({ slug, D }) {
+  const url = location.origin + '/amor/?r=' + encodeURIComponent(slug || '');
+  const [msg, setMsg] = useState('');
+  const svg = useMemo(() => { try { const q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); } catch (e) { return ''; } }, [url]);
+  const copiar = async () => { try { await navigator.clipboard.writeText(url); setMsg('Link copiado ✓'); } catch (e) { setMsg(url); } };
+  const nfc = async () => {
+    if (!('NDEFReader' in window)) { setMsg('Este celular no deja grabar NFC desde la web (iPhone no lo permite; en Android funciona con Chrome). Usa la app NFC Tools: Escribir → Agregar registro → URL, y pega el link.'); copiar(); return; }
+    try { setMsg('Acerca la tarjeta a la parte de atrás del celular…'); await new window.NDEFReader().write({ records: [{ recordType: 'url', data: url }] }); setMsg('¡Listo! La tarjeta quedó grabada ✓'); }
+    catch (e) { setMsg('No se pudo grabar: ' + e.message); }
+  };
+  const texto = (D.tipo === 'amistad' ? '🙌 ' : '❤️ ') + 'Te preparé algo: ' + url;
+  return (<div className="compartir">
+    <div className="qr" dangerouslySetInnerHTML={{ __html: svg }} />
+    <div><input readOnly value={url} onFocus={e => e.target.select()} />
+      <div className="fila-acc"><button type="button" className="boton chico" onClick={copiar}>Copiar link</button>
+        <a className="boton chico claro" target="_blank" rel="noopener" href={'https://wa.me/' + String(D.telPara || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(texto)}>WhatsApp</a>
+        <button type="button" className="boton chico claro" onClick={nfc}>📲 Grabar tarjeta NFC</button></div>
+      {msg && <p className="hint">{msg}</p>}</div>
+  </div>);
+}
+
+function Cuenta({ ses, slug, perfil, setPerfil, tx }) {
+  const [email, setEmail] = useState((perfil && perfil.email) || ''), [act, setAct] = useState(''), [nueva, setNueva] = useState(''), [msg, setMsg] = useState('');
+  const mandar = async (b, ok) => { setMsg('Guardando…'); try { const j = await api({ accion: 'perfil', id: ses.id, token: ses.token, ...b }); setPerfil(j.perfil); if (j.token) store.set({ id: ses.id, token: j.token, slug }); setMsg(ok); return true; } catch (e) { setMsg(e.message); return false; } };
+  const p = perfil || {};
+  return (<div className="cuenta">
+    <p className="hint">Código de tu regalo: <b>{slug}</b></p>
+    <form className="fila-acc" onSubmit={e => { e.preventDefault(); mandar({ email }, 'Correo guardado ✓'); }}><input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="tu@correo.cl" /><button className="boton chico claro">Guardar correo</button></form>
+    <form onSubmit={async e => { e.preventDefault(); if (await mandar({ passActual: act, passNueva: nueva }, 'Contraseña cambiada ✓')) { setAct(''); setNueva(''); setTimeout(() => location.reload(), 900); } }}>
+      <div className="fila2"><Campo label="Contraseña actual"><input type="password" value={act} onChange={e => setAct(e.target.value)} autoComplete="current-password" /></Campo>
+        <Campo label="Contraseña nueva"><input type="password" value={nueva} minLength={6} onChange={e => setNueva(e.target.value)} autoComplete="new-password" /></Campo></div>
+      <button className="boton chico claro" disabled={!nueva}>Cambiar contraseña</button>
+    </form>
+    <p className="hint">{p.paraClave ? 'Quien recibe protegió el regalo con su propia contraseña.' : 'Quien recibe no ha puesto contraseña.'}
+      {p.paraClave && <button type="button" className="enlace" onClick={() => confirm('¿Quitar la contraseña de quien recibe? Úsalo solo si la olvidó.') && mandar({ quitarPara: true }, 'Su contraseña se quitó ✓')}> Quitar su contraseña</button>}</p>
+    <Interruptor on={!p.off} onChange={v => mandar({ off: !v }, v ? 'Regalo habilitado ✓' : 'Regalo deshabilitado')}>{p.off ? 'Regalo deshabilitado' : 'Regalo habilitado'}</Interruptor>
+    <p className="hint">{tx.off}</p>
+    <div className="fila-acc"><a className="boton chico claro" href={'/amor/cuarto/?r=' + encodeURIComponent(slug)}>Abrir el cuarto real</a>
+      <button type="button" className="enlace" onClick={() => { store.set(null); location.reload(); }}>Cerrar sesión</button></div>
+    {msg && <p className="hint">{msg}</p>}
+  </div>);
+}
+
+function Raiz() {
+  const p = new URLSearchParams(location.search);
+  const ses = p.get('editar') && p.get('k') ? { id: p.get('editar'), token: p.get('k') } : store.get();
+  return ses && ses.id && ses.token ? <Editor ses={ses} /> : <Entrar />;
+}
+createRoot(document.getElementById('app')).render(<MotionConfig reducedMotion="user"><Raiz /></MotionConfig>);

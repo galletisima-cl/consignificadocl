@@ -2148,6 +2148,8 @@ async function init(){
     }catch(e){$('#crear').style.display='none';$('.tabs').style.display='none';$('#quotaTop').style.display='none';$('#regalo').style.display='block';$('#regalo').innerHTML=`<section class="scene s-env"><div><h1>Ups</h1><p>${esc(e.message)}</p></div></section>`}
     return;
   }
+  // El editor antiguo se reemplazó por el editor en React (/amor/crear/), con el cuarto como vista previa
+  if(!p.get('muestra')){location.replace('/amor/crear/'+location.search);return}
   const ed=p.get('editar')&&p.get('k')?{id:p.get('editar'),token:p.get('k')}:store.get();
   if(!online)aviso.textContent='Modo prueba: esta página no está conectada al servidor, así que nada se guarda.';
   else if(ed){

@@ -119,6 +119,7 @@ function Corazon({ G, desbloqueado, onListo }) {
     {msg && <p className="error">{msg}</p>}
   </>);
 }
+const AUTO = new URLSearchParams(location.search).has('auto'); // portada: recorrido automático sin fin
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const leer = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 
@@ -197,11 +198,12 @@ function App({ G }) {
   const [desb, setDesb] = useState(() => !G.slug || G.juegos || G.soy === 'de' || !G.qs.length || G.ocultas.includes('sorpresa') || !!leer('amor-ok-' + G.slug));
   const ESTS = ESTACIONES.filter(e => e[0] !== 'librero' || G.mensajes.length);
   const iniciarTour = () => { setMas(false); setModal(null); setFoco(null); esc.current.recorrido(ESTS.map(e => e[0])); setTour(0); };
+  const iniciarTourRef = useRef(null); iniciarTourRef.current = iniciarTour;
   const desbloquear = () => {
-    guardar('amor-ok-' + G.slug, '1'); setDesb(true); esc.current.latir();
-    if (G.slug && G.soy !== 'de') fetch('/api/regalo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'abierto', r: G.slug, s: G.ses, juegos: true }) }).catch(() => {});
+    if (!G.vista) guardar('amor-ok-' + G.slug, '1'); setDesb(true); esc.current.latir();
+    if (G.slug && !G.vista && G.soy !== 'de') fetch('/api/regalo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'abierto', r: G.slug, s: G.ses, juegos: true }) }).catch(() => {});
   };
-  const ir = h => { location.href = '/amor/?r=' + encodeURIComponent(G.slug) + '#' + h; };
+  const ir = h => { if (G.vista) return; location.href = '/amor/?r=' + encodeURIComponent(G.slug) + '#' + h; };
   useEffect(() => { const t = setTimeout(() => setPista(false), 6000); return () => clearTimeout(t); }, []);
 
   const alternarGiro = async () => {
@@ -236,9 +238,9 @@ function App({ G }) {
   };
 
   const accion = a => {
-    if (a === 'listo') return setListo(true);
+    if (a === 'listo') { if (AUTO) setTimeout(() => iniciarTourRef.current(), 1500); return setListo(true); }
     if (a.startsWith('tour:')) return setTour(+a.slice(5));
-    if (a === 'tourfin') { setTour(-1); return; }
+    if (a === 'tourfin') { setTour(-1); if (AUTO) setTimeout(() => iniciarTourRef.current(), 2500); return; }
     if (a === 'persiana:abajo') { if (G.wrapped && G.fecha) setWrap(true); return; }
     if (a === 'persiana:arriba') return;
     if (a === 'ventana') { const abajo = esc.current.persianaAbajo(); if (abajo && G.wrapped && G.fecha) return setModal({ tipo: 'persiana' }); esc.current.persiana(!abajo); if (abajo || !(G.wrapped && G.fecha)) esc.current.pausarRecorrido(false); return; }
@@ -266,7 +268,7 @@ function App({ G }) {
     if (G.fotos.length) esc.current.cargarFotos(G.fotos.map(f => f.url));
     esc.current.progreso(0); esc.current.libre(true);
     if (G.wrapped && G.fecha) { const pinta = () => esc.current && esc.current.persianaTexto(infoPersiana(G)); (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(pinta); }
-    if (G.slug && G.soy !== 'de') { guardar('amor-abierto-' + G.slug, '1'); if (!G.abierto) fetch('/api/regalo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'abierto', r: G.slug, s: G.ses }) }).catch(() => {}); } if (location.hash === '#prueba') { window.__rincon = esc.current; window.__accion = a => accionRef.current(a); }
+    if (G.slug && !G.vista && G.soy !== 'de') { guardar('amor-abierto-' + G.slug, '1'); if (!G.abierto) fetch('/api/regalo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'abierto', r: G.slug, s: G.ses }) }).catch(() => {}); } if (location.hash === '#prueba') { window.__rincon = esc.current; window.__accion = a => accionRef.current(a); }
     return () => { esc.current.destruir(); pararTodo(); };
   }, []);
 
@@ -281,7 +283,7 @@ function App({ G }) {
       <canvas ref={lienzoRef} className="lienzo" />
       <AnimatePresence>{!listo && <motion.div className="cargando" exit={{ opacity: 0, transition: { duration: 1.2 } }}><span className="mano">Preparando el rincón…</span></motion.div>}</AnimatePresence>
       <div className="marca"><span className="mano">Para {G.para || "ti"}</span><span>con cariño, {G.de || "alguien que te quiere"}</span>{leidos > 0 && <span className="leidos">{leidos} de {G.mensajes.length} libros abiertos</span>}</div>
-      {G.slug && <button className="mas" onClick={() => setMas(true)} aria-label="Más opciones">☰ Más</button>}
+      {G.slug && !G.vista && <button className="mas" onClick={() => setMas(true)} aria-label="Más opciones">☰ Más</button>}
       <AnimatePresence>{mas && (
         <motion.div className="velo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMas(false)}>
           <motion.div className="hoja menu-mas" onClick={e => e.stopPropagation()} initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 18 }}>
@@ -333,7 +335,7 @@ function App({ G }) {
               </motion.div>
             ) : modal.tipo === 'consola' ? (
               <motion.div onClick={e => e.stopPropagation()} initial={{ y: 120, rotate: 8, opacity: 0 }} animate={{ y: 0, rotate: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 15 }}>
-                <Consola conectada={!!G.slug} onAbrir={([, h]) => { if (G.slug) setTimeout(() => { location.href = '/amor/?r=' + encodeURIComponent(G.slug) + '#' + h; }, 500); }} /><div className="fila-sec centro"><button className="boton" onClick={cerrar}>Guardar la consola</button></div>
+                <Consola conectada={!!G.slug} onAbrir={([, h]) => { if (G.slug && !G.vista) setTimeout(() => { location.href = '/amor/?r=' + encodeURIComponent(G.slug) + '#' + h; }, 500); }} /><div className="fila-sec centro"><button className="boton" onClick={cerrar}>Guardar la consola</button></div>
               </motion.div>
             ) : modal.tipo === 'tv' ? (
               <motion.div className="tele" onClick={e => e.stopPropagation()} initial={{ scaleY: 0.02, scaleX: 0.6, opacity: 0 }} animate={{ scaleY: 1, scaleX: 1, opacity: 1 }} exit={{ scaleY: 0.02, scaleX: 0.4, opacity: 0, transition: { duration: 0.25 } }} transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}>
@@ -386,7 +388,14 @@ function App({ G }) {
 function Cargador() {
   const [G, setG] = useState(null);
   const [error, setError] = useState('');
+  const [ver, setVer] = useState(0);
   useEffect(() => {
+    if (new URLSearchParams(location.search).get('vista')) {
+      /* vista previa del editor: los datos llegan por postMessage desde /amor/crear/ */
+      const h = e => { if (e.origin !== location.origin || !e.data || e.data.tipo !== 'cs-vista') return; const g = armarDatos(e.data.j); g.vista = true; g.ses = ''; setG(g); setVer(v => v + 1); };
+      addEventListener('message', h); parent.postMessage({ tipo: 'cs-vista-lista' }, location.origin);
+      return () => removeEventListener('message', h);
+    }
     const slug = (new URLSearchParams(location.search).get('r') || '').toLowerCase().trim();
     if (!slug) { setG(DEMO); return; }
     let ses = '';
@@ -401,7 +410,7 @@ function Cargador() {
       .catch(() => setError('No se pudo abrir el regalo. Revisa tu conexión.'));
   }, []);
   if (error) return <div className="cargando"><span className="mano">{error}</span></div>;
-  if (!G) return <div className="cargando"><span className="mano">Preparando el rincón…</span></div>;
-  return <App G={G} />;
+  if (!G) return <div className="cargando"><span className="mano">{new URLSearchParams(location.search).get('vista') ? 'Preparando la vista previa…' : 'Preparando el rincón…'}</span></div>;
+  return <>{G.vista && <div className="marca-agua" aria-hidden />}<App key={ver} G={G} /></>;
 }
 createRoot(document.getElementById('app')).render(<MotionConfig reducedMotion="user"><Cargador /></MotionConfig>);
