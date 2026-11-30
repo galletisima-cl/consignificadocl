@@ -37,6 +37,22 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .item-mas{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:8px 14px;border:1px solid rgba(195,22,63,.18);border-radius:14px;background:rgba(255,255,255,.55);color:#3b1a1a;font:600 15px Mulish,sans-serif;text-align:left;cursor:pointer}
 .item-mas span{font-size:22px}.item-mas b{flex:1;font-weight:700}.item-mas small{font-size:11px;font-weight:700;color:#8e0d2c;background:#f7dde4;padding:3px 8px;border-radius:999px}
 .item-mas.off{opacity:.6;cursor:default}
+.tour-btn{position:fixed;z-index:6;top:106px;right:14px;min-height:40px;padding:0 14px;border-radius:999px;border:0;background:#c3163f;color:#fff;font:700 13px Mulish,sans-serif;cursor:pointer;box-shadow:0 6px 14px rgba(195,22,63,.3)}
+.tour-card{position:fixed;z-index:7;left:0;right:0;bottom:max(18px,3vh);margin:0 auto;width:min(92vw,400px);padding:14px 18px 16px;border-radius:18px;display:flex;flex-direction:column;gap:2px;text-align:center;
+ background:rgba(255,250,243,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 16px 36px rgba(90,50,30,.2);color:#3b0a1c}
+.tour-card b{font:700 22px Arima,Georgia,serif}.tour-card span{font-size:14px;color:#5a3a40}.tour-card .tour-num{font-size:12px;font-weight:700;color:#c3163f;text-transform:uppercase;letter-spacing:.06em}
+.tour-acc{display:flex;gap:10px;justify-content:center;margin-top:10px}
+.opciones{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.nota-chica{font-size:13px;color:#8e0d2c;font-weight:700;margin:6px 0}
+.story{position:fixed;inset:0;z-index:60;background:#0f0b24;display:flex;flex-direction:column}
+.story-top{position:absolute;top:0;left:0;right:0;z-index:2;padding:12px 14px;color:#fff}
+.barras{display:flex;gap:4px}.barras i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
+.barras i b{display:block;height:100%;width:0;background:#fff}.barras i.hecha b{width:100%}.barras i.corre b{animation:llenar var(--d) linear forwards}
+@keyframes llenar{to{width:100%}}
+.story-fila{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.story-fila .mano{font-size:24px}
+.story .cerrar{background:none;border:0;color:#fff;font-size:22px;cursor:pointer;padding:4px 8px}
+.story .slide{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:40px 28px;color:#fff;cursor:pointer;user-select:none}
+.story .k{font:800 clamp(64px,22vw,120px)/1 Arima,Georgia,serif}.story .t{font:700 clamp(20px,6vw,28px)/1.2 Mulish,sans-serif;margin-top:14px;max-width:420px}.story .s{font-size:16px;margin-top:10px;max-width:380px}
 .giro.on{background:#c3163f;color:#fff;border-color:#c3163f}
 .pista{position:fixed;z-index:6;top:auto;bottom:max(22px,4vh);pointer-events:none;left:0;right:0;margin:0 auto;width:max-content;max-width:88vw;text-align:center;padding:8px 14px;border-radius:12px;background:rgba(59,10,28,.78);color:#fff;font-size:14px}
 .tarjeta .fila{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
@@ -63,7 +79,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .punto-rec{width:10px;height:10px;border-radius:50%;background:#ff3b3b;margin-right:8px;animation:rec 1s infinite}
 @keyframes rec{50%{opacity:.2}}
 .error{color:#a0102e;font-size:14px}
-.regrabar{position:fixed;z-index:6;top:106px;right:14px;border:0;background:none;font:700 12px Mulish,sans-serif;color:#8e0d2c;text-decoration:underline;cursor:pointer}
+.regrabar{position:fixed;z-index:6;top:152px;right:14px;border:0;background:none;font:700 12px Mulish,sans-serif;color:#8e0d2c;text-decoration:underline;cursor:pointer}
 .leidos{margin-top:4px;font-size:12px;color:#8e0d2c;font-weight:700}
 .libro-abierto{width:min(94vw,560px)}
 .paginas{position:relative;display:grid;grid-template-columns:1fr 1fr;aspect-ratio:3/2;perspective:1400px;filter:drop-shadow(0 24px 30px rgba(0,0,0,.4))}

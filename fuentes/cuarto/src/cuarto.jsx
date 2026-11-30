@@ -8,7 +8,7 @@ import { TiempoJuntos, Telescopio, Planner, Consola } from './extras4.jsx';
 const CIUDADES = { arica: 'Arica', antofagasta: 'Antofagasta', laserena: 'La Serena', valparaiso: 'Valparaíso', santiago: 'Santiago', concepcion: 'Concepción', temuco: 'Temuco', puertomontt: 'Puerto Montt', puntaarenas: 'Punta Arenas' };
 const spotify = u => { const m = String(u || '').match(/open\.spotify\.com\/(?:intl-\w+\/)?(track|album|playlist)\/(\w+)/); return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}` : null; };
 const fechaLocal = (f, h = '00:00') => /^\d{4}-\d{2}-\d{2}$/.test(f || '') ? new Date(f + 'T' + (h || '00:00') + ':00') : null;
-const DEMO = { slug: null, ses: '', de: 'Pedro', para: 'Ana', tipo: 'amor', desde: new Date('2024-11-17T20:30:00'), carta: null, mensajes: MENSAJES, fotos: [], voz: null, cancion: '', yt: '', video: null, notas: NOTAS, cieloFecha: new Date('2024-11-17T22:00:00'), lugar: 'Santiago, Chile', final: '', juegos: true };
+const DEMO = { qs: [], tl: [], fecha: '2024-11-17', rolPara: '', wrapped: true, ocultas: [], telDe: '', soy: null, protegido: false, abierto: true, slug: null, ses: '', de: 'Pedro', para: 'Ana', tipo: 'amor', desde: new Date('2024-11-17T20:30:00'), carta: null, mensajes: MENSAJES, fotos: [], voz: null, cancion: '', yt: '', video: null, notas: NOTAS, cieloFecha: new Date('2024-11-17T22:00:00'), lugar: 'Santiago, Chile', final: '', juegos: true };
 function armarDatos(j) {
   const d = j.datos || {}, base = j.base || '';
   const razones = (d.razones || []).map(r => r.t).filter(Boolean);
@@ -22,6 +22,10 @@ function armarDatos(j) {
     notas: razones.length ? razones : NOTAS,
     cieloFecha: fechaLocal(c.f || d.fecha, c.h || '22:00') || new Date(), lugar: (CIUDADES[c.ciudad] || 'Santiago') + ', Chile',
     final: d.final || '', juegos: !!j.juegos,
+    qs: (d.qs || []).map(q => ({ q: q.q, ops: (q.ops || []).map((o, i) => ({ o, ok: i === q.ok })).filter(x => String(x.o || '').trim()) })).filter(q => q.q && q.ops.length > 1 && q.ops.some(x => x.ok)),
+    tl: (d.tl || []).filter(x => x.t && x.f).sort((a, b) => a.f < b.f ? -1 : 1), fecha: d.fecha || '', rolPara: d.rolPara || '',
+    wrapped: !!d.wrapped && !(d.ocultas || []).includes('juegos'), ocultas: d.ocultas || [], telDe: d.telDe || '',
+    soy: j.soy || null, protegido: !!j.protegido, abierto: !!j.abierto,
   };
 }
 
@@ -29,6 +33,92 @@ const idYoutube = u => {
   const m = String(u || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([A-Za-z0-9_-]{11})/) || String(u || '').match(/^([A-Za-z0-9_-]{11})$/);
   return m ? m[1] : null;
 };
+/* ---------- recorrido automático ---------- */
+const ESTACIONES = [
+  ['corazon', 'El corazón', 'Guarda la sorpresa final.'], ['reloj', 'El reloj', 'Cuenta el tiempo que llevamos juntos.'],
+  ['telescopio', 'El telescopio', 'El cielo de nuestra noche.'], ['calendario', 'El calendario', 'Nuestros próximos panoramas.'],
+  ['cuadro', 'El cuadro', 'Nuestras fotos.'], ['carta', 'La carta', 'Escrita solo para ti.'], ['consola', 'La consola', 'Juegos para los dos.'],
+  ['frasco', 'El frasco de luciérnagas', 'Cada luz es una razón.'], ['disco', 'El tocadiscos', 'Nuestra canción o un mensaje de voz.'],
+  ['librero', 'El librero', 'Cada libro dorado guarda un mensaje.'], ['tv', 'El televisor', 'Un video para ti.'], ['ventana', 'La ventana al mar', 'Baja la persiana y mira nuestro Wrapped.'],
+];
+/* ---------- Wrapped ---------- */
+const TXW = {
+  amor: { dias: 'días juntos', razones: 'razones por las que te amo', razC: 'razones para amarte', mom: 'momentos que marcaron nuestra historia', aniv: 'nuestro aniversario', anivDias: 'días para nuestro próximo aniversario', anivC: 'días al aniversario', titulo: 'Nuestra relación en números', sym: '♥' },
+  familia: { dias: 'días juntos', razones: 'recuerdos sobre ti', razC: 'recuerdos sobre ti', mom: 'momentos que marcaron nuestra historia', titulo: 'Nuestra familia en números', sym: '♥' },
+  amistad: { dias: 'días de amistad', razones: 'razones para ser amigos', razC: 'razones de amistad', mom: 'momentos que marcaron nuestra amistad', aniv: 'nuestro aniversario de amistad', anivDias: 'días para nuestro aniversario de amistad', anivC: 'días al aniversario', titulo: 'Nuestra amistad en números', sym: '★' },
+};
+const num = n => Math.round(n).toLocaleString('es-CL');
+const fechaLarga = f => new Date(f + 'T00:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
+function textosW(G) {
+  const T = { ...(TXW[G.tipo] || TXW.amor) };
+  if (G.tipo === 'familia') { const aHijo = ['hijo', 'hija'].includes(G.rolPara); Object.assign(T, { aniv: aHijo ? 'tu cumpleaños' : 'mi cumpleaños', anivDias: aHijo ? 'días para tu cumpleaños' : 'días para mi cumpleaños', anivC: aHijo ? 'días a tu cumpleaños' : 'días a mi cumpleaños' }); }
+  return T;
+}
+function proxAniv(f) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f || '')) return null; const [, m, d] = f.split('-').map(Number), n = new Date(), hoy = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  let a = new Date(n.getFullYear(), m - 1, d); if (a < hoy) a = new Date(n.getFullYear() + 1, m - 1, d); return Math.round((a - hoy) / 864e5);
+}
+function slidesW(G) {
+  const T = textosW(G), out = [], ms = Math.max(0, Date.now() - G.desde.getTime()), d = Math.floor(ms / 864e5);
+  if (G.fecha) { out.push({ k: num(d), t: T.dias, s: 'desde el ' + fechaLarga(G.fecha) }); out.push({ k: num(ms / 36e5), t: 'horas compartidas', s: `y unos ${num(d * 100800 / 1e6)} millones de latidos (aprox.)` }); }
+  if (G.tl.length) out.push({ k: G.tl.length, t: T.mom, s: 'el primero: ' + G.tl[0].t });
+  if (G.fotos.length) out.push({ k: G.fotos.length, t: 'fotos que guardamos para este regalo' });
+  if (G.cancion) out.push({ k: '♫', t: 'Nuestra canción sonó más que cualquier otra', s: 'búscala en el tocadiscos' });
+  const nr = G.slug ? G.notas.length : 0; if (nr) out.push({ k: nr, t: T.razones, s: 'están en el frasco de luciérnagas' });
+  const na = proxAniv(G.fecha); if (na != null) out.push({ k: na === 0 ? '¡Hoy!' : na, t: na === 0 ? 'es ' + T.aniv : T.anivDias });
+  out.push({ k: T.sym, t: 'Y esto recién empieza', s: `${G.de} + ${G.para}` });
+  const bg = ['#c8102e', '#7a0a1c', '#d6336c', '#4a1f8c', '#b3123b', '#0f0b24', '#8c2f39'];
+  return out.map((x, i) => ({ ...x, bg: bg[i % bg.length] }));
+}
+function infoPersiana(G) {
+  const T = textosW(G), ms = Math.max(0, Date.now() - G.desde.getTime()), na = proxAniv(G.fecha), filas = [];
+  filas.push([num(ms / 36e5), 'horas compartidas']);
+  if (G.fotos.length) filas.push([String(G.fotos.length), 'fotos en este regalo']);
+  if (G.slug && G.notas.length) filas.push([String(G.notas.length), T.razC]);
+  if (na != null) filas.push([na === 0 ? '¡Hoy!' : String(na), T.anivC]);
+  return { sub: T.titulo, grande: num(ms / 864e5), grandeT: T.dias, filas };
+}
+function Wrapped({ G, onCerrar }) {
+  const L = useRef(slidesW(G)).current; const [i, setI] = useState(0); const D = 4500;
+  useEffect(() => { if (i >= L.length) { onCerrar(true); return; } const t = setTimeout(() => setI(v => v + 1), D); return () => clearTimeout(t); }, [i]);
+  if (i >= L.length) return null; const x = L[i];
+  return (
+    <motion.div className="story" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <div className="story-top"><div className="barras">{L.map((_, j) => <i key={j} className={j < i ? 'hecha' : j === i ? 'corre' : ''} style={{ '--d': D + 'ms' }}><b key={j === i ? 'c' + i : 'n'} /></i>)}</div>
+        <div className="story-fila"><span className="mano">Nuestro Wrapped</span><button className="cerrar" aria-label="Cerrar" onClick={() => onCerrar(false)}>✕</button></div></div>
+      <AnimatePresence mode="wait">
+        <motion.div key={i} className="slide" style={{ background: x.bg }} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setI(v => Math.max(0, v + ((e.clientX - r.left) < r.width / 3 ? -1 : 1))); }}
+          initial={{ opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.35 }}>
+          <motion.div className="k" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 180, damping: 12, delay: 0.1 }}>{x.k}</motion.div>
+          <motion.div className="t" initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3 }}>{x.t}</motion.div>
+          {x.s && <motion.div className="s" initial={{ opacity: 0 }} animate={{ opacity: 0.85 }} transition={{ delay: 0.55 }}>{x.s}</motion.div>}
+        </motion.div>
+      </AnimatePresence>
+    </motion.div>
+  );
+}
+/* ---------- corazón: preguntas para desbloquear la sorpresa ---------- */
+const barajar = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+function Corazon({ G, desbloqueado, onListo }) {
+  const [qi, setQi] = useState(0); const [msg, setMsg] = useState(''); const [mal, setMal] = useState(-1);
+  const ops = React.useMemo(() => desbloqueado || !G.qs[qi] ? [] : barajar(G.qs[qi].ops), [qi, desbloqueado]);
+  if (desbloqueado) return (<>
+    <p className="saludo">El último regalo</p>
+    {G.final && <p className="manuscrita" style={{ whiteSpace: 'pre-wrap' }}>{G.final}</p>}
+    <p><b>¡Se vienen 2 juegos!</b></p>
+    <div className="item-mas off"><span>🥚</span><b>VirPet Monster</b><small>Próximamente</small></div>
+    <div className="item-mas off" style={{ marginTop: 8 }}><span>🗝️</span><b>Escape Room</b><small>Próximamente</small></div>
+    <p className="nota-chica">Mientras tanto, en la consola hay juegos para los dos.</p>
+  </>);
+  const q = G.qs[qi];
+  return (<>
+    <p className="nota-chica">Pregunta {qi + 1} de {G.qs.length} para desbloquear tu sorpresa</p>
+    <p className="saludo">{q.q}</p>
+    <div className="opciones">{ops.map((o, j) => <motion.button key={qi + '-' + j} className="item-mas" animate={mal === j ? { x: [0, -8, 8, -6, 6, 0] } : {}} transition={{ duration: 0.4 }}
+      onClick={() => { if (o.ok) { setMsg(''); setMal(-1); if (qi + 1 >= G.qs.length) onListo(); else setQi(qi + 1); } else { setMal(j); setMsg('Casi… inténtalo otra vez.'); setTimeout(() => setMal(-1), 450); } }}><b>{o.o}</b></motion.button>)}</div>
+    {msg && <p className="error">{msg}</p>}
+  </>);
+}
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const leer = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 
@@ -102,6 +192,15 @@ function App({ G }) {
   const [pista, setPista] = useState(true);
   const [foco, setFoco] = useState(null);
   const [mas, setMas] = useState(false);
+  const [tour, setTour] = useState(-1);
+  const [wrap, setWrap] = useState(false);
+  const [desb, setDesb] = useState(() => !G.slug || G.juegos || G.soy === 'de' || !G.qs.length || G.ocultas.includes('sorpresa') || !!leer('amor-ok-' + G.slug));
+  const ESTS = ESTACIONES.filter(e => e[0] !== 'librero' || G.mensajes.length);
+  const iniciarTour = () => { setMas(false); setModal(null); setFoco(null); esc.current.recorrido(ESTS.map(e => e[0])); setTour(0); };
+  const desbloquear = () => {
+    guardar('amor-ok-' + G.slug, '1'); setDesb(true); esc.current.latir();
+    if (G.slug && G.soy !== 'de') fetch('/api/regalo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'abierto', r: G.slug, s: G.ses, juegos: true }) }).catch(() => {});
+  };
   const ir = h => { location.href = '/amor/?r=' + encodeURIComponent(G.slug) + '#' + h; };
   useEffect(() => { const t = setTimeout(() => setPista(false), 6000); return () => clearTimeout(t); }, []);
 
@@ -138,9 +237,14 @@ function App({ G }) {
 
   const accion = a => {
     if (a === 'listo') return setListo(true);
+    if (a.startsWith('tour:')) return setTour(+a.slice(5));
+    if (a === 'tourfin') { setTour(-1); return; }
+    if (a === 'persiana:abajo') { if (G.wrapped && G.fecha) setWrap(true); return; }
+    if (a === 'persiana:arriba') return;
+    if (a === 'ventana') { const abajo = esc.current.persianaAbajo(); if (abajo && G.wrapped && G.fecha) return setModal({ tipo: 'persiana' }); esc.current.persiana(!abajo); if (abajo || !(G.wrapped && G.fecha)) esc.current.pausarRecorrido(false); return; }
     if (a.startsWith('foco:')) return setFoco(a.slice(5));
     if (a === 'sinfoco') return setFoco(null);
-    if (a === 'corazon') { esc.current.latir(); if (G.slug) setTimeout(() => setModal({ tipo: 'corazon' }), 1400); return; }
+    if (a === 'corazon') { esc.current.latir(); setTimeout(() => setModal({ tipo: 'corazon' }), 1100); return; }
     if (a === 'carta') return setModal({ tipo: 'carta' });
     if (a === 'disco') {
       if (suena) return pararTodo();
@@ -160,12 +264,14 @@ function App({ G }) {
   useEffect(() => {
     esc.current = crearEscena(lienzoRef.current, a => accionRef.current(a), { nLibros: G.mensajes.length });
     if (G.fotos.length) esc.current.cargarFotos(G.fotos.map(f => f.url));
-    esc.current.progreso(0); esc.current.libre(true); if (location.hash === '#prueba') { window.__rincon = esc.current; window.__accion = a => accionRef.current(a); }
+    esc.current.progreso(0); esc.current.libre(true);
+    if (G.wrapped && G.fecha) { const pinta = () => esc.current && esc.current.persianaTexto(infoPersiana(G)); (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(pinta); }
+    if (G.slug && G.soy !== 'de') { guardar('amor-abierto-' + G.slug, '1'); if (!G.abierto) fetch('/api/regalo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'abierto', r: G.slug, s: G.ses }) }).catch(() => {}); } if (location.hash === '#prueba') { window.__rincon = esc.current; window.__accion = a => accionRef.current(a); }
     return () => { esc.current.destruir(); pararTodo(); };
   }, []);
 
   const [leidos, setLeidos] = useState(0);
-  const cerrar = () => { if (modal && modal.tipo === 'tv') esc.current.tv(false); if (modal && modal.tipo === 'libro') setLeidos(esc.current.guardarLibro() || 0); setModal(null); };
+  const cerrar = () => { if (esc.current) esc.current.pausarRecorrido(false); if (modal && modal.tipo === 'tv') esc.current.tv(false); if (modal && modal.tipo === 'libro') setLeidos(esc.current.guardarLibro() || 0); setModal(null); };
   const id = idYoutube(video);
   const FOTOS = G.fotos.length ? G.fotos : null, NF = FOTOS ? FOTOS.length : RECUERDOS.length;
   const R = modal && modal.tipo === 'cuadro' ? (FOTOS ? { t: FOTOS[modal.i % NF].cap || 'Recuerdo ' + (modal.i % NF + 1), h: '', img: FOTOS[modal.i % NF].url } : RECUERDOS[modal.i % NF]) : null;
@@ -180,19 +286,34 @@ function App({ G }) {
         <motion.div className="velo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMas(false)}>
           <motion.div className="hoja menu-mas" onClick={e => e.stopPropagation()} initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 18 }}>
             <p className="saludo">Nuestro rincón</p>
-            <button className="item-mas" onClick={() => ir('ver')}><span>🎁</span><b>Ver el regalo completo</b></button>
+            <button className="item-mas" onClick={iniciarTour}><span>🚶</span><b>Recorrido automático</b></button>
             <button className="item-mas" onClick={() => ir('preguntas')}><span>💬</span><b>¿Qué tanto nos conocemos?</b></button>
             <button className="item-mas" onClick={() => ir('prefieres')}><span>🤔</span><b>¿Qué preferirías?</b></button>
             <button className="item-mas" onClick={() => ir('minijuegos')}><span>🕹️</span><b>Minijuegos</b></button>
             <div className="item-mas off"><span>🥚</span><b>VirPet Monster</b><small>Próximamente</small></div>
             <div className="item-mas off"><span>🗝️</span><b>Escape Room</b><small>Próximamente</small></div>
+            {G.telDe && G.soy !== 'de' && <a className="item-mas" target="_blank" rel="noopener" href={'https://wa.me/' + G.telDe.replace(/\D/g, '') + '?text=' + encodeURIComponent('¡Me encantó nuestro rincón! ' + (G.tipo === 'amistad' ? '🙌' : '❤️'))}><span>💌</span><b>Responder a {G.de} por WhatsApp</b></a>}
+            {G.soy !== 'de' && <button className="item-mas" onClick={() => ir('proteger')}><span>🔒</span><b>{G.protegido ? 'Mi contraseña' : 'Proteger con mi contraseña'}</b></button>}
+            <button className="item-mas" onClick={() => G.soy === 'de' ? (location.href = '/amor/') : ir('quien')}><span>{G.soy === 'de' ? '✏️' : '👤'}</span><b>{G.soy === 'de' ? 'Editar mi regalo' : 'Quien regala'}</b></button>
             <button className="boton" onClick={() => setMas(false)}>Seguir en el cuarto</button>
           </motion.div>
         </motion.div>
       )}</AnimatePresence>
+      {listo && tour < 0 && <button className="tour-btn" onClick={iniciarTour}>▶ Recorrido</button>}
+      <AnimatePresence>{tour >= 0 && ESTS[tour] && !modal && !wrap && (
+        <motion.div key={tour} className="tour-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={{ type: 'spring', stiffness: 160, damping: 18 }}>
+          <span className="tour-num">{tour + 1} de {ESTS.length}</span>
+          <b>{ESTS[tour][1]}</b><span>{ESTS[tour][2]}</span>
+          <div className="tour-acc">
+            <button className="boton chico" onClick={() => { esc.current.pausarRecorrido(true); const k = ESTS[tour][0]; accion(k === 'librero' ? 'libro:' + (leidos % Math.max(1, G.mensajes.length)) : k); }}>Abrir</button>
+            <button className="boton chico claro" onClick={() => esc.current.detenerRecorrido()}>Detener</button>
+          </div>
+        </motion.div>
+      )}</AnimatePresence>
+      <AnimatePresence>{wrap && <Wrapped G={G} onCerrar={fin => { setWrap(false); if (esc.current) esc.current.pausarRecorrido(false); }} />}</AnimatePresence>
       <button className={'giro' + (giro ? ' on' : '')} onClick={alternarGiro} aria-pressed={giro}>{giro ? 'Movimiento activado' : 'Mover con el celular'}</button>
-      {listo && <Flechas esc={esc} oculto={!!foco || !!modal} />}
-      <AnimatePresence>{(avisoGiro || (pista && listo) || (foco && !modal)) && <motion.div className="pista" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>{avisoGiro || (foco ? 'Toca otra vez para abrir · toca fuera para volver' : 'Desliza para girar · arriba o abajo para caminar · toca el piso para ir ahí · toca lo dorado')}</motion.div>}</AnimatePresence>
+      {listo && <Flechas esc={esc} oculto={!!foco || !!modal || tour >= 0} />}
+      <AnimatePresence>{(avisoGiro || (pista && listo && tour < 0) || (foco && !modal && tour < 0)) && <motion.div className="pista" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>{avisoGiro || (foco ? 'Toca otra vez para abrir · toca fuera para volver' : 'Desliza para girar · arriba o abajo para caminar · toca el piso para ir ahí · toca lo dorado')}</motion.div>}</AnimatePresence>
 
       <AnimatePresence>
         {modal && (
@@ -233,7 +354,7 @@ function App({ G }) {
             ) : (
               <motion.div className={"hoja" + (modal.tipo === "calendario" ? " ancha" : "")} onClick={e => e.stopPropagation()} initial={{ y: 80, scale: 0.6, rotate: -6, opacity: 0 }} animate={{ y: 0, scale: 1, rotate: -1, opacity: 1 }} exit={{ y: 40, opacity: 0, scale: 0.9 }} transition={{ type: 'spring', stiffness: 140, damping: 15 }}>
                 {modal.tipo === 'carta' && <><p className="saludo">{G.para}:</p><p className="manuscrita" style={{ whiteSpace: 'pre-wrap' }}>{G.carta != null ? (G.carta || 'Todavía no hay una carta aquí.') : 'Hay días en que pienso en todo lo que hemos caminado y me da risa lo nerviosos que estábamos al principio. Gracias por las tardes largas y por quedarte cuando era difícil. No sé qué viene, pero sé con quién quiero verlo.'}</p><p className="firma">{G.de}</p></>}
-                {modal.tipo === 'corazon' && <><p className="saludo">Este corazón guarda una sorpresa</p><p>{G.juegos && G.final ? G.final : 'Responde las preguntas que te dejó ' + G.de + ' para descubrirla.'}</p><a className="boton" href={'/amor/?r=' + encodeURIComponent(G.slug || '') + '#ver'}>{G.juegos ? 'Ver el regalo' : 'Ir a las preguntas'}</a></>}
+                {modal.tipo === 'corazon' && <Corazon G={G} desbloqueado={desb} onListo={desbloquear} />}
                 {modal.tipo === 'cancion' && <><p className="saludo">Nuestra canción</p>{spotify(G.cancion) ? <iframe className="embed-cancion" src={spotify(G.cancion)} allow="encrypted-media; autoplay" title="Canción" /> : <iframe className="embed-cancion yt" src={`https://www.youtube-nocookie.com/embed/${idYoutube(G.cancion)}?autoplay=1&playsinline=1`} allow="autoplay; encrypted-media" title="Canción" />}</>}
                 {modal.tipo === 'sinvoz' && <><p className="saludo">El tocadiscos</p><p>Todavía no hay una nota de voz ni una canción en este regalo.</p></>}
                 {modal.tipo === 'cuadro' && R && (
@@ -249,6 +370,7 @@ function App({ G }) {
                 )}
                 {modal.tipo === 'reloj' && <TiempoJuntos desde={G.desde} titulo={G.tipo === 'amistad' ? 'Somos amigos hace' : G.tipo === 'familia' ? 'Nuestro tiempo juntos' : 'Llevamos juntos'} />}
                 {modal.tipo === 'calendario' && <Planner slug={G.slug} ses={G.ses} />}
+                {modal.tipo === 'persiana' && <><p className="saludo">La persiana</p><p>Detrás está la vista al mar.</p><div className="fila-sec centro"><button className="boton" onClick={() => { setModal(null); setWrap(true); }}>Ver nuestro Wrapped</button><button className="boton claro" onClick={() => { esc.current.persiana(false); cerrar(); }}>Subir la persiana</button></div></>}
                 {modal.tipo === 'nota' && <p className="manuscrita grande">{modal.t}</p>}
                 {modal.tipo === 'voz' && <Grabadora onListo={url => { setVoz(url); setModal(null); tocarVoz(url); }} onEjemplo={tocarEjemplo} />}
                 <button className="boton" onClick={cerrar}>Cerrar</button>

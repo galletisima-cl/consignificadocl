@@ -107,6 +107,34 @@ const texCieloM = (c, est) => lienzo(256, 512, (x, w, h) => {
   const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, c[0]); g.addColorStop(0.62, c[1]); g.addColorStop(1, c[2]); x.fillStyle = g; x.fillRect(0, 0, w, h);
   if (est) for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(255,255,255,${0.3 + Math.random() * 0.7})`; const r = Math.random() * 1.1 + 0.2; x.beginPath(); x.arc(Math.random() * w, Math.random() * h * 0.7, r, 0, 7); x.fill(); }
 });
+/* vista al mar: cielo + mar con reflejo del sol o la luna */
+const texMar = M => lienzo(1024, 512, (x, w, h) => {
+  const hz = h * 0.56, noche = !!M.estrellas;
+  const g = x.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, M.cielo[0]); g.addColorStop(0.7, M.cielo[1]); g.addColorStop(1, M.cielo[2]); x.fillStyle = g; x.fillRect(0, 0, w, hz);
+  if (noche) for (let i = 0; i < 220; i++) { x.fillStyle = `rgba(255,255,255,${0.3 + Math.random() * 0.7})`; x.beginPath(); x.arc(Math.random() * w, Math.random() * hz * 0.85, Math.random() * 1.2 + 0.2, 0, 7); x.fill(); }
+  const sx = w * 0.62, sy = hz - (noche ? 120 : 70), sr = noche ? 26 : 46;
+  const halo = x.createRadialGradient(sx, sy, 0, sx, sy, sr * 4); halo.addColorStop(0, noche ? 'rgba(220,230,255,.55)' : 'rgba(255,236,190,.8)'); halo.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = halo; x.fillRect(0, 0, w, hz);
+  x.fillStyle = noche ? '#eef2ff' : '#fff3d6'; x.beginPath(); x.arc(sx, sy, sr, 0, 7); x.fill();
+  const m = x.createLinearGradient(0, hz, 0, h); m.addColorStop(0, noche ? '#27325e' : '#5fa7cf'); m.addColorStop(1, noche ? '#0a0f2a' : '#1f5f8f'); x.fillStyle = m; x.fillRect(0, hz, w, h - hz);
+  for (let y = hz + 2; y < h; y += 3) { const a = (y - hz) / (h - hz), ancho = 30 + a * 160; x.fillStyle = noche ? `rgba(220,230,255,${0.35 - a * 0.25})` : `rgba(255,240,200,${0.55 - a * 0.35})`; x.fillRect(sx - ancho / 2 + Math.sin(y * 0.7) * 10 * a, y, ancho * (0.4 + Math.random() * 0.6), 1.2); }
+  x.fillStyle = noche ? 'rgba(180,190,230,.25)' : 'rgba(255,255,255,.55)'; x.fillRect(0, hz - 1, w, 2);
+});
+const texOlas = () => { const t = lienzo(512, 256, (x, w, h) => { for (let i = 0; i < 160; i++) { const y = h * 0.56 + Math.pow(Math.random(), 1.4) * h * 0.44, a = (y - h * 0.56) / (h * 0.44); x.strokeStyle = `rgba(255,255,255,${0.12 + a * 0.3})`; x.lineWidth = 1 + a * 2; const cx = Math.random() * w, l = 8 + a * 40; x.beginPath(); x.moveTo(cx - l, y); x.quadraticCurveTo(cx, y - 2 - a * 3, cx + l, y); x.stroke(); } }); t.wrapS = THREE.RepeatWrapping; return t; };
+/* tela de la persiana: lino; con datos, el Wrapped impreso */
+const texPersiana = (info) => lienzo(512, 656, (x, w, h) => {
+  x.fillStyle = '#f1e6d2'; x.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 3) { x.fillStyle = `rgba(120,90,60,${0.03 + Math.random() * 0.03})`; x.fillRect(0, y, w, 1); }
+  for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(120,90,60,${Math.random() * 0.05})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 1); }
+  x.strokeStyle = 'rgba(195,22,63,.35)'; x.setLineDash([6, 6]); x.lineWidth = 2; x.strokeRect(22, 22, w - 44, h - 44); x.setLineDash([]);
+  x.textAlign = 'center'; x.fillStyle = '#8e0d2c';
+  if (!info) { x.font = '700 64px serif'; x.fillText('♥', w / 2, h - 90); return; }
+  x.font = '700 40px Arima, Georgia, serif'; x.fillText('Nuestro Wrapped', w / 2, 92);
+  x.font = '600 20px Mulish, sans-serif'; x.fillStyle = '#5a3a40'; x.fillText(info.sub || '', w / 2, 126);
+  x.fillStyle = '#c3163f'; x.font = '800 118px Arima, Georgia, serif'; x.fillText(info.grande || '', w / 2, 258);
+  x.fillStyle = '#3b0a1c'; x.font = '700 26px Mulish, sans-serif'; x.fillText(info.grandeT || '', w / 2, 298);
+  (info.filas || []).slice(0, 4).forEach((f, i) => { const y = 370 + i * 62; x.fillStyle = '#c3163f'; x.font = '800 38px Arima, Georgia, serif'; x.textAlign = 'right'; x.fillText(f[0], 196, y); x.fillStyle = '#3b0a1c'; x.font = '600 19px Mulish, sans-serif'; x.textAlign = 'left'; x.fillText(f[1], 214, y - 4); });
+  x.textAlign = 'center'; x.fillStyle = '#8e0d2c'; x.font = '700 22px Mulish, sans-serif'; x.fillText('Toca la persiana para ver la historia', w / 2, h - 52);
+});
 export function crearEscena(canvas, avisar, opts = {}) {
   const movil = Math.min(window.innerWidth, window.innerHeight) < 700;
   const ren = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -154,7 +182,14 @@ export function crearEscena(canvas, avisar, opts = {}) {
   add(new THREE.BoxGeometry(0.3, 7.5, 22), crema, [-8, 3.75, 5.7]);
   add(new THREE.BoxGeometry(0.3, 7.5, 22), crema, [8, 3.75, 5.7]);
   add(new THREE.BoxGeometry(16.3, 0.3, 22), crema, [0, 7.6, 5.7]);
-  add(new THREE.BoxGeometry(16.3, 7.5, 0.3), crema, [0, 3.75, 16.5]);
+  const VM = [0, 3.4, 1.0, 4.0]; /* ventana al mar: centro, ancho, base, inicio del arco */
+  { const m2 = new THREE.Shape(); m2.moveTo(-8.15, 0); m2.lineTo(8.15, 0); m2.lineTo(8.15, 7.5); m2.lineTo(-8.15, 7.5); m2.lineTo(-8.15, 0); m2.holes.push(arco(...VM));
+    add(new THREE.ExtrudeGeometry(m2, { depth: 0.3, bevelEnabled: false, curveSegments: 24 }), crema, [0, 0, 16.35]);
+    const [cx, w, yb, yt] = VM, fuera = new THREE.Shape(); fuera.moveTo(cx - w / 2 - 0.14, yb - 0.14); fuera.lineTo(cx + w / 2 + 0.14, yb - 0.14); fuera.lineTo(cx + w / 2 + 0.14, yt); fuera.absarc(cx, yt, w / 2 + 0.14, 0, Math.PI, false); fuera.lineTo(cx - w / 2 - 0.14, yb - 0.14);
+    fuera.holes.push(arco(...VM)); add(new THREE.ExtrudeGeometry(fuera, { depth: 0.4, bevelEnabled: false, curveSegments: 24 }), blanco, [0, 0, 16.28]);
+    add(new THREE.BoxGeometry(0.07, yt + w / 2 - yb, 0.08), blanco, [cx, (yb + yt + w / 2) / 2, 16.5]);
+    add(new THREE.BoxGeometry(w, 0.07, 0.08), blanco, [cx, yb + (yt - yb) * 0.55, 16.5]);
+    add(R(w + 0.6, 0.12, 0.5, 0.04), blanco, [cx, yb - 0.1, 16.15]); }
   for (let i = -3; i <= 3; i++) add(new THREE.BoxGeometry(0.25, 0.3, 22), madera, [i * 2.3, 7.35, 5.7]);
   [[-7.85, -1], [7.85, 1]].forEach(([x, sg]) => { add(R(0.12, 2.6, 1.8, 0.04), blanco, [x, 2.4, 8]); add(new THREE.BoxGeometry(0.05, 2.3, 1.5), mat('#cfe6f5', 0.3), [x - sg * 0.04, 2.4, 8]); add(R(0.2, 0.12, 2, 0.04), blanco, [x - sg * 0.06, 1.05, 8]); });
   planta(-7, 11, 1.4); planta(7, 12, 1.2); add(R(2.6, 0.9, 1, 0.12), mat('#e8b4bc', 1), [-6.9, 0.45, 5], { rot: [0, Math.PI / 2, 0] }); add(R(2.4, 0.9, 0.3, 0.12), mat('#e8b4bc', 1), [-7.6, 1.1, 5], { rot: [0, Math.PI / 2, 0] });
@@ -176,6 +211,25 @@ export function crearEscena(canvas, avisar, opts = {}) {
   planta(-6.6, -4.2, 1.6); planta(6.7, -4.0, 1.3); planta(-6.8, 3.6, 1.1);
 
   const clic = []; const st0 = {};
+  /* afuera de la ventana nueva: el mar */
+  const marMat = new THREE.MeshBasicMaterial({ map: texMar(MOMENTOS.manana), fog: false });
+  const mar = new THREE.Mesh(new THREE.PlaneGeometry(34, 17), marMat); mar.position.set(0, 3.5, 24); mar.rotation.y = Math.PI; esc.add(mar);
+  const olasT = texOlas(); const olas = new THREE.Mesh(new THREE.PlaneGeometry(34, 17), new THREE.MeshBasicMaterial({ map: olasT, transparent: true, depthWrite: false, fog: false }));
+  olas.position.set(0, 3.5, 23.9); olas.rotation.y = Math.PI; esc.add(olas);
+  const vidrioV = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 4.8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  vidrioV.position.set(0, 3.3, 16.45); vidrioV.rotation.y = Math.PI; vidrioV.userData = { accion: 'ventana', sinDorado: true }; esc.add(vidrioV); clic.push(vidrioV);
+  /* persiana enrollable (roller blind): baja desde el cajón y deja ver la tela con el Wrapped */
+  const PER = { w: 3.9, max: 5.05, t: 0, meta: 0 };
+  const persiana = new THREE.Group(); persiana.position.set(0, 6.02, 16.08); persiana.rotation.y = Math.PI; esc.add(persiana);
+  const cajon = new THREE.Mesh(R(PER.w + 0.3, 0.3, 0.32, 0.06), blanco); cajon.position.set(0, 0.06, 0); cajon.castShadow = true; persiana.add(cajon);
+  let telaT = texPersiana(null);
+  const tela = new THREE.Mesh(new THREE.PlaneGeometry(PER.w, 1).translate(0, -0.5, 0), new THREE.MeshStandardMaterial({ map: telaT, roughness: 0.95, side: THREE.DoubleSide }));
+  tela.position.set(0, -0.08, -0.05); tela.scale.y = 0.001; tela.userData = { accion: 'ventana', sinDorado: true }; persiana.add(tela); clic.push(tela);
+  const barraP = new THREE.Mesh(R(PER.w + 0.06, 0.06, 0.06, 0.02), mat('#c99a6b', 0.6)); barraP.castShadow = true; persiana.add(barraP);
+  const cordon = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.7, 6), mat('#e8dcc8')); persiana.add(cordon);
+  const bolita = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 10), mat('#c99a6b', 0.5)); persiana.add(bolita);
+  const ponerPersiana = () => { const h = Math.max(0.001, PER.t * PER.max); tela.scale.y = h; telaT.repeat.y = Math.max(0.001, PER.t); telaT.offset.y = 0; barraP.position.set(0, -0.08 - h, -0.05); cordon.position.set(PER.w / 2 - 0.2, -0.08 - h - 0.38, -0.08); bolita.position.set(PER.w / 2 - 0.2, -0.08 - h - 0.75, -0.08); };
+  ponerPersiana();
   /* corazón */
   add(R(1.1, 1.3, 1.1, 0.1), mat('#f8efe6'), [1.2, 0.65, -1.6]);
   const hs = new THREE.Shape(); hs.moveTo(0, 0.5); hs.bezierCurveTo(0, 0.8, -0.5, 1.2, -1, 0.9); hs.bezierCurveTo(-1.6, 0.5, -1.2, -0.3, 0, -1); hs.bezierCurveTo(1.2, -0.3, 1.6, 0.5, 1, 0.9); hs.bezierCurveTo(0.5, 1.2, 0, 0.8, 0, 0.5);
@@ -404,6 +458,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   FOCOS.calendario = { c: [-7.8, 2.45, -2.5], p: [-5.4, 2.4, -2.5], e: 1.6 };
   FOCOS.consola = { c: [-1.3, 1.03, 1.05], p: [-1.05, 1.85, 1.95], e: 0.6 };
   FOCOS.librero = { c: [7.4, 1.25, -1.7], p: [4.0, 1.55, -1.7], e: 2.8 };
+  FOCOS.ventana = { c: [0, 3.3, 16.3], p: [0, 3.0, 8.4], e: 2.2 };
   FOCOS.cuadro = { c: [-7.8, 2.75, 0.4], p: [-4.0, 2.7, 0.4], e: 2.3 };
   { const v = new THREE.Vector3(0, 0.52, -0.47).applyAxisAngle(new THREE.Vector3(0, 1, 0), 1.06).add(new THREE.Vector3(5.7, 0.75, 3.2)); const f = new THREE.Vector3(0, 0, -3.0).applyAxisAngle(new THREE.Vector3(0, 1, 0), 1.06).add(v); FOCOS.tv = { c: v.toArray(), p: [f.x, f.y + 0.35, f.z], e: 1.9 }; }
   const auraT = lienzo(128, 128, x => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,226,140,.55)'); g.addColorStop(0.45, 'rgba(255,196,80,.28)'); g.addColorStop(1, 'rgba(255,180,60,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
@@ -460,6 +515,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     relleno.intensity = M.lamp > 0.5 ? 0.15 : 0.6;
     esc.background.set(M.fondo); esc.fog.color.set(M.fondo); ren.toneMappingExposure = M.expo;
     nubesMat.emissiveIntensity = M.nube; nubesMat.color.set(M.estrellas ? '#4a4f78' : '#ffffff');
+    marMat.map.dispose(); marMat.map = texMar(M); marMat.needsUpdate = true;
     lamparas.forEach(l => { l.luz.intensity = M.lamp * 9; l.pantallaM.emissiveIntensity = M.lamp * 1.3; });
   };
   aplicarMomento((() => { try { const q = new URLSearchParams(location.search).get('hora'); if (q && MOMENTOS[q]) return q; } catch (e) {} return momentoDeHora(); })());
@@ -488,7 +544,8 @@ export function crearEscena(canvas, avisar, opts = {}) {
     }
   };
   canvas.addEventListener('click', e => { if (st.movido) { st.movido = false; return; } tocar(e); });
-  const bajar = e => { st.arrastre = { x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, dy: 0, horiz: null }; st.movido = false; st.yawVel = 0; st.avVel = 0; };
+  const finTour = () => { if (st.tour) { st.tour = null; avisar('tourfin'); } };
+  const bajar = e => { finTour(); st.arrastre = { x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, dy: 0, horiz: null }; st.movido = false; st.yawVel = 0; st.avVel = 0; };
   const arrastrar = e => {
     const a = st.arrastre; if (!a) return;
     const dx = e.clientX - a.x, dy = e.clientY - a.y;
@@ -542,9 +599,21 @@ export function crearEscena(canvas, avisar, opts = {}) {
       const f = FOCOS[st.focoAnt]; if (f) { const [px, pz] = resolver(f.p[0], f.p[2]); st.x = px; st.z = pz; st.yaw = Math.atan2(-(f.c[0] - f.p[0]), -(f.c[2] - f.p[2])); st.yawS = st.yaw; st.yawVel = 0; st.avVel = 0; }
     }
     st.focoAnt = st.foco;
+    if (st.tour && st.tour.fase === 'ver' && !st.tourPausa) { st.tour.t += dt; if (st.tour.t > st.tour.espera) { st.foco = null; avisar('sinfoco'); st.tour.i++; if (st.tour.i >= st.tour.lista.length) { st.tour = null; avisar('tourfin'); } else { st.tour.fase = 'ir'; st.tour.puesto = false; } } }
+    { const v = dt * 0.42; PER.t = PER.meta > PER.t ? Math.min(PER.meta, PER.t + v) : Math.max(PER.meta, PER.t - v * 1.3); ponerPersiana(); if (PER.avisar && PER.t === PER.meta) { PER.avisar = false; avisar(PER.meta ? 'persiana:abajo' : 'persiana:arriba'); } }
+    olasT.offset.x = (t * 0.008) % 1; olasT.offset.y = Math.sin(t * 0.6) * 0.004;
     const enfocado = st.foco && FOCOS[st.foco];
     if (st.libre && !enfocado) {
       const x0 = st.x, z0 = st.z;
+      const T = st.tour;
+      if (T && T.fase === 'ir') {
+        const k = T.lista[T.i], f = FOCOS[k];
+        if (!T.puesto) { const [dx, dz] = resolver(f.p[0], f.p[2]); st.destino = { x: dx, z: dz }; T.puesto = true; T.t = 0; avisar('tour:' + T.i); }
+        T.t += dt;
+        const ddx = (st.destino ? st.destino.x : f.c[0]) - st.x, ddz = (st.destino ? st.destino.z : f.c[2]) - st.z;
+        if (Math.hypot(ddx, ddz) > 0.3) { let meta = Math.atan2(-ddx, -ddz), dif = meta - st.yaw; dif = Math.atan2(Math.sin(dif), Math.cos(dif)); st.yaw += dif * Math.min(1, dt * 2.2); }
+        if (!st.destino || T.t > 12) { st.destino = null; st.foco = k; avisar('foco:' + k); T.fase = 'ver'; T.t = 0; }
+      }
       if (!st.arrastre) { caminar(st.avVel * 6); st.avVel *= Math.pow(0.12, dt); }
       if (st.destino) {
         const dx = st.destino.x - st.x, dz = st.destino.z - st.z, d = Math.hypot(dx, dz), v = Math.min(d, dt * Math.max(0.6, Math.min(2.2, d * 1.4)));
@@ -647,7 +716,14 @@ export function crearEscena(canvas, avisar, opts = {}) {
         if (hechas === urls.length || hechas === 2) { const q = st0.cuadro; q.fotosT = lista.filter(Boolean); q.i = 0; q.fotoA.material.map = q.fotosT[0]; q.fotoB.material.map = q.fotosT[1 % q.fotosT.length]; q.fotoA.material.needsUpdate = q.fotoB.material.needsUpdate = true; }
       }, undefined, () => { hechas++; }));
     },
-    empujar(dYaw, dAv) { st.yawVel += dYaw * 0.55; st.avVel += dAv * 0.55; st.destino = null; if (st.foco) { st.foco = null; avisar('sinfoco'); } },
+    recorrido(lista, espera = 6) { st.tour = { lista: lista.filter(k => FOCOS[k]), i: 0, fase: 'ir', puesto: false, t: 0, espera }; st.foco = null; st.destino = null; },
+    detenerRecorrido() { finTour(); },
+    pausarRecorrido(on) { st.tourPausa = on; },
+    enRecorrido() { return !!st.tour; },
+    persiana(abajo) { PER.meta = abajo ? 1 : 0; PER.avisar = true; },
+    persianaAbajo() { return PER.meta === 1; },
+    persianaTexto(info) { const n = texPersiana(info); n.repeat.y = telaT.repeat.y; telaT.dispose(); telaT = n; tela.material.map = n; tela.material.needsUpdate = true; },
+    empujar(dYaw, dAv) { finTour(); st.yawVel += dYaw * 0.55; st.avVel += dAv * 0.55; st.destino = null; if (st.foco) { st.foco = null; avisar('sinfoco'); } },
     acento(hex, corazonHex, texto) {
       if (corazonHex && st0.hm) st0.hm.material.color.set(corazonHex);
       if (!st.deco) return;

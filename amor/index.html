@@ -1498,6 +1498,12 @@ function irAlCuarto(){
   $('#regalo').innerHTML=`<section class="scene s-env"><div><p class="script" style="font-size:28px;margin:0">Entrando a nuestro rincón…</p></div></section>`;
   location.href='/amor/cuarto/?r='+encodeURIComponent(slug);
 }
+// Quien regala (#quien) o la contraseña de quien recibe (#proteger) desde el menú del cuarto: fondo simple, sin el regalo antiguo
+function renderAcceso(){
+  clearInterval(tick);
+  $('#regalo').innerHTML=`<section class="scene s-env"><div><p class="script" style="font-size:28px;margin:0">Nuestro rincón</p><p class="hint">${location.hash==='#quien'?'Entra con tu contraseña para editar el regalo.':'Protege el regalo con tu propia contraseña.'}</p><button class="ghost vmenu" id="accVolver" type="button">🏠 Volver a nuestro rincón</button></div></section>`;
+  $('#accVolver').onclick=()=>{VISTA='';MENU=true;route()};
+}
 function renderMenu(){
   clearInterval(tick);
   const slug=slugActual(),TX=P(),ok=juegosOk(),yo=SOY==='de'?S.de:S.para;
@@ -1688,7 +1694,7 @@ function abrirClavePara(slug){
       <p class="note" id="cpMsg" aria-live="polite"></p><p class="note">Si la olvidas, ${de} puede quitarla desde su editor.</p></form></div>`;
   document.body.appendChild(bg);
   const cerrar=()=>bg.remove(),m=$('#cpMsg');$('#cpNo').onclick=cerrar;bg.onclick=e=>{if(e.target===bg)cerrar()};
-  const listo=(r,txt)=>{paraSes.set(slug,r.token||'');PROT=r.protegido;m.textContent=txt;pintarTPara(slug);setTimeout(()=>location.reload(),900)};
+  const listo=(r,txt)=>{paraSes.set(slug,r.token||'');PROT=r.protegido;m.textContent=txt;pintarTPara(slug);setTimeout(()=>{if(VISTA==='acceso')location.replace('/amor/cuarto/?r='+encodeURIComponent(slug));else location.reload()},900)};
   $('#cpForm').onsubmit=async e=>{e.preventDefault();
     if(!PROT&&$('#cpNueva').value!==$('#cpNueva2').value){m.textContent='Las contraseñas no coinciden.';return}
     if(PROT&&$('#cpNueva').value.length<6){m.textContent='Escribe la nueva contraseña (mínimo 6).';return}
@@ -2109,7 +2115,7 @@ function route(){
   $('.tabs').style.display=RECIP||MUESTRA?'none':'';if(MUESTRA)$('#quotaTop').style.display='none';
   $('#tCrear').classList.toggle('on',!g);$('#tRegalo').classList.toggle('on',g);
   document.body.dataset.tema=S.tema||'pasion';document.title=P().titulo;$('#marca').textContent=P().marca;
-  if(g)(RECIP&&VISTA==='prefieres'?renderPrefieres:RECIP&&VISTA==='minijuegos'?renderMinis:RECIP&&VISTA==='preguntas'?renderPreguntas:RECIP&&MENU?irAlCuarto:renderRegalo)();else{clearInterval(tick);parallax($('#heroEd'))}
+  if(g)(RECIP&&VISTA==='prefieres'?renderPrefieres:RECIP&&VISTA==='minijuegos'?renderMinis:RECIP&&VISTA==='preguntas'?renderPreguntas:RECIP&&VISTA==='acceso'?renderAcceso:RECIP&&MENU?irAlCuarto:renderRegalo)();else{clearInterval(tick);parallax($('#heroEd'))}
   scrollTo(0,0);
 }
 function edHero(){const t=document.createElement('div');t.innerHTML=heroLayers(3);const h=$('#heroEd');h.querySelectorAll(':scope>.layer').forEach(l=>l.remove());h.prepend(...t.children)}
@@ -2137,7 +2143,8 @@ async function init(){
       if(j.bloqueado){paraSes.set(j.slug,'');vistaCandado(j);appRegalo(j.slug);return}
       SOY=j.soy||null;PROT=!!j.protegido;if(!PROT)paraSes.set(j.slug,'');
       ABIERTO=!!j.abierto;JUEGOS=!!j.juegos;
-      unpack(j.datos,j.base);MENU=hayMenu()&&location.hash!=='#ver';if(location.hash==='#preguntas'&&online)VISTA='preguntas';if(location.hash==='#minijuegos'&&online)VISTA='minijuegos';if(location.hash==='#prefieres'&&online)VISTA='prefieres';renderAll();pintarTPara(j.slug);appRegalo(j.slug);
+      unpack(j.datos,j.base);MENU=true;if(location.hash==='#quien'||location.hash==='#proteger')VISTA='acceso';if(location.hash==='#preguntas'&&online)VISTA='preguntas';if(location.hash==='#minijuegos'&&online)VISTA='minijuegos';if(location.hash==='#prefieres'&&online)VISTA='prefieres';renderAll();pintarTPara(j.slug);appRegalo(j.slug);
+      if(VISTA==='acceso')setTimeout(()=>{(location.hash==='#quien'?$('#tQuien'):$('#tPara')).click()},60);
     }catch(e){$('#crear').style.display='none';$('.tabs').style.display='none';$('#quotaTop').style.display='none';$('#regalo').style.display='block';$('#regalo').innerHTML=`<section class="scene s-env"><div><h1>Ups</h1><p>${esc(e.message)}</p></div></section>`}
     return;
   }
