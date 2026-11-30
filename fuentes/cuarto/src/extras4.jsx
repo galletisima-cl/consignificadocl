@@ -1,0 +1,172 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+
+export const DESDE = new Date('2024-11-17T20:30:00');
+const leer = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+/* ---------- reloj: tiempo juntos ---------- */
+export function TiempoJuntos({ desde = DESDE, titulo = 'Llevamos juntos' }) {
+  const [ahora, setAhora] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setAhora(Date.now()), 1000); return () => clearInterval(t); }, []);
+  let s = Math.max(0, Math.floor((ahora - desde.getTime()) / 1000));
+  const d = Math.floor(s / 86400); s -= d * 86400; const h = Math.floor(s / 3600); s -= h * 3600; const m = Math.floor(s / 60); s -= m * 60;
+  const pares = [[d, 'días'], [h, 'horas'], [m, 'minutos'], [s, 'segundos']];
+  return (
+    <div className="juntos">
+      <p className="saludo">{titulo}</p>
+      <div className="juntos-grid">
+        {pares.map(([n, l]) => (
+          <div key={l} className="juntos-celda">
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.b key={n} initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -14, opacity: 0 }} transition={{ duration: 0.3 }}>{n}</motion.b>
+            </AnimatePresence>
+            <span>{l}</span>
+          </div>
+        ))}
+      </div>
+      <p className="juntos-desde">desde el {desde.toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+    </div>
+  );
+}
+
+/* ---------- telescopio: mapa de estrellas ---------- */
+const CONSTELACIONES = [
+  [[0.30, 0.30], [0.36, 0.34], [0.42, 0.33], [0.47, 0.38], [0.44, 0.46], [0.50, 0.50]],
+  [[0.60, 0.22], [0.64, 0.28], [0.70, 0.27], [0.74, 0.33]],
+  [[0.55, 0.62], [0.60, 0.58], [0.66, 0.61], [0.63, 0.68], [0.57, 0.70], [0.55, 0.62]],
+  [[0.25, 0.62], [0.30, 0.66], [0.34, 0.72], [0.40, 0.70]],
+];
+export function Telescopio({ fecha = DESDE, lugar = 'Santiago, Chile' }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const c = ref.current, d = Math.min(2, window.devicePixelRatio || 1), W = c.clientWidth; c.width = c.height = W * d;
+    const x = c.getContext('2d'); x.scale(d, d);
+    let sem = 7; const r = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
+    const est = Array.from({ length: 420 }, () => ({ a: r() * W, b: r() * W, s: r() * r() * 2.2 + 0.3, f: r() * 6 }));
+    let vivo = true;
+    const pintar = t => {
+      if (!vivo) return;
+      const g = x.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2); g.addColorStop(0, '#16204a'); g.addColorStop(1, '#05081c');
+      x.fillStyle = g; x.fillRect(0, 0, W, W);
+      x.fillStyle = 'rgba(190,180,255,.07)'; x.save(); x.translate(W / 2, W / 2); x.rotate(-0.6); x.beginPath(); x.ellipse(0, 0, W * 0.6, W * 0.12, 0, 0, 7); x.fill(); x.restore();
+      est.forEach(e => { x.globalAlpha = 0.5 + 0.5 * Math.sin(t / 700 + e.f); x.fillStyle = '#fff'; x.beginPath(); x.arc(e.a, e.b, e.s, 0, 7); x.fill(); });
+      x.globalAlpha = 1; x.strokeStyle = 'rgba(255,214,150,.55)'; x.lineWidth = 1.2;
+      CONSTELACIONES.forEach(k => { x.beginPath(); k.forEach(([a, b], i) => (i ? x.lineTo : x.moveTo).call(x, a * W, b * W)); x.stroke(); k.forEach(([a, b]) => { x.fillStyle = '#ffe9b8'; x.beginPath(); x.arc(a * W, b * W, 2.6, 0, 7); x.fill(); }); });
+      x.fillStyle = '#fff6d8'; x.beginPath(); x.arc(W * 0.78, W * 0.72, W * 0.05, 0, 7); x.fill(); x.fillStyle = '#05081c'; x.beginPath(); x.arc(W * 0.8, W * 0.705, W * 0.045, 0, 7); x.fill();
+      requestAnimationFrame(pintar);
+    };
+    requestAnimationFrame(pintar);
+    return () => { vivo = false; };
+  }, []);
+  return (
+    <div className="telescopio-vista">
+      <motion.div className="ocular" initial={{ clipPath: 'circle(0% at 50% 50%)' }} animate={{ clipPath: 'circle(50% at 50% 50%)' }} transition={{ duration: 1.1, ease: [0.3, 0.7, 0.2, 1] }}>
+        <canvas ref={ref} />
+        <div className="ocular-borde" />
+      </motion.div>
+      <p className="saludo claro">El cielo de esa noche</p>
+      <p className="cielo-txt">{fecha.toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' })} · {lugar}</p>
+      <p className="cielo-nota">En el regalo se dibuja el cielo real de la fecha y el lugar que elijan.</p>
+    </div>
+  );
+}
+
+/* ---------- calendario: planner del año ---------- */
+const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const clave = (a, m, d) => `${a}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+export function Planner({ slug = null, ses = '' }) {
+  const hoy = new Date(), anioHoy = hoy.getFullYear();
+  const [anio, setAnio] = useState(anioHoy);
+  const [items, setItems] = useState(null);
+  const api = async op => { const r = await fetch('/api/regalo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'cuaderno', r: slug, s: ses, op }) }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'No se pudo guardar'); setItems(j.cuaderno || []); return j; };
+  useEffect(() => { if (slug) api({ tipo: 'leer' }).catch(() => setItems([])); }, [slug]);
+  const [eventosLocal, setEventosLocal] = useState(() => leer('rincon-eventos') || { [clave(anioHoy, 11, 24)]: ['Cena de Nochebuena con la familia'], [clave(anioHoy + 1, 1, 14)]: ['San Valentín'], [clave(anioHoy + 1, 10, 17)]: ['Nuestro aniversario'] });
+  const eventos = slug ? (items || []).reduce((o, c) => { if (c.f) (o[c.f] = o[c.f] || []).push(c.t + (c.e === 'h' ? ' ✓' : '')); return o; }, {}) : eventosLocal;
+  const setEventos = setEventosLocal;
+  const [error, setError] = useState('');
+  const [dia, setDia] = useState(null);
+  const [texto, setTexto] = useState('');
+  const mesRef = useRef(null);
+  useEffect(() => { if (anio === anioHoy && mesRef.current) mesRef.current.scrollIntoView({ block: 'nearest', inline: 'start' }); }, [anio]);
+  const agregar = async e => { e.preventDefault(); if (!texto.trim() || !dia) return; setError(''); if (slug) { try { await api({ tipo: 'agregar', t: texto.trim(), f: dia }); setTexto(''); } catch (er) { setError(er.message); } return; } const n = { ...eventos, [dia]: [...(eventos[dia] || []), texto.trim()] }; setEventos(n); guardar('rincon-eventos', n); setTexto(''); };
+  const quitar = async (k, i) => { if (slug) { const c = (items || []).filter(x => x.f === k)[i]; if (c) { try { await api({ tipo: 'borrar', id: c.id }); } catch (er) { setError(er.message); } } return; } const l = [...eventos[k]]; l.splice(i, 1); const n = { ...eventos }; if (l.length) n[k] = l; else delete n[k]; setEventos(n); guardar('rincon-eventos', n); };
+  const proximos = Object.entries(eventos).filter(([k]) => k >= clave(anioHoy, hoy.getMonth(), hoy.getDate())).sort().slice(0, 5);
+  const fmt = k => { const [a, m, d] = k.split('-').map(Number); return `${d} de ${MESES[m - 1].toLowerCase()}${a !== anioHoy ? ' ' + a : ''}`; };
+  return (
+    <div className="planner">
+      <div className="planner-top">
+        <p className="saludo">Nuestro planner</p>{slug && <p className="planner-nota">Se comparte con el cuaderno de citas: lo ven los dos.</p>}
+        <div className="anios">{[anioHoy, anioHoy + 1].map(a => <button key={a} className={a === anio ? 'on' : ''} onClick={() => setAnio(a)}>{a}</button>)}</div>
+      </div>
+      <div className="meses">
+        {MESES.map((nm, m) => {
+          const prim = (new Date(anio, m, 1).getDay() + 6) % 7, dias = new Date(anio, m + 1, 0).getDate();
+          const esMesHoy = anio === anioHoy && m === hoy.getMonth();
+          return (
+            <div key={nm} className="mes" ref={esMesHoy ? mesRef : null}>
+              <h4>{nm}</h4>
+              <div className="dias">
+                {'LMMJVSD'.split('').map((l, i) => <i key={i}>{l}</i>)}
+                {Array.from({ length: prim }, (_, i) => <span key={'v' + i} />)}
+                {Array.from({ length: dias }, (_, i) => {
+                  const d = i + 1, k = clave(anio, m, d), esHoy = esMesHoy && d === hoy.getDate();
+                  return <button key={k} className={(esHoy ? 'hoy ' : '') + (eventos[k] ? 'ev ' : '') + (dia === k ? 'sel' : '')} onClick={() => setDia(k)} aria-label={`${d} de ${nm}`}>{d}</button>;
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <AnimatePresence>
+        {dia && (
+          <motion.form className="evento-form" onSubmit={agregar} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+            <p className="evento-dia">{fmt(dia)}</p>
+            {(eventos[dia] || []).map((t, i) => <p key={i} className="evento-item">♥ {t} <button type="button" onClick={() => quitar(dia, i)} aria-label="Quitar">×</button></p>)}
+            {error && <p className="error">{error}</p>}
+            <div className="fila-ev"><input value={texto} onChange={e => setTexto(e.target.value)} placeholder="Cita, cumpleaños, viaje…" aria-label="Nuevo evento" /><button className="boton chico" type="submit">Agregar</button></div>
+          </motion.form>
+        )}
+      </AnimatePresence>
+      {!dia && proximos.length > 0 && (
+        <div className="proximos"><p className="evento-dia">Próximos</p>{proximos.map(([k, l]) => <p key={k} className="evento-item"><b>{fmt(k)}</b> · {l.join(', ')}</p>)}</div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- consola portátil ---------- */
+const JUEGOS = [
+  ['¿Qué tanto nos conocemos?', 'preguntas'], ['¿Qué preferirías?', 'prefieres'], ['Pégale al topo', 'minijuegos'], ['Miso Rush', 'minijuegos'], ['Puzzle de fotos', 'minijuegos'],
+];
+export function Consola({ onAbrir, conectada = false }) {
+  const [sel, setSel] = useState(0);
+  const [msg, setMsg] = useState('');
+  const mover = d => { setSel(s => (s + d + JUEGOS.length) % JUEGOS.length); setMsg(''); };
+  const abrir = () => { setMsg('▶ ' + JUEGOS[sel][0]); onAbrir && onAbrir(JUEGOS[sel]); };
+  useEffect(() => {
+    const k = e => { if (e.key === 'ArrowUp') mover(-1); if (e.key === 'ArrowDown') mover(1); if (e.key === 'Enter' || e.key === 'a') abrir(); };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  });
+  return (
+    <div className="gameboy">
+      <div className="gb-marco">
+        <div className="gb-pantalla">
+          <p className="gb-titulo">JUEGOS PARA DOS</p>
+          {JUEGOS.map(([n], i) => <p key={n} className={'gb-op' + (i === sel ? ' sel' : '')} onClick={() => { setSel(i); }}>{i === sel ? '▶ ' : '  '}{n}</p>)}
+          {msg && <p className="gb-msg">{msg}</p>}
+        </div>
+        <p className="gb-marca">ConSignificado <i>COLOR</i></p>
+      </div>
+      <div className="gb-controles">
+        <div className="cruceta">
+          <button aria-label="Arriba" className="c-arr" onClick={() => mover(-1)} />
+          <button aria-label="Abajo" className="c-aba" onClick={() => mover(1)} />
+          <span className="c-h" /><span className="c-v" />
+        </div>
+        <div className="botones-ab"><button className="gb-b" aria-label="B">B</button><button className="gb-a" aria-label="A, abrir" onClick={abrir}>A</button></div>
+      </div>
+      <p className="gb-ayuda">Usa la cruz para elegir y A para jugar.{conectada ? '' : ' En el regalo abre el juego directo.'}</p>
+    </div>
+  );
+}
