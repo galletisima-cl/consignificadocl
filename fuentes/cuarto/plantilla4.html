@@ -32,6 +32,11 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .puntos i{width:8px;height:8px;border-radius:50%;background:rgba(59,10,28,.25);transition:.3s}
 .puntos i.on{background:#c3163f;transform:scale(1.4)}
 .giro{position:fixed;z-index:6;top:14px;right:14px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.8);background:rgba(255,250,243,.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#3b0a1c;font:700 13px Mulish,sans-serif;cursor:pointer;box-shadow:0 6px 14px rgba(90,50,30,.15)}
+.mas{position:fixed;z-index:6;top:60px;right:14px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.8);background:rgba(255,250,243,.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#3b0a1c;font:700 13px Mulish,sans-serif;cursor:pointer}
+.menu-mas{display:flex;flex-direction:column;gap:8px}
+.item-mas{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:8px 14px;border:1px solid rgba(195,22,63,.18);border-radius:14px;background:rgba(255,255,255,.55);color:#3b1a1a;font:600 15px Mulish,sans-serif;text-align:left;cursor:pointer}
+.item-mas span{font-size:22px}.item-mas b{flex:1;font-weight:700}.item-mas small{font-size:11px;font-weight:700;color:#8e0d2c;background:#f7dde4;padding:3px 8px;border-radius:999px}
+.item-mas.off{opacity:.6;cursor:default}
 .giro.on{background:#c3163f;color:#fff;border-color:#c3163f}
 .pista{position:fixed;z-index:6;top:auto;bottom:max(22px,4vh);pointer-events:none;left:0;right:0;margin:0 auto;width:max-content;max-width:88vw;text-align:center;padding:8px 14px;border-radius:12px;background:rgba(59,10,28,.78);color:#fff;font-size:14px}
 .tarjeta .fila{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
@@ -58,7 +63,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .punto-rec{width:10px;height:10px;border-radius:50%;background:#ff3b3b;margin-right:8px;animation:rec 1s infinite}
 @keyframes rec{50%{opacity:.2}}
 .error{color:#a0102e;font-size:14px}
-.regrabar{position:fixed;z-index:6;top:60px;right:14px;border:0;background:none;font:700 12px Mulish,sans-serif;color:#8e0d2c;text-decoration:underline;cursor:pointer}
+.regrabar{position:fixed;z-index:6;top:106px;right:14px;border:0;background:none;font:700 12px Mulish,sans-serif;color:#8e0d2c;text-decoration:underline;cursor:pointer}
 .leidos{margin-top:4px;font-size:12px;color:#8e0d2c;font-weight:700}
 .libro-abierto{width:min(94vw,560px)}
 .paginas{position:relative;display:grid;grid-template-columns:1fr 1fr;aspect-ratio:3/2;perspective:1400px;filter:drop-shadow(0 24px 30px rgba(0,0,0,.4))}

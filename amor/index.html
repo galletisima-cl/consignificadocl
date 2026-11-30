@@ -1490,6 +1490,14 @@ function marcarAbierto(juegos){
   ABIERTO=true;if(juegos)JUEGOS=true;
   const slug=slugActual();if(slug&&online)api({accion:'abierto',r:slug,s:sesVer(slug),juegos:!!juegos}).catch(()=>{});
 }
+// El menú principal del regalo ya abierto es el cuarto 3D: "volver al menú" lleva a /amor/cuarto/
+function irAlCuarto(){
+  const slug=slugActual();
+  if(!slug||!navigator.onLine){MENU=false;return renderRegalo()}
+  clearInterval(tick);
+  $('#regalo').innerHTML=`<section class="scene s-env"><div><p class="script" style="font-size:28px;margin:0">Entrando a nuestro rincón…</p></div></section>`;
+  location.href='/amor/cuarto/?r='+encodeURIComponent(slug);
+}
 function renderMenu(){
   clearInterval(tick);
   const slug=slugActual(),TX=P(),ok=juegosOk(),yo=SOY==='de'?S.de:S.para;
@@ -1533,7 +1541,7 @@ function renderRegalo(){
     </button>
     <p style="color:var(--mute)" id="envTxt">Toca el sello para abrir tu regalo</p>
     <p class="script" style="font-size:22px">de ${esc(S.de)}</p>
-    ${hayMenu()?'<button class="ghost vmenu" data-menu>← Volver al menú</button>':''}
+    ${hayMenu()?'<button class="ghost vmenu" data-menu>🏠 Volver a nuestro rincón</button>':''}
   </div></section>
   <div id="inside" class="hide">
   ${S.wrapped&&vis('juegos')?`<section class="scene"><div class="wrapped-cta"><p class="script" style="font-size:26px;margin:0">Nuestro Wrapped</p><h2 style="margin:.3em 0 .6em">${esc(TX.wrapped)}</h2><button id="btnWrapped" class="pri">Ver nuestro Wrapped</button></div></section>`:''}
@@ -1553,7 +1561,7 @@ function renderRegalo(){
     <p class="note" id="cuadMsg" aria-live="polite"></p></div></section>
   <section class="scene" id="secRueda"><div><h2>Rueda de la fortuna</h2><div class="seg" id="ruedaModos"></div><p style="color:var(--mute)" id="ruedaTxt"></p><div class="wheel-wrap"><div class="pointer"></div><div id="ruedaSvg"></div></div><button id="btnGirar" class="pri">Girar</button><div class="premio" id="premio" aria-live="polite"></div></div></section>
   <section class="scene s-env${vis('sorpresa')?'':' hide'}"><div id="quiz"></div></section>
-  ${S.telDe||hayMenu()?`<div class="foot">${S.telDe?`<a class="btn wa" target="_blank" rel="noopener" href="${wa(S.telDe,TX.waResp)}">Responder a ${esc(S.de)} por WhatsApp</a>`:''}${hayMenu()?'<button class="ghost vmenu" data-menu>← Volver al menú</button>':''}</div>`:''}
+  ${S.telDe||hayMenu()?`<div class="foot">${S.telDe?`<a class="btn wa" target="_blank" rel="noopener" href="${wa(S.telDe,TX.waResp)}">Responder a ${esc(S.de)} por WhatsApp</a>`:''}${hayMenu()?'<button class="ghost vmenu" data-menu>🏠 Volver a nuestro rincón</button>':''}</div>`:''}
   <p class="note legal"><a href="/amor/terminos.html" target="_blank" rel="noopener">Términos y privacidad</a></p>
   </div>`;
   parallax($('#hero'));
@@ -1770,7 +1778,7 @@ async function pjCargar(){
 function pjMarco(html){
   clearInterval(tick);
   $('#regalo').innerHTML=`<section class="scene pj" data-modo="${PJ.modo}"><div class="pj-in">
-    <button class="ghost vmenu" id="pjMenu" type="button">← Volver al menú</button>${html}</div></section>`;
+    <button class="ghost vmenu" id="pjMenu" type="button">🏠 Volver a nuestro rincón</button>${html}</div></section>`;
   $('#pjMenu').onclick=()=>{VISTA='';MENU=true;history.replaceState(null,'',location.pathname+location.search);route()};
 }
 async function renderPreguntas(){
@@ -2101,7 +2109,7 @@ function route(){
   $('.tabs').style.display=RECIP||MUESTRA?'none':'';if(MUESTRA)$('#quotaTop').style.display='none';
   $('#tCrear').classList.toggle('on',!g);$('#tRegalo').classList.toggle('on',g);
   document.body.dataset.tema=S.tema||'pasion';document.title=P().titulo;$('#marca').textContent=P().marca;
-  if(g)(RECIP&&VISTA==='prefieres'?renderPrefieres:RECIP&&VISTA==='minijuegos'?renderMinis:RECIP&&VISTA==='preguntas'?renderPreguntas:RECIP&&MENU?renderMenu:renderRegalo)();else{clearInterval(tick);parallax($('#heroEd'))}
+  if(g)(RECIP&&VISTA==='prefieres'?renderPrefieres:RECIP&&VISTA==='minijuegos'?renderMinis:RECIP&&VISTA==='preguntas'?renderPreguntas:RECIP&&MENU?irAlCuarto:renderRegalo)();else{clearInterval(tick);parallax($('#heroEd'))}
   scrollTo(0,0);
 }
 function edHero(){const t=document.createElement('div');t.innerHTML=heroLayers(3);const h=$('#heroEd');h.querySelectorAll(':scope>.layer').forEach(l=>l.remove());h.prepend(...t.children)}
@@ -2129,7 +2137,7 @@ async function init(){
       if(j.bloqueado){paraSes.set(j.slug,'');vistaCandado(j);appRegalo(j.slug);return}
       SOY=j.soy||null;PROT=!!j.protegido;if(!PROT)paraSes.set(j.slug,'');
       ABIERTO=!!j.abierto;JUEGOS=!!j.juegos;
-      unpack(j.datos,j.base);MENU=hayMenu();if(location.hash==='#preguntas'&&online)VISTA='preguntas';if(location.hash==='#minijuegos'&&online)VISTA='minijuegos';if(location.hash==='#prefieres'&&online)VISTA='prefieres';renderAll();pintarTPara(j.slug);appRegalo(j.slug);
+      unpack(j.datos,j.base);MENU=hayMenu()&&location.hash!=='#ver';if(location.hash==='#preguntas'&&online)VISTA='preguntas';if(location.hash==='#minijuegos'&&online)VISTA='minijuegos';if(location.hash==='#prefieres'&&online)VISTA='prefieres';renderAll();pintarTPara(j.slug);appRegalo(j.slug);
     }catch(e){$('#crear').style.display='none';$('.tabs').style.display='none';$('#quotaTop').style.display='none';$('#regalo').style.display='block';$('#regalo').innerHTML=`<section class="scene s-env"><div><h1>Ups</h1><p>${esc(e.message)}</p></div></section>`}
     return;
   }

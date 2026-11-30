@@ -426,7 +426,25 @@ export function crearEscena(canvas, avisar, opts = {}) {
   esc.add(polvo);
 
   /* estado */
-  const st = { prog: 0, ultProg: 0, puntero: [0, 0], latido: 0, suena: false, vel: 0, chispas: [], yaw: 0, yawVel: 0, arrastre: null, giro: null, gYaw: 0, gPitch: 0, foco: null, auto: false, pausa: false, libre: false, avance: 0.35, avVel: 0, pitch: 0 };
+  const st = { prog: 0, ultProg: 0, puntero: [0, 0], latido: 0, suena: false, vel: 0, chispas: [], yaw: 0, yawVel: 0, arrastre: null, giro: null, gYaw: 0, gPitch: 0, foco: null, auto: false, pausa: false, libre: false, avance: 0.35, avVel: 0, pitch: 0, x: 0, z: 7.4, yawS: 0, destino: null, paso: 0, rapidez: 0 };
+  /* caminar libre: límites del cuarto y muebles que no se atraviesan (círculos [x, z, radio] y rectángulos [x1, x2, z1, z2]) */
+  const OJOS = 2.35, CUERPO = 0.35, LIM = { x1: -6.7, x2: 6.7, z1: -3.9, z2: 15.2 };
+  const CIRCULOS = [[1.2, -1.6, 0.85], [-1.8, 0.6, 1.05], [2.8, 1.6, 0.5], [-3.2, -3.5, 0.6], [5.7, 3.2, 0.95], [-6.3, 3.4, 0.45],
+    [-7, 11, 0.7], [7, 12, 0.6], [-6.6, -4.2, 0.75], [6.7, -4.0, 0.65], [-6.8, 3.6, 0.5]];
+  const RECTS = [[3.05, 5.55, -0.95, -0.05], [7.05, 8, -2.85, -0.55], [-8, -6.2, 3.6, 6.4]];
+  const resolver = (x, z) => {
+    for (let k = 0; k < 2; k++) {
+      x = Math.max(LIM.x1, Math.min(LIM.x2, x)); z = Math.max(LIM.z1, Math.min(LIM.z2, z));
+      CIRCULOS.forEach(([cx, cz, r]) => { const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz), m = r + CUERPO; if (d < m) { const u = d > 1e-4 ? 1 / d : 0; x = cx + (u ? dx * u : 1) * m; z = cz + dz * u * m; } });
+      RECTS.forEach(([a, b, c, d]) => { const qx = Math.max(a, Math.min(b, x)), qz = Math.max(c, Math.min(d, z)), dx = x - qx, dz = z - qz, dd = Math.hypot(dx, dz);
+        if (dd < CUERPO) { if (dd > 1e-4) { x = qx + dx / dd * CUERPO; z = qz + dz / dd * CUERPO; } else { const op = [[x - a, a - CUERPO, null], [b - x, b + CUERPO, null], [z - c, null, c - CUERPO], [d - z, null, d + CUERPO]].sort((p, q) => p[0] - q[0])[0]; if (op[1] !== null) x = op[1]; else z = op[2]; } } });
+    }
+    return [x, z];
+  };
+  const caminar = d => { if (!d) return; const a = st.yaw + st.gYaw * 0.9, nx = st.x - Math.sin(a) * d, nz = st.z - Math.cos(a) * d; const [rx, rz] = resolver(nx, nz); st.paso += Math.hypot(rx - st.x, rz - st.z); st.x = rx; st.z = rz; };
+  /* marca dorada en el piso al tocar para caminar */
+  const marcaPiso = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.3, 40), new THREE.MeshBasicMaterial({ color: '#ffc85a', transparent: true, opacity: 0, depthWrite: false }));
+  marcaPiso.rotation.x = -Math.PI / 2; marcaPiso.position.y = 0.03; esc.add(marcaPiso);
   const v3 = (a) => new THREE.Vector3(...a);
   const camPos = VISTAS.map(v => v3(v[0])), camMira = VISTAS.map(v => v3(v[1]));
   const curvaP = new THREE.CatmullRomCurve3(camPos), curvaM = new THREE.CatmullRomCurve3(camMira);
@@ -462,8 +480,12 @@ export function crearEscena(canvas, avisar, opts = {}) {
       const a = h.object.userData.accion, nl = h.object.userData.libro;
       if (a === 'librero' && st.foco === 'librero') { if (nl !== undefined) sacarLibro(nl); return; }
       if (st.foco === a) avisar(a);
-      else { st.foco = a; st.yaw = 0; st.yawVel = 0; avisar('foco:' + a); }
+      else { st.foco = a; if (!st.libre) st.yaw = 0; st.yawVel = 0; st.destino = null; avisar('foco:' + a); }
     } else if (st.foco) { st.foco = null; avisar('sinfoco'); }
+    else if (st.libre) {
+      const hp = ray.intersectObject(piso, false)[0];
+      if (hp) { const [dx, dz] = resolver(hp.point.x, hp.point.z); st.destino = { x: dx, z: dz }; marcaPiso.position.x = dx; marcaPiso.position.z = dz; marcaPiso.material.opacity = 0.9; marcaPiso.scale.setScalar(0.6); }
+    }
   };
   canvas.addEventListener('click', e => { if (st.movido) { st.movido = false; return; } tocar(e); });
   const bajar = e => { st.arrastre = { x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, dy: 0, horiz: null }; st.movido = false; st.yawVel = 0; st.avVel = 0; };
@@ -474,10 +496,10 @@ export function crearEscena(canvas, avisar, opts = {}) {
     if (!a.horiz) {
       if (!st.libre || st.foco) return;
       const pv = (dy - (a.dy || 0)) * 0.0015; a.dy = dy;
-      st.avance = Math.max(0, Math.min(1, st.avance + pv)); st.avVel = pv; st.movido = true; return;
+      st.destino = null; caminar(pv * 6); st.avVel = pv * 0.5; st.movido = true; return;
     }
     const ahora = performance.now(), paso = (dx - a.dx) * (st.libre ? 0.0032 : 0.003);
-    st.yaw = Math.max(st.libre ? -1.5 : -1.05, Math.min(st.libre ? 1.5 : 1.05, st.yaw + paso));
+    st.yaw = st.libre ? st.yaw + paso : Math.max(-1.05, Math.min(1.05, st.yaw + paso));
     st.yawVel = paso / Math.max(8, ahora - a.t) * 16; a.dx = dx; a.t = ahora; st.movido = true;
   };
   const soltar = () => { st.arrastre = null; };
@@ -516,23 +538,37 @@ export function crearEscena(canvas, avisar, opts = {}) {
     let objP = curvaP.getPoint(u), objM = curvaM.getPoint(u);
     if (st.deco && cam.aspect < 1 && !st.foco) { objP.x += 1.6; objM.x += 2.4; objP.z += 1.0; objM.y -= 0.4; }
     if (Math.abs(st.prog - st.ultProg) > 0.002 && st.foco) { st.foco = null; avisar('sinfoco'); }
+    if (st.libre && st.focoAnt && !st.foco) { /* al salir de un objeto se queda parado frente a él */
+      const f = FOCOS[st.focoAnt]; if (f) { const [px, pz] = resolver(f.p[0], f.p[2]); st.x = px; st.z = pz; st.yaw = Math.atan2(-(f.c[0] - f.p[0]), -(f.c[2] - f.p[2])); st.yawS = st.yaw; st.yawVel = 0; st.avVel = 0; }
+    }
+    st.focoAnt = st.foco;
     const enfocado = st.foco && FOCOS[st.foco];
     if (st.libre && !enfocado) {
-      if (!st.arrastre) { st.avance = Math.max(0, Math.min(1, st.avance + st.avVel)); st.avVel *= Math.pow(0.12, dt); }
-      const a = st.avance; objP = new THREE.Vector3(0, 2.7 - a * 0.6, 9.5 - a * 6); objM = new THREE.Vector3(0, 2.0 - a * 0.4, -2);
+      const x0 = st.x, z0 = st.z;
+      if (!st.arrastre) { caminar(st.avVel * 6); st.avVel *= Math.pow(0.12, dt); }
+      if (st.destino) {
+        const dx = st.destino.x - st.x, dz = st.destino.z - st.z, d = Math.hypot(dx, dz), v = Math.min(d, dt * Math.max(0.6, Math.min(2.2, d * 1.4)));
+        if (d < 0.04) st.destino = null; else { const [rx, rz] = resolver(st.x + dx / d * v, st.z + dz / d * v); if (Math.hypot(rx - st.x, rz - st.z) < v * 0.15) st.destino = null; st.paso += Math.hypot(rx - st.x, rz - st.z); st.x = rx; st.z = rz; }
+      }
+      st.rapidez += (Math.hypot(st.x - x0, st.z - z0) / Math.max(dt, 1e-3) - st.rapidez) * Math.min(1, dt * 6);
+      const bob = Math.sin(st.paso * 5.5) * Math.min(1, st.rapidez / 1.5) * 0.035;
+      objP = new THREE.Vector3(st.x, OJOS + bob, st.z); objM = new THREE.Vector3(st.x, OJOS - 0.75, st.z - 6);
     }
     if (enfocado) { objP = new THREE.Vector3(...enfocado.p); objM = new THREE.Vector3(...enfocado.c); }
-    objP.x += st.puntero[0] * 0.25; objP.y -= st.puntero[1] * 0.15;
+    if (!st.libre || enfocado) { objP.x += st.puntero[0] * 0.25; objP.y -= st.puntero[1] * 0.15; }
     if (st.auto && !st.arrastre && !enfocado && Math.abs(st.yawVel) < 0.002) st.yaw += (Math.sin(t * 0.16) * 0.32 - st.yaw) * Math.min(1, dt * 0.6);
-    if (!st.arrastre) { st.yaw = Math.max(st.libre ? -1.5 : -1.05, Math.min(st.libre ? 1.5 : 1.05, st.yaw + st.yawVel)); st.yawVel *= Math.pow(0.1, dt); }
+    if (!st.arrastre) { st.yaw = st.libre ? st.yaw + st.yawVel : Math.max(-1.05, Math.min(1.05, st.yaw + st.yawVel)); st.yawVel *= Math.pow(0.1, dt); }
+    st.yawS += (st.yaw - st.yawS) * (1 - Math.pow(0.004, dt));
+    marcaPiso.material.opacity = Math.max(0, marcaPiso.material.opacity - dt * (st.destino ? 0.25 : 1.4)); marcaPiso.scale.setScalar(Math.min(1.3, marcaPiso.scale.x + dt * 0.9));
     if (!st.libre && Math.abs(st.prog - st.ultProg) > 0.0004) st.yaw *= 0.93; st.ultProg = st.prog;
-    const giroY = enfocado ? st.gYaw * 0.15 : st.yaw + st.gYaw * 0.9, giroX = st.gPitch * (enfocado ? 0.1 : 0.6);
+    const giroY = enfocado ? st.gYaw * 0.15 : (st.libre ? st.yawS : st.yaw) + st.gYaw * 0.9, giroX = st.gPitch * (enfocado ? 0.1 : 0.6);
     const dir = objM.clone().sub(objP), dist = dir.length();
     dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), giroY);
     objM.copy(objP).add(dir); objM.y += Math.sin(giroX) * dist * -1;
     const vz = enfocado ? 0.12 : 0.06;
     objP.y += Math.sin(t * 0.7) * 0.012; objP.x += Math.sin(t * 0.45) * 0.01;
-    suave.p.lerp(objP, 1 - Math.pow(vz, dt)); suave.m.lerp(objM, 1 - Math.pow(vz * 0.8, dt));
+    if (st.libre && !enfocado) { suave.p.lerp(objP, 1 - Math.pow(0.01, dt)); const meta = suave.p.clone().add(objM.clone().sub(objP)); suave.m.lerp(meta, 1 - Math.pow(0.002, dt)); }
+    else { suave.p.lerp(objP, 1 - Math.pow(vz, dt)); suave.m.lerp(objM, 1 - Math.pow(vz * 0.8, dt)); }
     cam.position.copy(suave.p); cam.lookAt(suave.m);
     /* corazón */
     st.latido = Math.max(0, st.latido - dt * 1.6);
@@ -590,7 +626,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   return {
     progreso(p) { st.prog = p; },
     latir,
-    enfocar(a) { st.foco = a; st.yaw = 0; st.yawVel = 0; },
+    enfocar(a) { st.foco = a; if (!st.libre) st.yaw = 0; st.yawVel = 0; },
     soltarFoco() { st.foco = null; },
     auto(on) { st.auto = on; },
     momento(m) { aplicarMomento(m); },
@@ -611,7 +647,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
         if (hechas === urls.length || hechas === 2) { const q = st0.cuadro; q.fotosT = lista.filter(Boolean); q.i = 0; q.fotoA.material.map = q.fotosT[0]; q.fotoB.material.map = q.fotosT[1 % q.fotosT.length]; q.fotoA.material.needsUpdate = q.fotoB.material.needsUpdate = true; }
       }, undefined, () => { hechas++; }));
     },
-    empujar(dYaw, dAv) { st.yawVel += dYaw * 0.55; st.avVel += dAv * 0.55; if (st.foco) { st.foco = null; avisar('sinfoco'); } },
+    empujar(dYaw, dAv) { st.yawVel += dYaw * 0.55; st.avVel += dAv * 0.55; st.destino = null; if (st.foco) { st.foco = null; avisar('sinfoco'); } },
     acento(hex, corazonHex, texto) {
       if (corazonHex && st0.hm) st0.hm.material.color.set(corazonHex);
       if (!st.deco) return;

@@ -101,6 +101,8 @@ function App({ G }) {
   const [avisoGiro, setAvisoGiro] = useState('');
   const [pista, setPista] = useState(true);
   const [foco, setFoco] = useState(null);
+  const [mas, setMas] = useState(false);
+  const ir = h => { location.href = '/amor/?r=' + encodeURIComponent(G.slug) + '#' + h; };
   useEffect(() => { const t = setTimeout(() => setPista(false), 6000); return () => clearTimeout(t); }, []);
 
   const alternarGiro = async () => {
@@ -173,9 +175,24 @@ function App({ G }) {
       <canvas ref={lienzoRef} className="lienzo" />
       <AnimatePresence>{!listo && <motion.div className="cargando" exit={{ opacity: 0, transition: { duration: 1.2 } }}><span className="mano">Preparando el rincón…</span></motion.div>}</AnimatePresence>
       <div className="marca"><span className="mano">Para {G.para || "ti"}</span><span>con cariño, {G.de || "alguien que te quiere"}</span>{leidos > 0 && <span className="leidos">{leidos} de {G.mensajes.length} libros abiertos</span>}</div>
+      {G.slug && <button className="mas" onClick={() => setMas(true)} aria-label="Más opciones">☰ Más</button>}
+      <AnimatePresence>{mas && (
+        <motion.div className="velo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMas(false)}>
+          <motion.div className="hoja menu-mas" onClick={e => e.stopPropagation()} initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 18 }}>
+            <p className="saludo">Nuestro rincón</p>
+            <button className="item-mas" onClick={() => ir('ver')}><span>🎁</span><b>Ver el regalo completo</b></button>
+            <button className="item-mas" onClick={() => ir('preguntas')}><span>💬</span><b>¿Qué tanto nos conocemos?</b></button>
+            <button className="item-mas" onClick={() => ir('prefieres')}><span>🤔</span><b>¿Qué preferirías?</b></button>
+            <button className="item-mas" onClick={() => ir('minijuegos')}><span>🕹️</span><b>Minijuegos</b></button>
+            <div className="item-mas off"><span>🥚</span><b>VirPet Monster</b><small>Próximamente</small></div>
+            <div className="item-mas off"><span>🗝️</span><b>Escape Room</b><small>Próximamente</small></div>
+            <button className="boton" onClick={() => setMas(false)}>Seguir en el cuarto</button>
+          </motion.div>
+        </motion.div>
+      )}</AnimatePresence>
       <button className={'giro' + (giro ? ' on' : '')} onClick={alternarGiro} aria-pressed={giro}>{giro ? 'Movimiento activado' : 'Mover con el celular'}</button>
       {listo && <Flechas esc={esc} oculto={!!foco || !!modal} />}
-      <AnimatePresence>{(avisoGiro || (pista && listo) || (foco && !modal)) && <motion.div className="pista" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>{avisoGiro || (foco ? 'Toca otra vez para abrir · toca fuera para volver' : 'Desliza o usa las flechas · toca lo dorado')}</motion.div>}</AnimatePresence>
+      <AnimatePresence>{(avisoGiro || (pista && listo) || (foco && !modal)) && <motion.div className="pista" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>{avisoGiro || (foco ? 'Toca otra vez para abrir · toca fuera para volver' : 'Desliza para girar · arriba o abajo para caminar · toca el piso para ir ahí · toca lo dorado')}</motion.div>}</AnimatePresence>
 
       <AnimatePresence>
         {modal && (
@@ -216,7 +233,7 @@ function App({ G }) {
             ) : (
               <motion.div className={"hoja" + (modal.tipo === "calendario" ? " ancha" : "")} onClick={e => e.stopPropagation()} initial={{ y: 80, scale: 0.6, rotate: -6, opacity: 0 }} animate={{ y: 0, scale: 1, rotate: -1, opacity: 1 }} exit={{ y: 40, opacity: 0, scale: 0.9 }} transition={{ type: 'spring', stiffness: 140, damping: 15 }}>
                 {modal.tipo === 'carta' && <><p className="saludo">{G.para}:</p><p className="manuscrita" style={{ whiteSpace: 'pre-wrap' }}>{G.carta != null ? (G.carta || 'Todavía no hay una carta aquí.') : 'Hay días en que pienso en todo lo que hemos caminado y me da risa lo nerviosos que estábamos al principio. Gracias por las tardes largas y por quedarte cuando era difícil. No sé qué viene, pero sé con quién quiero verlo.'}</p><p className="firma">{G.de}</p></>}
-                {modal.tipo === 'corazon' && <><p className="saludo">Este corazón guarda una sorpresa</p><p>{G.juegos && G.final ? G.final : 'Responde las preguntas que te dejó ' + G.de + ' para descubrirla.'}</p><a className="boton" href={'/amor/?r=' + encodeURIComponent(G.slug || '')}>{G.juegos ? 'Ver el regalo' : 'Ir a las preguntas'}</a></>}
+                {modal.tipo === 'corazon' && <><p className="saludo">Este corazón guarda una sorpresa</p><p>{G.juegos && G.final ? G.final : 'Responde las preguntas que te dejó ' + G.de + ' para descubrirla.'}</p><a className="boton" href={'/amor/?r=' + encodeURIComponent(G.slug || '') + '#ver'}>{G.juegos ? 'Ver el regalo' : 'Ir a las preguntas'}</a></>}
                 {modal.tipo === 'cancion' && <><p className="saludo">Nuestra canción</p>{spotify(G.cancion) ? <iframe className="embed-cancion" src={spotify(G.cancion)} allow="encrypted-media; autoplay" title="Canción" /> : <iframe className="embed-cancion yt" src={`https://www.youtube-nocookie.com/embed/${idYoutube(G.cancion)}?autoplay=1&playsinline=1`} allow="autoplay; encrypted-media" title="Canción" />}</>}
                 {modal.tipo === 'sinvoz' && <><p className="saludo">El tocadiscos</p><p>Todavía no hay una nota de voz ni una canción en este regalo.</p></>}
                 {modal.tipo === 'cuadro' && R && (
