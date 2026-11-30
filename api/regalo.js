@@ -265,7 +265,9 @@ function limpiar(d, id) {
       .filter(f => ruta(f.ruta) && ruta(f.mini))
       .map(f => ({ ruta: f.ruta, mini: f.mini, cap: txt(f.cap, 120), peso: num(f.peso), orig: num(f.orig) })),
     video: media(d.video),
-    voz: media(d.voz)
+    voz: media(d.voz),
+    // mensajes del librero del cuarto 3D: de 5 a 20, uno por libro
+    mensajes: (Array.isArray(d.mensajes) ? d.mensajes : []).slice(0, 20).map(x => txt(x, 400).trim()).filter(Boolean)
   });
 }
 
