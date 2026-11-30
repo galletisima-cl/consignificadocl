@@ -896,6 +896,7 @@ const S={
   final:FINALES.amor,
   cartas:[{t:'Abre cuando me extrañes',x:'Cierra los ojos y piensa en nuestro último abrazo. Ya falta menos para el próximo. Te amo.'},{t:'Buenos días, mi amor',x:'Que tengas un día lindo. Acuérdate de que alguien está pensando en ti y sonriendo.'}]
 };
+const MUESTRA=new URLSearchParams(location.search).has('muestra'); // vista de ejemplo para la portada (sin pestañas del editor)
 let ED=null,online=false,RECIP=false,SOY=null,PROT=false,ABIERTO=false,JUEGOS=false,MENU=false,VISTA='';
 // Con qué sesión se abre el regalo en este celular: la de quien regala o la de quien recibe
 const sesVer=slug=>{const e=store.get();if(e&&e.slug===slug&&e.token)return e.token;return paraSes.get(slug)};
@@ -2087,7 +2088,7 @@ function appRegalo(slug){
 function route(){
   const g=RECIP||location.hash==='#regalo';
   $('#crear').style.display=g?'none':'';$('#regalo').style.display=g?'block':'none';$('#quotaTop').style.display=g?'none':'';
-  $('.tabs').style.display=RECIP?'none':'';
+  $('.tabs').style.display=RECIP||MUESTRA?'none':'';if(MUESTRA)$('#quotaTop').style.display='none';
   $('#tCrear').classList.toggle('on',!g);$('#tRegalo').classList.toggle('on',g);
   document.body.dataset.tema=S.tema||'pasion';document.title=P().titulo;$('#marca').textContent=P().marca;
   if(g)(RECIP&&VISTA==='prefieres'?renderPrefieres:RECIP&&VISTA==='minijuegos'?renderMinis:RECIP&&VISTA==='preguntas'?renderPreguntas:RECIP&&MENU?renderMenu:renderRegalo)();else{clearInterval(tick);parallax($('#heroEd'))}
