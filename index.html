@@ -83,7 +83,7 @@ p{margin:0}
 .progreso{display:flex;gap:8px;margin-top:22px;grid-row:2}
 .progreso i{width:34px;height:6px;border-radius:3px;background:rgba(59,10,28,.15);transition:background .3s}
 .progreso i.on{background:var(--lacre)}
-.mesa{position:relative;height:min(620px,86svh);display:grid;place-items:center}
+.mesa{position:relative;height:min(670px,88svh);display:grid;place-items:center}
 
 .sobre{position:absolute;width:min(340px,80vw);aspect-ratio:1.42;perspective:1100px;transform:translateY(calc(var(--s,0) * 70vh)) rotate(calc(var(--s,0) * 8deg));opacity:calc(1 - var(--s,0) * 1.4)}
 .sobre .fondo{position:absolute;inset:0;background:#d9a3b3;border-radius:10px}
@@ -104,10 +104,10 @@ p{margin:0}
 .lacre svg{width:32px;height:32px;fill:#ffd9e2}
 
 /* el celular con el regalo real */
-.cel{position:absolute;width:262px;height:540px;border-radius:44px;background:#1d0a12;padding:11px;box-shadow:0 2px 0 #4a2232 inset,0 30px 60px rgba(59,10,28,.35);
+.cel{position:absolute;width:284px;height:585px;border-radius:44px;background:#1d0a12;padding:11px;box-shadow:0 2px 0 #4a2232 inset,0 30px 60px rgba(59,10,28,.35);
   transform:translateY(calc((1 - var(--t,0)) * 85vh)) rotate(calc((1 - var(--t,0)) * -6deg));z-index:4}
 .cel .pantalla{width:100%;height:100%;border-radius:34px;overflow:hidden;background:#0d0208;position:relative}
-.cel iframe{width:375px;height:745px;border:0;pointer-events:none;transform:scale(.64);transform-origin:0 0;display:block}
+.cel iframe{width:375px;height:805px;border:0;pointer-events:none;transform:scale(.6987);transform-origin:0 0;display:block}
 .cel .isla{position:absolute;left:50%;top:9px;width:84px;height:22px;border-radius:12px;background:#1d0a12;transform:translateX(-50%);z-index:2}
 .cel .toca{position:absolute;left:50%;bottom:-46px;transform:translateX(-50%) rotate(-3deg);white-space:nowrap;font-size:24px;color:var(--lacre);opacity:var(--t,0)}
 .mesa .polaroid{--w:150px;z-index:3;opacity:var(--t,0)}
@@ -167,9 +167,9 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));font-size:14px;co
   .paso p{font-size:16px}
   .progreso{margin-top:10px}
   .mesa{height:auto;min-height:0;align-self:stretch}
-  .cel{width:216px;height:444px;border-radius:38px;padding:9px;top:4px}
+  .cel{width:232px;height:478px;border-radius:38px;padding:9px;top:4px}
   .cel .pantalla{border-radius:30px}
-  .cel iframe{transform:scale(.528)}
+  .cel iframe{transform:scale(.5707)}
   .cel .toca{bottom:-40px;font-size:22px}
   .sobre{top:150px}
   .mesa .polaroid{--w:112px}
@@ -215,7 +215,7 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));font-size:14px;co
     <div class="textos">
       <div class="paso on" data-p="0"><span class="num mano">1.</span><h2>Le llega tu regalo</h2><p>Con un link, un código QR o acercando su celular a la tarjeta. Sigue bajando.</p></div>
       <div class="paso" data-p="1"><span class="num mano">2.</span><h2>Rompe el sello</h2><p>El sobre se abre y aparece todo lo que preparaste para esa persona.</p></div>
-      <div class="paso" data-p="2"><span class="num mano">3.</span><h2>Lo recorre y juegan juntos</h2><p>Este es un regalo de ejemplo funcionando de verdad. Tócalo.</p></div>
+      <div class="paso" data-p="2"><span class="num mano">3.</span><h2>Lo recorre y juegan juntos</h2><p>Este es un regalo de ejemplo funcionando de verdad: así recorre el cuarto.</p></div>
       <div class="progreso" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
     </div>
     <div class="mesa" id="mesa">
@@ -228,7 +228,7 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));font-size:14px;co
       </div>
       <figure class="polaroid q1" style="margin:0" aria-hidden="true"><span class="cinta"></span><div class="foto f-noche"></div><figcaption class="pie">El cielo de esa noche</figcaption></figure>
       <figure class="polaroid q2" style="margin:0" aria-hidden="true"><span class="cinta amarilla"></span><div class="foto f-cafe"></div><figcaption class="pie">Nuestro café</figcaption></figure>
-      <div class="cel"><div class="pantalla"><span class="isla"></span><iframe id="demo" title="Regalo de ejemplo" loading="lazy" data-src="/amor/cuarto/?auto=1"></iframe></div><span class="toca mano">¡Tócalo! ↑</span></div>
+      <div class="cel"><div class="pantalla"><span class="isla"></span><iframe id="demo" title="Regalo de ejemplo" loading="lazy" data-src="/amor/cuarto/?auto=1"></iframe></div><span class="toca mano">¡Mira cómo se recorre! ↑</span></div>
     </div>
   </div>
 </section>

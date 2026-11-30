@@ -119,7 +119,54 @@ function Corazon({ G, desbloqueado, onListo }) {
     {msg && <p className="error">{msg}</p>}
   </>);
 }
-const AUTO = new URLSearchParams(location.search).has('auto'); // portada: recorrido automático sin fin
+const AUTO = new URLSearchParams(location.search).has('auto');
+const SIN_INTRO = AUTO || new URLSearchParams(location.search).has('vista');
+/* ---------- llegada: una llave abre el candado y entramos por la cerradura al cuarto ---------- */
+function Llegada({ para, de, listo, onFin }) {
+  const [fase, setFase] = useState('espera'); // espera → llave → gira → abre → zoom
+  const t0 = useRef(performance.now());
+  useEffect(() => {
+    if (!listo || fase !== 'espera') return;
+    const t = setTimeout(() => setFase('llave'), Math.max(0, 900 - (performance.now() - t0.current)));
+    return () => clearTimeout(t);
+  }, [listo, fase]);
+  useEffect(() => {
+    const pasos = { llave: ['gira', 950], gira: ['abre', 650], abre: ['zoom', 650], zoom: ['fin', 1100] };
+    const p = pasos[fase]; if (!p) return;
+    const t = setTimeout(() => p[0] === 'fin' ? onFin() : setFase(p[0]), p[1]); return () => clearTimeout(t);
+  }, [fase]);
+  const despues = f => ['llave', 'gira', 'abre', 'zoom'].indexOf(fase) >= ['llave', 'gira', 'abre', 'zoom'].indexOf(f);
+  return (
+    <motion.div className="llegada" initial={{ opacity: 1 }} animate={{ opacity: fase === 'zoom' ? 0 : 1 }} transition={{ duration: 1, ease: 'easeIn', delay: fase === 'zoom' ? 0.15 : 0 }}>
+      <motion.p className="llegada-para mano" animate={{ opacity: despues('abre') ? 0 : 1, y: despues('abre') ? -20 : 0 }}>Para {para || 'ti'}</motion.p>
+      <motion.div className="candado" initial={{ scale: 0.7, opacity: 0, y: 20 }}
+        animate={fase === 'zoom' ? { scale: 16, opacity: 1, y: 0 } : { scale: 1, opacity: 1, y: 0, x: fase === 'gira' ? [0, -3, 3, -2, 0] : 0 }}
+        transition={fase === 'zoom' ? { duration: 1.1, ease: [0.6, 0, 0.9, 0.4] } : { type: 'spring', stiffness: 120, damping: 14 }}>
+        <svg viewBox="0 0 200 240" width="200" height="240" aria-hidden>
+          <defs>
+            <linearGradient id="oro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffe7a3" /><stop offset=".45" stopColor="#e8c46a" /><stop offset="1" stopColor="#a8741f" /></linearGradient>
+            <linearGradient id="arco" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#9a9aa2" /><stop offset=".5" stopColor="#f1f1f4" /><stop offset="1" stopColor="#8a8a92" /></linearGradient>
+          </defs>
+          <motion.path d="M58 112 V70 a42 42 0 0 1 84 0 V112" fill="none" stroke="url(#arco)" strokeWidth="16" strokeLinecap="round"
+            animate={despues('abre') ? { y: -26, rotate: -8 } : { y: 0, rotate: 0 }} style={{ originX: '58px', originY: '112px' }} transition={{ type: 'spring', stiffness: 260, damping: 9 }} />
+          <rect x="30" y="104" width="140" height="120" rx="26" fill="url(#oro)" />
+          <rect x="30" y="104" width="140" height="120" rx="26" fill="none" stroke="#8a5a12" strokeOpacity=".35" strokeWidth="3" />
+          <circle cx="100" cy="152" r="13" fill="#3b1a10" /><path d="M93 158 L107 158 L103 190 L97 190 Z" fill="#3b1a10" />
+          <circle cx="100" cy="152" r="5" fill="#000" opacity=".4" />
+        </svg>
+        <motion.svg className="llave" viewBox="0 0 160 60" width="150" height="56" aria-hidden
+          initial={{ x: -250, y: 60, rotate: 25, opacity: 0 }}
+          animate={despues('llave') ? { x: -42, y: 122, rotate: 0, scaleY: despues('gira') ? -1 : 1, opacity: fase === 'zoom' ? 0 : 1 } : { x: -230, y: [60, 50, 60], rotate: 18, scaleY: 1, opacity: 1 }}
+          transition={despues('gira') ? { type: 'spring', stiffness: 200, damping: 12 } : { duration: 0.9, ease: [0.3, 0.7, 0.2, 1] }}>
+          <circle cx="22" cy="30" r="18" fill="url(#oro)" stroke="#8a5a12" strokeWidth="2" /><circle cx="22" cy="30" r="7" fill="#2a1418" />
+          <rect x="38" y="25" width="104" height="10" rx="3" fill="url(#oro)" /><rect x="118" y="35" width="8" height="12" fill="url(#oro)" /><rect x="132" y="35" width="8" height="16" fill="url(#oro)" />
+        </motion.svg>
+      </motion.div>
+      <motion.p className="llegada-de" animate={{ opacity: despues('abre') ? 0 : listo ? 1 : 0.6 }}>{listo ? 'de ' + (de || 'alguien que te quiere') : 'Preparando tu regalo…'}</motion.p>
+      {listo && fase !== 'zoom' && <button className="saltar" onClick={onFin}>Saltar</button>}
+    </motion.div>
+  );
+} // portada: recorrido automático sin fin
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const leer = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 
@@ -193,11 +240,12 @@ function App({ G }) {
   const [pista, setPista] = useState(true);
   const [foco, setFoco] = useState(null);
   const [mas, setMas] = useState(false);
+  const [intro, setIntro] = useState(!SIN_INTRO);
   const [tour, setTour] = useState(-1);
   const [wrap, setWrap] = useState(false);
   const [desb, setDesb] = useState(() => !G.slug || G.juegos || G.soy === 'de' || !G.qs.length || G.ocultas.includes('sorpresa') || !!leer('amor-ok-' + G.slug));
   const ESTS = ESTACIONES.filter(e => e[0] !== 'librero' || G.mensajes.length);
-  const iniciarTour = () => { setMas(false); setModal(null); setFoco(null); esc.current.recorrido(ESTS.map(e => e[0])); setTour(0); };
+  const iniciarTour = () => { setMas(false); setModal(null); setFoco(null); esc.current.rapido(AUTO); esc.current.recorrido(ESTS.map(e => e[0]), AUTO ? 2.2 : 6); setTour(0); };
   const iniciarTourRef = useRef(null); iniciarTourRef.current = iniciarTour;
   const desbloquear = () => {
     if (!G.vista) guardar('amor-ok-' + G.slug, '1'); setDesb(true); esc.current.latir();
@@ -266,7 +314,7 @@ function App({ G }) {
   useEffect(() => {
     esc.current = crearEscena(lienzoRef.current, a => accionRef.current(a), { nLibros: G.mensajes.length });
     if (G.fotos.length) esc.current.cargarFotos(G.fotos.map(f => f.url));
-    esc.current.progreso(0); esc.current.libre(true);
+    esc.current.progreso(0); esc.current.libre(true); if (!SIN_INTRO) esc.current.entrada();
     if (G.wrapped && G.fecha) { const pinta = () => esc.current && esc.current.persianaTexto(infoPersiana(G)); (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(pinta); }
     if (G.slug && !G.vista && G.soy !== 'de') { guardar('amor-abierto-' + G.slug, '1'); if (!G.abierto) fetch('/api/regalo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'abierto', r: G.slug, s: G.ses }) }).catch(() => {}); } if (location.hash === '#prueba') { window.__rincon = esc.current; window.__accion = a => accionRef.current(a); }
     return () => { esc.current.destruir(); pararTodo(); };
@@ -281,7 +329,8 @@ function App({ G }) {
   return (
     <>
       <canvas ref={lienzoRef} className="lienzo" />
-      <AnimatePresence>{!listo && <motion.div className="cargando" exit={{ opacity: 0, transition: { duration: 1.2 } }}><span className="mano">Preparando el rincón…</span></motion.div>}</AnimatePresence>
+      {SIN_INTRO ? <AnimatePresence>{!listo && <motion.div className="cargando" exit={{ opacity: 0, transition: { duration: 1.2 } }}><span className="mano">Preparando el rincón…</span></motion.div>}</AnimatePresence>
+        : intro && <Llegada para={G.para} de={G.de} listo={listo} onFin={() => setIntro(false)} />}
       <div className="marca"><span className="mano">Para {G.para || "ti"}</span><span>con cariño, {G.de || "alguien que te quiere"}</span>{leidos > 0 && <span className="leidos">{leidos} de {G.mensajes.length} libros abiertos</span>}</div>
       {G.slug && !G.vista && <button className="mas" onClick={() => setMas(true)} aria-label="Más opciones">☰ Más</button>}
       <AnimatePresence>{mas && (
@@ -399,7 +448,7 @@ function Cargador() {
     const slug = (new URLSearchParams(location.search).get('r') || '').toLowerCase().trim();
     if (!slug) { setG(DEMO); return; }
     let ses = '';
-    try { const e = JSON.parse(localStorage.getItem('amor_ed') || 'null'); ses = e && e.slug === slug && e.token ? e.token : (localStorage.getItem('amor_para_' + slug) || ''); } catch (e) {}
+    try { const e = JSON.parse(localStorage.getItem('amor_ed') || 'null'); ses = new URLSearchParams(location.search).has('recibe') ? '' : e && e.slug === slug && e.token ? e.token : (localStorage.getItem('amor_para_' + slug) || ''); } catch (e) {}
     fetch('/api/regalo?r=' + encodeURIComponent(slug), ses ? { headers: { 'X-Sesion': ses } } : {})
       .then(r => r.json().then(j => ({ ok: r.ok, j })))
       .then(({ ok, j }) => {
@@ -410,7 +459,7 @@ function Cargador() {
       .catch(() => setError('No se pudo abrir el regalo. Revisa tu conexión.'));
   }, []);
   if (error) return <div className="cargando"><span className="mano">{error}</span></div>;
-  if (!G) return <div className="cargando"><span className="mano">{new URLSearchParams(location.search).get('vista') ? 'Preparando la vista previa…' : 'Preparando el rincón…'}</span></div>;
+  if (!G) return SIN_INTRO ? <div className="cargando"><span className="mano">{new URLSearchParams(location.search).get('vista') ? 'Preparando la vista previa…' : 'Preparando el rincón…'}</span></div> : <Llegada listo={false} onFin={() => {}} />;
   return <>{G.vista && <div className="marca-agua" aria-hidden />}<App key={ver} G={G} /></>;
 }
 createRoot(document.getElementById('app')).render(<MotionConfig reducedMotion="user"><Cargador /></MotionConfig>);

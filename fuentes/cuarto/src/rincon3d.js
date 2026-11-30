@@ -611,12 +611,12 @@ export function crearEscena(canvas, avisar, opts = {}) {
         if (!T.puesto) { const [dx, dz] = resolver(f.p[0], f.p[2]); st.destino = { x: dx, z: dz }; T.puesto = true; T.t = 0; avisar('tour:' + T.i); }
         T.t += dt;
         const ddx = (st.destino ? st.destino.x : f.c[0]) - st.x, ddz = (st.destino ? st.destino.z : f.c[2]) - st.z;
-        if (Math.hypot(ddx, ddz) > 0.3) { let meta = Math.atan2(-ddx, -ddz), dif = meta - st.yaw; dif = Math.atan2(Math.sin(dif), Math.cos(dif)); st.yaw += dif * Math.min(1, dt * 2.2); }
+        if (Math.hypot(ddx, ddz) > 0.3) { let meta = Math.atan2(-ddx, -ddz), dif = meta - st.yaw; dif = Math.atan2(Math.sin(dif), Math.cos(dif)); st.yaw += dif * Math.min(1, dt * (st.rapido ? 5 : 2.2)); }
         if (!st.destino || T.t > 12) { st.destino = null; st.foco = k; avisar('foco:' + k); T.fase = 'ver'; T.t = 0; }
       }
       if (!st.arrastre) { caminar(st.avVel * 6); st.avVel *= Math.pow(0.12, dt); }
       if (st.destino) {
-        const dx = st.destino.x - st.x, dz = st.destino.z - st.z, d = Math.hypot(dx, dz), v = Math.min(d, dt * Math.max(0.6, Math.min(2.2, d * 1.4)));
+        const dx = st.destino.x - st.x, dz = st.destino.z - st.z, d = Math.hypot(dx, dz), v = Math.min(d, dt * (st.rapido ? 2.2 : 1) * Math.max(0.6, Math.min(2.2, d * 1.4)));
         if (d < 0.04) st.destino = null; else { const [rx, rz] = resolver(st.x + dx / d * v, st.z + dz / d * v); if (Math.hypot(rx - st.x, rz - st.z) < v * 0.15) st.destino = null; st.paso += Math.hypot(rx - st.x, rz - st.z); st.x = rx; st.z = rz; }
       }
       st.rapidez += (Math.hypot(st.x - x0, st.z - z0) / Math.max(dt, 1e-3) - st.rapidez) * Math.min(1, dt * 6);
@@ -634,7 +634,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     const dir = objM.clone().sub(objP), dist = dir.length();
     dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), giroY);
     objM.copy(objP).add(dir); objM.y += Math.sin(giroX) * dist * -1;
-    const vz = enfocado ? 0.12 : 0.06;
+    const vz = st.rapido ? (enfocado ? 0.02 : 0.01) : enfocado ? 0.12 : 0.06;
     objP.y += Math.sin(t * 0.7) * 0.012; objP.x += Math.sin(t * 0.45) * 0.01;
     if (st.libre && !enfocado) { suave.p.lerp(objP, 1 - Math.pow(0.01, dt)); const meta = suave.p.clone().add(objM.clone().sub(objP)); suave.m.lerp(meta, 1 - Math.pow(0.002, dt)); }
     else { suave.p.lerp(objP, 1 - Math.pow(vz, dt)); suave.m.lerp(objM, 1 - Math.pow(vz * 0.8, dt)); }
@@ -718,6 +718,8 @@ export function crearEscena(canvas, avisar, opts = {}) {
     },
     recorrido(lista, espera = 6) { st.tour = { lista: lista.filter(k => FOCOS[k]), i: 0, fase: 'ir', puesto: false, t: 0, espera }; st.foco = null; st.destino = null; },
     detenerRecorrido() { finTour(); },
+    rapido(on) { st.rapido = on; },
+    entrada() { suave.p.set(0, 3.1, 14.6); suave.m.set(0, 2.4, 6); },
     pausarRecorrido(on) { st.tourPausa = on; },
     enRecorrido() { return !!st.tour; },
     persiana(abajo) { PER.meta = abajo ? 1 : 0; PER.avisar = true; },

@@ -2167,5 +2167,16 @@ async function init(){
 init();
 }
 </script>
+<script>
+/* Ver contraseña: agrega un ojo a cada campo de contraseña, también a los que aparecen después */
+(function(){
+  const st=document.createElement('style');st.textContent='.ojo-caja{position:relative;display:block}.ojo-caja input{padding-right:46px!important}.ojo-btn{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;background:none;font-size:18px;cursor:pointer;margin:0;padding:0;box-shadow:none;min-height:0}';document.head.appendChild(st);
+  const poner=r=>r.querySelectorAll('input[type=password]:not([data-ojo])').forEach(i=>{
+    i.dataset.ojo='1';const c=document.createElement('span');c.className='ojo-caja';i.parentNode.insertBefore(c,i);c.appendChild(i);
+    const b=document.createElement('button');b.type='button';b.className='ojo-btn';b.textContent='👁️';b.setAttribute('aria-label','Ver contraseña');
+    b.onclick=()=>{const v=i.type==='password';i.type=v?'text':'password';b.textContent=v?'🙈':'👁️';b.setAttribute('aria-label',v?'Ocultar contraseña':'Ver contraseña');i.focus()};c.appendChild(b)});
+  poner(document);new MutationObserver(()=>poner(document)).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>

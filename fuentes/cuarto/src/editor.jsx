@@ -70,6 +70,11 @@ async function achicarVideo(file, onp) {
 }
 
 /* ---------- piezas de interfaz ---------- */
+/* contraseña con botón para verla (ojo) */
+function Clave(props) {
+  const [ver, setVer] = useState(false);
+  return <span className="clave"><input {...props} type={ver ? 'text' : 'password'} /><button type="button" className="ojo" aria-label={ver ? 'Ocultar contraseña' : 'Ver contraseña'} aria-pressed={ver} onClick={() => setVer(v => !v)}>{ver ? '🙈' : '👁️'}</button></span>;
+}
 const Campo = ({ label, hint, children }) => <label className="campo"><span className="et">{label}</span>{children}{hint && <span className="hint">{hint}</span>}</label>;
 function Interruptor({ on, onChange, children }) {
   return <button type="button" className={'sw' + (on ? ' on' : '')} role="switch" aria-checked={on} onClick={() => onChange(!on)}><span className="perilla"><motion.i layout transition={{ type: 'spring', stiffness: 500, damping: 30 }} /></span>{children}</button>;
@@ -124,12 +129,13 @@ function Entrar() {
         <p>Si tienes una tarjeta, acércala a tu celular para registrarla. Si ya la registraste, entra con el código y tu contraseña.</p>
         <form onSubmit={enviar}>
           <Campo label="Código de la tarjeta"><input value={cod} onChange={e => setCod(e.target.value)} placeholder="k7f3-q9x2-m4p8" autoCapitalize="none" required /></Campo>
-          <Campo label="Contraseña"><input type="password" value={pass} onChange={e => setPass(e.target.value)} autoComplete="current-password" required /></Campo>
+          <Campo label="Contraseña"><Clave value={pass} onChange={e => setPass(e.target.value)} autoComplete="current-password" required /></Campo>
           <button className="boton" disabled={env}>{env ? 'Entrando…' : 'Entrar'}</button>
           {msg && <p className="error">{msg}</p>}
         </form>
         <div className="o"><span>o</span></div>
         <a className="boton claro" href="/amor/?gratis=1">🎁 Crear mi regalo gratis</a>
+        <button type="button" className="enlace admin" onClick={() => { setCod('demo-admin'); setTimeout(() => { const i = document.querySelector('.clave input'); i && i.focus(); }, 50); }}>🔑 Acceso admin (regalo de demostración)</button>
       </motion.div>
     </main>
   );
@@ -448,8 +454,8 @@ function Cuenta({ ses, slug, perfil, setPerfil, tx }) {
     <p className="hint">Código de tu regalo: <b>{slug}</b></p>
     <form className="fila-acc" onSubmit={e => { e.preventDefault(); mandar({ email }, 'Correo guardado ✓'); }}><input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="tu@correo.cl" /><button className="boton chico claro">Guardar correo</button></form>
     <form onSubmit={async e => { e.preventDefault(); if (await mandar({ passActual: act, passNueva: nueva }, 'Contraseña cambiada ✓')) { setAct(''); setNueva(''); setTimeout(() => location.reload(), 900); } }}>
-      <div className="fila2"><Campo label="Contraseña actual"><input type="password" value={act} onChange={e => setAct(e.target.value)} autoComplete="current-password" /></Campo>
-        <Campo label="Contraseña nueva"><input type="password" value={nueva} minLength={6} onChange={e => setNueva(e.target.value)} autoComplete="new-password" /></Campo></div>
+      <div className="fila2"><Campo label="Contraseña actual"><Clave value={act} onChange={e => setAct(e.target.value)} autoComplete="current-password" /></Campo>
+        <Campo label="Contraseña nueva"><Clave value={nueva} minLength={6} onChange={e => setNueva(e.target.value)} autoComplete="new-password" /></Campo></div>
       <button className="boton chico claro" disabled={!nueva}>Cambiar contraseña</button>
     </form>
     <p className="hint">{p.paraClave ? 'Quien recibe protegió el regalo con su propia contraseña.' : 'Quien recibe no ha puesto contraseña.'}
@@ -457,6 +463,7 @@ function Cuenta({ ses, slug, perfil, setPerfil, tx }) {
     <Interruptor on={!p.off} onChange={v => mandar({ off: !v }, v ? 'Regalo habilitado ✓' : 'Regalo deshabilitado')}>{p.off ? 'Regalo deshabilitado' : 'Regalo habilitado'}</Interruptor>
     <p className="hint">{tx.off}</p>
     <div className="fila-acc"><a className="boton chico claro" href={'/amor/cuarto/?r=' + encodeURIComponent(slug)}>Abrir el cuarto real</a>
+      {slug === 'demo-admin' && <a className="boton chico claro" href={'/amor/cuarto/?r=demo-admin&recibe=1'}>Ver como quien recibe</a>}
       <button type="button" className="enlace" onClick={() => { store.set(null); location.reload(); }}>Cerrar sesión</button></div>
     {msg && <p className="hint">{msg}</p>}
   </div>);
