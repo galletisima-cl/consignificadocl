@@ -1,0 +1,16 @@
+{
+  "name": "consignificado-cuarto",
+  "private": true,
+  "scripts": {
+    "build": "node armar.js"
+  },
+  "dependencies": {
+    "motion": "11.18.2",
+    "react": "^19",
+    "react-dom": "^19",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.2"
+  }
+}
