@@ -214,7 +214,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
 
   const clic = []; const st0 = {};
   /* afuera de la ventana nueva: el mar */
-  const marMat = new THREE.MeshBasicMaterial({ map: texMar(MOMENTOS.manana), fog: false });
+  const marMat = new THREE.MeshBasicMaterial({ map: texMar(MOMENTOS.noche), fog: false });
   const mar = new THREE.Mesh(new THREE.PlaneGeometry(34, 17), marMat); mar.position.set(0, 3.5, 24); mar.rotation.y = Math.PI; esc.add(mar);
   const olasT = texOlas(); const olas = new THREE.Mesh(new THREE.PlaneGeometry(34, 17), new THREE.MeshBasicMaterial({ map: olasT, transparent: true, depthWrite: false, fog: false }));
   olas.position.set(0, 3.5, 23.9); olas.rotation.y = Math.PI; esc.add(olas);
@@ -581,7 +581,6 @@ export function crearEscena(canvas, avisar, opts = {}) {
     relleno.intensity = M.lamp > 0.5 ? 0.15 : 0.6;
     esc.background.set(M.fondo); esc.fog.color.set(M.fondo); ren.toneMappingExposure = M.expo;
     nubesMat.emissiveIntensity = M.nube; nubesMat.color.set(M.estrellas ? '#4a4f78' : '#ffffff');
-    marMat.map.dispose(); marMat.map = texMar(M); marMat.needsUpdate = true;
     pantallaPie.emissiveIntensity = M.lamp * 1.2; focoM.emissiveIntensity = 0.4 + M.lamp * 1.6; llamaM.emissiveIntensity = 1.2 + M.lamp;
     lamparas.forEach(l => { l.luz.intensity = M.lamp * 9; l.pantallaM.emissiveIntensity = M.lamp * 1.3; });
   };
