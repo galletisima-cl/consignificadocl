@@ -311,6 +311,8 @@ function App({ G }) {
     luego(seguir, DUR[k] || 6000);
   };
   const detenerTour = () => { limpiarT(); esc.current && esc.current.detenerRecorrido(); };
+  /* si la página queda en segundo plano (otra app, pantalla bloqueada), el recorrido se detiene: las animaciones no corren ahí y quedarían a medias */
+  useEffect(() => { const v = () => { if (document.hidden && esc.current && esc.current.enRecorrido()) detenerTour(); }; document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v); }, []);
   const desbloquear = () => {
     if (!G.vista) guardar('amor-ok-' + G.slug, '1'); setDesb(true); esc.current.latir();
     if (G.slug && !G.vista && G.soy !== 'de') fetch('/api/regalo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'abierto', r: G.slug, s: G.ses, juegos: true }) }).catch(() => {});
@@ -436,7 +438,8 @@ function App({ G }) {
 
       <AnimatePresence>
         {modal && (
-          <motion.div className="velo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={cerrar}>
+          /* clave por modal: si se abre otro antes de que termine de cerrarse el anterior, no hereda su animación a medias */
+          <motion.div key={'m-' + modal.tipo} className="velo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={cerrar}>
             {modal.tipo === 'libro' ? (
               <motion.div key={'libro' + modal.i} className="libro-abierto" onClick={e => e.stopPropagation()} initial={{ y: 60, scale: 0.7, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: 30, scale: 0.9, opacity: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 16 }}>
                 <div className="paginas">

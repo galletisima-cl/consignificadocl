@@ -167,7 +167,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   };
 
   const crema = mat('#efe2d2'), blanco = mat('#f8f1e8'), madera = mat('#c99a6b', 0.7);
-  const piso = add(new THREE.PlaneGeometry(16, 22), new THREE.MeshStandardMaterial({ map: texPiso(), roughness: 0.8 }), [0, 0, 5], { cast: false, rot: [-Math.PI / 2, 0, 0] });
+  const piso = add(new THREE.PlaneGeometry(16.4, 23), new THREE.MeshStandardMaterial({ map: texPiso(), roughness: 0.8 }), [0, 0, 5.2], { cast: false, rot: [-Math.PI / 2, 0, 0] });
   const ventanas = [[-4.3, 2.3, 1.1, 3.9], [0, 2.9, 1.0, 4.3], [4.3, 2.3, 1.1, 3.9]];
   const muro = new THREE.Shape(); muro.moveTo(-8, 0); muro.lineTo(8, 0); muro.lineTo(8, 7.5); muro.lineTo(-8, 7.5); muro.lineTo(-8, 0);
   const arco = (cx, w, yb, yt) => { const p = new THREE.Path(); p.moveTo(cx - w / 2, yb); p.lineTo(cx - w / 2, yt); p.absarc(cx, yt, w / 2, Math.PI, 0, true); p.lineTo(cx + w / 2, yb); p.lineTo(cx - w / 2, yb); return p; };
@@ -181,8 +181,8 @@ export function crearEscena(canvas, avisar, opts = {}) {
     [0.36, 0.7].forEach(f => add(new THREE.BoxGeometry(w, 0.07, 0.08), blanco, [cx, yb + (yt - yb) * f, -5.15]));
     add(R(w + 0.5, 0.12, 0.5, 0.04), blanco, [cx, yb - 0.1, -5.0]);
   });
-  add(new THREE.BoxGeometry(0.3, 7.5, 22), crema, [-8, 3.75, 5.7]);
-  add(new THREE.BoxGeometry(0.3, 7.5, 22), crema, [8, 3.75, 5.7]);
+  add(new THREE.BoxGeometry(0.3, 7.5, 22.4), crema, [-8, 3.75, 5.6]);
+  add(new THREE.BoxGeometry(0.3, 7.5, 22.4), crema, [8, 3.75, 5.6]);
   add(new THREE.BoxGeometry(16.3, 0.3, 22), crema, [0, 7.6, 5.7]);
   const VM = [0, 3.4, 1.0, 4.0]; /* ventana al mar: centro, ancho, base, inicio del arco */
   { const m2 = new THREE.Shape(); m2.moveTo(-8.15, 0); m2.lineTo(8.15, 0); m2.lineTo(8.15, 7.5); m2.lineTo(-8.15, 7.5); m2.lineTo(-8.15, 0); m2.holes.push(arco(...VM));
