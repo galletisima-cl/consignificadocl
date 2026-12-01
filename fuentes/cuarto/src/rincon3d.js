@@ -234,10 +234,10 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const ponerPersiana = () => { const h = Math.max(0.001, PER.t * PER.max); tela.scale.y = h; telaT.repeat.y = Math.max(0.001, PER.t); telaT.offset.y = 0; barraP.position.set(0, -0.08 - h, -0.05); cordon.position.set(PER.w / 2 - 0.2, -0.08 - h - 0.38, -0.08); bolita.position.set(PER.w / 2 - 0.2, -0.08 - h - 0.75, -0.08); };
   ponerPersiana(); tag = null;
   tag = 'corazon'; /* corazón */
-  add(R(1.1, 1.3, 1.1, 0.1), mat('#f8efe6'), [1.2, 0.65, -1.6]);
+  add(R(0.9, 0.95, 0.9, 0.1), mat('#f8efe6'), [0, 0.475, 5.0]); /* pedestal al centro del cuarto */
   const hs = new THREE.Shape(); hs.moveTo(0, 0.5); hs.bezierCurveTo(0, 0.8, -0.5, 1.2, -1, 0.9); hs.bezierCurveTo(-1.6, 0.5, -1.2, -0.3, 0, -1); hs.bezierCurveTo(1.2, -0.3, 1.6, 0.5, 1, 0.9); hs.bezierCurveTo(0.5, 1.2, 0, 0.8, 0, 0.5);
   const hg = new THREE.ExtrudeGeometry(hs, { depth: 0.35, bevelEnabled: true, bevelThickness: 0.38, bevelSize: 0.32, bevelSegments: 10, curveSegments: 40 }); hg.center();
-  const corazon = new THREE.Group(); corazon.position.set(1.2, 2.45, -1.6); esc.add(corazon);
+  const corazon = new THREE.Group(); corazon.position.set(0, 1.8, 5.0); esc.add(corazon);
   const hm = new THREE.Mesh(hg, mat('#e8607e', 0.75)); hm.castShadow = true; hm.scale.setScalar(0.62); corazon.add(hm);
   const ojoM = mat('#3b1a1a', 0.4);
   [-0.22, 0.22].forEach(x => { const o = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), ojoM); o.position.set(x, 0.1, 0.42); o.scale.set(1, 1.3, 0.6); corazon.add(o); });
@@ -509,7 +509,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
 
   /* aura dorada y enfoque */
   const FOCOS = {
-    corazon: { c: [1.2, 2.45, -1.6], p: [1.2, 2.6, 0.9], e: 2.4 },
+    corazon: { c: [0, 1.8, 5.0], p: [0, 2.15, 7.3], e: 1.9 },
     carta: { c: [-1.75, 1.05, 0.6], p: [-1.75, 2.25, 1.75], e: 1.4 },
     disco: { c: [4.2, 1.15, -0.6], p: [3.35, 2.15, 1.05], e: 1.5 },
   };
@@ -547,10 +547,10 @@ export function crearEscena(canvas, avisar, opts = {}) {
   esc.add(polvo);
 
   /* estado */
-  const st = { prog: 0, ultProg: 0, puntero: [0, 0], latido: 0, suena: false, vel: 0, chispas: [], yaw: 0, yawVel: 0, arrastre: null, giro: null, gYaw: 0, gPitch: 0, foco: null, auto: false, pausa: false, libre: false, avance: 0.35, avVel: 0, pitch: 0, x: 0, z: 7.4, yawS: 0, destino: null, paso: 0, rapidez: 0 };
+  const st = { prog: 0, ultProg: 0, puntero: [0, 0], latido: 0, suena: false, vel: 0, chispas: [], yaw: 0, yawVel: 0, arrastre: null, giro: null, gYaw: 0, gPitch: 0, foco: null, auto: false, pausa: false, libre: false, avance: 0.35, avVel: 0, pitch: 0, x: 0, z: 11.8, yawS: 0, destino: null, paso: 0, rapidez: 0 };
   /* caminar libre: límites del cuarto y muebles que no se atraviesan (círculos [x, z, radio] y rectángulos [x1, x2, z1, z2]) */
   const OJOS = 2.35, CUERPO = 0.35, LIM = { x1: -6.7, x2: 6.7, z1: -3.9, z2: 15.2 };
-  const CIRCULOS = [[1.2, -1.6, 0.85], [-1.8, 0.6, 1.05], [1.55, 14.4, 0.5], [-4.8, 11.2, 0.85], [-6.6, 12.6, 0.35], [-6.9, 7.3, 0.45], [5.7, 3.2, 0.95], [-6.3, 3.4, 0.45],
+  const CIRCULOS = [[0, 5.0, 0.7], [-1.8, 0.6, 1.05], [1.55, 14.4, 0.5], [-4.8, 11.2, 0.85], [-6.6, 12.6, 0.35], [-6.9, 7.3, 0.45], [5.7, 3.2, 0.95], [-6.3, 3.4, 0.45],
     [-7, 11, 0.7], [7, 12, 0.6], [-6.6, -4.2, 0.75], [6.7, -4.0, 0.65], [-6.8, 3.6, 0.5]];
   const RECTS = [[3.05, 5.55, -0.95, -0.05], [7.05, 8, -2.85, -0.55], [-8, -6.2, 3.6, 6.4], [6.6, 8, 6.75, 9.25], [6.9, 8, 10.35, 12.05], [-0.98, 0.98, 9.85, 10.95], [-2, 2, 15.3, 16.3]];
   const resolver = (x, z) => {
@@ -709,8 +709,8 @@ export function crearEscena(canvas, avisar, opts = {}) {
     /* corazón */
     st.latido = Math.max(0, st.latido - dt * 1.6);
     const lat = 1 + Math.sin(st.latido * Math.PI * 3) * 0.18 * st.latido + Math.sin(t * 2.2) * 0.02;
-    corazon.scale.set(lat * (1 + 0.05 * st.latido), lat, lat);
-    corazon.position.y = 2.45 + Math.sin(t * 1.3) * 0.06; corazon.rotation.y = Math.sin(t * 0.6) * 0.35;
+    corazon.scale.set(0.72 * lat * (1 + 0.05 * st.latido), 0.72 * lat, 0.72 * lat);
+    corazon.position.y = 1.8 + Math.sin(t * 1.3) * 0.05; corazon.rotation.y = Math.sin(t * 0.6) * 0.35;
     st.chispas = st.chispas.filter(s => { s.userData.vida -= dt * 0.55; s.userData.v.y -= dt * 0.9; s.position.addScaledVector(s.userData.v, dt); s.material.opacity = Math.max(0, s.userData.vida); if (s.userData.vida <= 0) { esc.remove(s); s.material.dispose(); return false; } return true; });
     /* disco */
     { const r = st0.radio, on = st.radioSuena; st.rVel = (st.rVel || 0) + ((on ? 1 : 0) - (st.rVel || 0)) * Math.min(1, dt * 3);
