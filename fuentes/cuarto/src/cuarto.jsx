@@ -36,11 +36,11 @@ const idYoutube = u => {
 /* ---------- recorrido automático ---------- */
 const ESTACIONES = [
   ['reloj', 'El reloj', 'Cuenta el tiempo que llevamos juntos.'], ['calendario', 'El calendario', 'Nuestros próximos panoramas.'],
-  ['cuadro', 'El cuadro', 'Nuestras fotos.'], ['carta', 'La carta', 'Escrita solo para ti.'], ['consola', 'La consola', 'Juegos para los dos.'],
-  ['disco', 'El tocadiscos', 'Nuestra lista de canciones.'], ['librero', 'El librero', 'Cada libro dorado guarda un mensaje.'],
-  ['tv', 'El televisor', 'Un video que grabé para ti.'], ['radio', 'La radiocasetera', 'Un mensaje con mi voz.'],
-  ['telescopio', 'El telescopio', 'Mira el mar y el cielo de nuestra noche.'], ['ventana', 'La ventana al mar', 'Baja la persiana y mira nuestro Wrapped.'],
-  ['corazon', 'El corazón', 'La sorpresa final.'],
+  ['carta', 'La carta', 'Escrita solo para ti.'], ['cuadro', 'El cuadro', 'Nuestras fotos.'],
+  ['librero', 'El librero', 'Cada libro dorado guarda un mensaje.'], ['consola', 'La consola', 'Juegos para los dos.'],
+  ['disco', 'El tocadiscos', 'Nuestra lista de canciones.'], ['telescopio', 'El telescopio', 'Mira el mar y el cielo de nuestra noche.'],
+  ['tv', 'El televisor', 'Un video que grabé para ti.'], ['ventana', 'La ventana al mar', 'Baja la persiana y mira nuestro Wrapped.'],
+  ['radio', 'La radiocasetera', 'Un mensaje con mi voz.'], ['corazon', 'El corazón', 'La sorpresa final.'],
 ];
 /* ---------- Wrapped ---------- */
 const TXW = {

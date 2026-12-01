@@ -111,27 +111,29 @@ const texCieloM = (c, est) => lienzo(256, 512, (x, w, h) => {
   if (est) for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(255,255,255,${0.3 + Math.random() * 0.7})`; const r = Math.random() * 1.1 + 0.2; x.beginPath(); x.arc(Math.random() * w, Math.random() * h * 0.7, r, 0, 7); x.fill(); }
 });
 /* cordillera nevada para las ventanas del fondo (dibujada a mano en canvas, fondo transparente) */
-const texCordillera = () => lienzo(1024, 448, (x, w, h) => {
-  let sem = 11; const r = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
-  const ondas = Array.from({ length: 7 }, (_, k) => [2 ** (k + 1), r() * 6.28, 1 / 2 ** (k * 0.85)]);
+/* cordillera nevada para las ventanas del fondo (dibujada a mano en canvas, fondo transparente).
+   lejos = capa de atrás, más pálida, para que la cordillera se pierda en el horizonte */
+const texCordillera = (lejos = false) => lienzo(lejos ? 2048 : 3072, 448, (x, w, h) => {
+  let sem = lejos ? 29 : 11; const r = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
+  const ondas = Array.from({ length: 7 }, (_, k) => [2 ** (k + 3), r() * 6.28, 1 / 2 ** (k * 0.85)]);
   const fbm = u => ondas.reduce((a, [f, ph, am]) => a + Math.sin(u * f * 6.28 + ph) * am, 0) / 2.2;
-  /* cumbres: [centro, altura (fracción desde arriba), ancho] — tres volcanes principales y cerros más bajos */
-  const C = [[0.22, 0.3, 0.26], [0.5, 0.1, 0.3], [0.81, 0.24, 0.24], [0.02, 0.6, 0.16], [0.99, 0.55, 0.14], [0.66, 0.5, 0.12], [0.36, 0.48, 0.1]];
+  /* cumbres: [centro, altura (fracción desde arriba), ancho]; las tres grandes al centro y cerros a lo largo de toda la franja */
+  const C = lejos ? [] : [[0.405, 0.3, 0.087], [0.5, 0.1, 0.1], [0.603, 0.24, 0.08]];
+  for (let u = 0.01; u < 1; u += lejos ? 0.035 + r() * 0.04 : 0.025 + r() * 0.035) if (lejos || Math.abs(u - 0.5) > 0.14) C.push([u, lejos ? 0.3 + r() * 0.3 : 0.42 + r() * 0.26, lejos ? 0.035 + r() * 0.05 : 0.025 + r() * 0.04]);
   const alto = u => { let y = h; C.forEach(([cx, cy, an]) => { const d = Math.abs(u - cx) / an; y = Math.min(y, cy * h + Math.pow(d, 1.12) * h * 0.72); }); return y; };
-  const Y = Array.from({ length: w + 1 }, (_, i) => Math.min(h * 0.9, alto(i / w) + fbm(i / w) * 10 + fbm(i / w * 3.1 + 2) * 4));
+  const Y = Array.from({ length: w + 1 }, (_, i) => Math.min(h * 0.92, alto(i / w) + fbm(i / w) * (lejos ? 6 : 10) + fbm(i / w * 3.1 + 2) * 4));
   const cuerpo = () => { x.beginPath(); x.moveTo(0, h); Y.forEach((y, i) => x.lineTo(i, y)); x.lineTo(w, h); x.closePath(); };
-  /* roca azul */
-  cuerpo(); const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2d58c8'); g.addColorStop(0.6, '#1d3d9c'); g.addColorStop(1, '#142c78'); x.fillStyle = g; x.fill();
+  cuerpo(); const g = x.createLinearGradient(0, 0, 0, h);
+  if (lejos) { g.addColorStop(0, '#9db5e8'); g.addColorStop(1, '#7f9bd6'); } else { g.addColorStop(0, '#2d58c8'); g.addColorStop(0.6, '#1d3d9c'); g.addColorStop(1, '#142c78'); }
+  x.fillStyle = g; x.fill();
   x.save(); cuerpo(); x.clip();
   /* nieve: desde la cresta hasta una línea de nieve irregular (más baja en las cumbres altas) */
   const nieve = new Path2D(); nieve.moveTo(0, Y[0]); Y.forEach((y, i) => nieve.lineTo(i, y));
-  for (let i = w; i >= 0; i -= 2) { const u = i / w; let lin = h * 0.62; C.slice(0, 3).forEach(([cx, cy, an]) => { const d = Math.abs(u - cx) / an; if (d < 1) lin = Math.max(lin, h * (0.6 + (1 - d) * 0.28 - cy * 0.4)); });
-    nieve.lineTo(i, Math.max(Y[i] + 6, lin + fbm(u * 5 + 7) * 46 + Math.sin(u * 180) * 8 * r())); }
-  nieve.closePath(); x.fillStyle = '#f7f9ff'; x.fill(nieve); x.save(); x.clip(nieve);
-  /* lado en sombra (derecha de cada cumbre) en celeste */
-  C.forEach(([cx, cy, an]) => { x.beginPath(); x.moveTo(cx * w, cy * h - 4); x.lineTo((cx + an * 1.1) * w, h); x.lineTo((cx + an * 0.12) * w, h); x.closePath(); x.fillStyle = 'rgba(120,160,230,.32)'; x.fill(); });
-  /* quebradas: franjas de roca que bajan desde cerca de las cumbres (triángulos alargados que se afinan) */
-  C.slice(0, 3).forEach(([cx, cy, an]) => {
+  for (let i = w; i >= 0; i -= 2) { const u = i / w; let lin = h * (lejos ? 0.5 : 0.6); C.slice(0, lejos ? 0 : 3).forEach(([cx, cy, an]) => { const d = Math.abs(u - cx) / an; if (d < 1) lin = Math.max(lin, h * (0.6 + (1 - d) * 0.28 - cy * 0.4)); });
+    nieve.lineTo(i, Math.max(Y[i] + 6, lin + fbm(u * 5 + 7) * 40 + Math.sin(u * 900) * 6 * r())); }
+  nieve.closePath(); x.fillStyle = lejos ? 'rgba(236,242,255,.9)' : '#f7f9ff'; x.fill(nieve); x.save(); x.clip(nieve);
+  C.forEach(([cx, cy, an]) => { x.beginPath(); x.moveTo(cx * w, cy * h - 4); x.lineTo((cx + an * 1.1) * w, h); x.lineTo((cx + an * 0.12) * w, h); x.closePath(); x.fillStyle = lejos ? 'rgba(150,175,230,.25)' : 'rgba(120,160,230,.32)'; x.fill(); });
+  if (!lejos) C.slice(0, 3).forEach(([cx, cy, an]) => {
     for (let k = 0; k < 26; k++) {
       const lado = r() < 0.5 ? -1 : 1, off = (0.08 + r() * 0.85) * an * lado, u0 = cx + off, y0 = alto(u0) * (1 + r() * 0.04) + 10 + r() * 30;
       const ang = lado * (0.85 + r() * 0.35), largo = h * (0.06 + r() * 0.2), anc = 5 + r() * 12;
@@ -140,10 +142,7 @@ const texCordillera = () => lienzo(1024, 448, (x, w, h) => {
       x.fillStyle = `rgba(${30 + r() * 30 | 0},${60 + r() * 40 | 0},${170 + r() * 40 | 0},${0.55 + r() * 0.4})`; x.fill();
     }
   });
-  x.restore();
-  /* bruma al pie */
-  const br = x.createLinearGradient(0, h * 0.72, 0, h); br.addColorStop(0, 'rgba(170,195,250,0)'); br.addColorStop(1, 'rgba(150,180,240,.4)'); x.fillStyle = br; x.fillRect(0, h * 0.72, w, h * 0.28);
-  x.restore();
+  x.restore(); x.restore();
 });
 /* vista al mar: cielo + mar con reflejo del sol o la luna */
 const texMar = M => lienzo(1024, 512, (x, w, h) => {
@@ -245,8 +244,13 @@ export function crearEscena(canvas, avisar, opts = {}) {
     g.position.set(x, y, z); g.scale.setScalar(s); esc.add(g); nubes.push(g);
   });
   /* cordillera nevada detrás de las ventanas del fondo (reemplaza la pradera) */
+  /* cordillera: capa principal (60 de ancho) + base que sigue hacia abajo + capa lejana pálida: se pierde en el horizonte, sin cortes */
   const montM = new THREE.MeshBasicMaterial({ map: texCordillera(), transparent: true, fog: false });
-  const cordillera = new THREE.Mesh(new THREE.PlaneGeometry(20, 8.75), montM); cordillera.position.set(0, 3.0, -19); esc.add(cordillera);
+  const cordillera = new THREE.Mesh(new THREE.PlaneGeometry(60, 8.75), montM); cordillera.position.set(0, 3.0, -19); esc.add(cordillera);
+  const baseM = new THREE.MeshBasicMaterial({ color: '#142c78', fog: false });
+  const baseC = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), baseM); baseC.position.set(0, -1.37 - 15, -19.02); esc.add(baseC);
+  const lejosM = new THREE.MeshBasicMaterial({ map: texCordillera(true), transparent: true, opacity: 0.92, fog: false });
+  const lejana = new THREE.Mesh(new THREE.PlaneGeometry(110, 10), lejosM); lejana.position.set(0, 3.8, -21); esc.add(lejana);
 
   /* alfombra y plantas */
   add(new THREE.CylinderGeometry(2.3, 2.3, 0.03, 48), mat('#f2bcc3', 1), [-1.6, 0.015, 0.7], { cast: false });
@@ -467,7 +471,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   [hoja, tabla].forEach(m => { m.userData.accion = 'calendario'; clic.push(m); });
 
   tag = 'consola'; /* consola portátil */
-  const consola = new THREE.Group(); consola.position.set(-1.3, 1.015, 1.05); consola.rotation.set(-Math.PI / 2, 0, 0.5); esc.add(consola);
+  const consola = new THREE.Group(); consola.position.set(0.1, 0.567, 10.2); consola.rotation.set(-Math.PI / 2, 0, -0.35); esc.add(consola);
   const cuerpoC = new THREE.Mesh(R(0.2, 0.32, 0.035, 0.02), mat('#d6d2c8', 0.55)); cuerpoC.castShadow = true; consola.add(cuerpoC);
   const marcoP = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.13), mat('#5c5f6e', 0.5)); marcoP.position.set(0, 0.07, 0.019); consola.add(marcoP);
   const pant = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.095), new THREE.MeshStandardMaterial({ color: '#9bbc0f', emissive: '#8bac0f', emissiveIntensity: 0.35, roughness: 0.4 })); pant.position.set(0, 0.07, 0.02); consola.add(pant);
@@ -558,7 +562,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   FOCOS.telescopio = { c: [1.55, 1.3, 14.4], p: [0.6, 2.1, 11.9], e: 1.5 };
   FOCOS.radio = { c: [6.95, 1.2, 8], p: [4.5, 1.85, 8], e: 1.4 };
   FOCOS.calendario = { c: [-7.8, 2.45, -2.5], p: [-5.4, 2.4, -2.5], e: 1.6 };
-  FOCOS.consola = { c: [-1.3, 1.03, 1.05], p: [-1.05, 1.85, 1.95], e: 0.6 };
+  FOCOS.consola = { c: [0.1, 0.58, 10.2], p: [0.1, 1.55, 11.55], e: 0.6 };
   FOCOS.librero = { c: [7.4, 1.25, -1.7], p: [4.0, 1.55, -1.7], e: 2.8 };
   FOCOS.ventana = { c: [0, 3.3, 16.3], p: [0, 3.0, 8.4], e: 2.2 };
   FOCOS.cuadro = { c: [-7.8, 2.75, 0.4], p: [-4.0, 2.7, 0.4], e: 2.3 };
@@ -617,7 +621,8 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const aplicarMomento = m => {
     const M = MOMENTOS[m] || MOMENTOS.manana; momentoActual = m;
     marMat.map.dispose(); marMat.map = texMar(MOMENTOS[OPUESTO[m] || 'noche']); marMat.needsUpdate = true;
-    montM.color.set({ manana: '#ffffff', tarde: '#f2d6c4', noche: '#4a5688', madrugada: '#39457a' }[m] || '#ffffff');
+    { const tinte = { manana: '#ffffff', tarde: '#f2d6c4', noche: '#4a5688', madrugada: '#39457a' }[m] || '#ffffff';
+      montM.color.set(tinte); lejosM.color.set(tinte); baseM.color.set('#142c78').multiply(new THREE.Color(tinte)); }
     /* el telescopio apunta siempre a la ventana que está de noche o de madrugada */
     teleMeta.copy(m === 'noche' || m === 'madrugada' ? TELE_FONDO : TELE_MAR);
     cielo.material.map.dispose(); cielo.material.map = texCieloM(M.cielo, M.estrellas); cielo.material.needsUpdate = true;
