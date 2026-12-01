@@ -73,10 +73,12 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .herr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:54px;height:46px;padding:0 6px;border:0;border-radius:12px;background:transparent;color:#3b0a1c;cursor:pointer;transition:background .2s,color .2s}
 .herr span{font-size:17px;line-height:1}.herr small{font:700 10.5px/1.1 Mulish,sans-serif;letter-spacing:.01em}
 .herr:active{transform:scale(.95)}.herr.on{background:#c3163f;color:#fff}
-.burbuja-play{position:fixed;z-index:6;left:12px;top:24vh;width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,.9);display:grid;place-items:center;padding:0 0 0 3px;color:#fff;cursor:pointer;
+.burbuja-play{position:fixed;z-index:70;left:12px;top:24vh;width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,.9);display:grid;place-items:center;padding:0 0 0 3px;color:#fff;cursor:pointer;
  background:radial-gradient(circle at 35% 30%,#ff7a95,#c3163f 60%,#8e0d2c);box-shadow:0 10px 22px rgba(195,22,63,.4),inset 0 2px 6px rgba(255,255,255,.35)}
 .burbuja-play::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(195,22,63,.35);animation:onda 2.6s ease-out infinite}
 @keyframes onda{from{transform:scale(.9);opacity:1}to{transform:scale(1.45);opacity:0}}
+.burbuja-play.stop{background:radial-gradient(circle at 35% 30%,#5a5a66,#2b2b33 60%,#141418);box-shadow:0 10px 22px rgba(0,0,0,.35),inset 0 2px 6px rgba(255,255,255,.25);padding:0}
+.burbuja-play.stop::after{border-color:rgba(43,43,51,.35)}
 .giro.on{background:#c3163f;color:#fff;border-color:#c3163f}
 .pista{position:fixed;z-index:6;top:auto;bottom:max(22px,4vh);pointer-events:none;left:0;right:0;margin:0 auto;width:max-content;max-width:88vw;text-align:center;padding:8px 14px;border-radius:12px;background:rgba(59,10,28,.78);color:#fff;font-size:14px}
 .tarjeta .fila{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}

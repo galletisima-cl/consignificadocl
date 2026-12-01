@@ -277,8 +277,21 @@ function App({ G }) {
   const [wrap, setWrap] = useState(false);
   const [desb, setDesb] = useState(() => !G.slug || G.juegos || G.soy === 'de' || !G.qs.length || G.ocultas.includes('sorpresa') || !!leer('amor-ok-' + G.slug));
   const ESTS = ESTACIONES.filter(e => !G.apagadas.includes(e[0]) && (e[0] !== 'librero' || G.mensajes.length));
-  const iniciarTour = () => { setMas(false); setModal(null); setFoco(null); esc.current.rapido(AUTO); esc.current.recorrido(ESTS.map(e => e[0]), AUTO ? 2.2 : 6); setTour(0); };
+  const iniciarTour = () => { setMas(false); setModal(null); setFoco(null); esc.current.rapido(AUTO); esc.current.recorrido(ESTS.map(e => e[0]), AUTO ? 2.2 : 1.2); setTour(0); };
   const iniciarTourRef = useRef(null); iniciarTourRef.current = iniciarTour;
+  /* en el recorrido (no en la portada) cada estación se activa sola: se abre, suena o se muestra unos segundos y sigue */
+  const timerAct = useRef(null);
+  const DUR = { reloj: 5000, calendario: 6000, cuadro: 8000, carta: 10000, consola: 5000, disco: 8000, librero: 7000, tv: 12000, telescopio: 6000 };
+  const seguir = () => { clearTimeout(timerAct.current); if (cerrarRef.current) cerrarRef.current(); else esc.current && esc.current.pausarRecorrido(false); };
+  const activar = k => {
+    const e = esc.current; if (!e || AUTO) return; e.pausarRecorrido(true); clearTimeout(timerAct.current);
+    if (k === 'corazon') { accion('corazon'); setTimeout(() => e.detenerRecorrido(), 300); return; }
+    if (k === 'ventana') { if (G.wrapped && G.fecha) { if (e.persianaAbajo()) setWrap(true); else e.persiana(true); } else { e.persiana(!e.persianaAbajo()); timerAct.current = setTimeout(() => { e.persiana(false); e.pausarRecorrido(false); }, 4000); } return; }
+    if (k === 'radio') { if (voz || G.voz) { tocarVoz(voz || G.voz); const a = audio.current; const fin = () => { clearTimeout(timerAct.current); e.pausarRecorrido(false); }; if (a) a.addEventListener('ended', fin); timerAct.current = setTimeout(() => { pararTodo(); fin(); }, 25000); } else { accion('radio'); timerAct.current = setTimeout(seguir, 3500); } return; }
+    accion(k === 'librero' ? 'libro:' + (leidos % Math.max(1, G.mensajes.length)) : k);
+    timerAct.current = setTimeout(seguir, DUR[k] || 6000);
+  };
+  const detenerTour = () => { clearTimeout(timerAct.current); esc.current && esc.current.detenerRecorrido(); };
   const desbloquear = () => {
     if (!G.vista) guardar('amor-ok-' + G.slug, '1'); setDesb(true); esc.current.latir();
     if (G.slug && !G.vista && G.soy !== 'de') fetch('/api/regalo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'abierto', r: G.slug, s: G.ses, juegos: true }) }).catch(() => {});
@@ -320,11 +333,11 @@ function App({ G }) {
   const accion = a => {
     if (a === 'listo') { if (AUTO) setTimeout(() => iniciarTourRef.current(), 1500); return setListo(true); }
     if (a.startsWith('tour:')) return setTour(+a.slice(5));
-    if (a === 'tourfin') { setTour(-1); if (AUTO) setTimeout(() => iniciarTourRef.current(), 2500); return; }
+    if (a === 'tourfin') { clearTimeout(timerAct.current); setTour(-1); if (AUTO) setTimeout(() => iniciarTourRef.current(), 2500); return; }
     if (a === 'persiana:abajo') { if (G.wrapped && G.fecha) setWrap(true); return; }
     if (a === 'persiana:arriba') return;
     if (a === 'ventana') { const abajo = esc.current.persianaAbajo(); if (abajo && G.wrapped && G.fecha) return setModal({ tipo: 'persiana' }); esc.current.persiana(!abajo); if (abajo || !(G.wrapped && G.fecha)) esc.current.pausarRecorrido(false); return; }
-    if (a.startsWith('foco:')) return setFoco(a.slice(5));
+    if (a.startsWith('foco:')) { const k = a.slice(5); setFoco(k); if (esc.current && esc.current.enRecorrido()) activar(k); return; }
     if (a === 'sinfoco') return setFoco(null);
     if (a === 'corazon') { esc.current.latir(); setTimeout(() => setModal({ tipo: 'corazon' }), 1100); return; }
     if (a === 'carta') return setModal({ tipo: 'carta' });
@@ -357,7 +370,8 @@ function App({ G }) {
   }, []);
 
   const [leidos, setLeidos] = useState(0);
-  const cerrar = () => { if (esc.current) { esc.current.pausarRecorrido(false); if (modal && modal.tipo === 'lista') esc.current.musica(false); } if (modal && modal.tipo === 'tv') esc.current.tv(false); if (modal && modal.tipo === 'libro') setLeidos(esc.current.guardarLibro() || 0); setModal(null); };
+  const cerrar = () => { clearTimeout(timerAct.current); if (esc.current) { esc.current.pausarRecorrido(false); if (modal && modal.tipo === 'lista') esc.current.musica(false); } if (modal && modal.tipo === 'tv') esc.current.tv(false); if (modal && modal.tipo === 'libro') setLeidos(esc.current.guardarLibro() || 0); setModal(null); };
+  const cerrarRef = useRef(null); cerrarRef.current = cerrar;
   const id = idYoutube(video);
   const FOTOS = G.fotos.length ? G.fotos : null, NF = FOTOS ? FOTOS.length : RECUERDOS.length;
   const R = modal && modal.tipo === 'cuadro' ? (FOTOS ? { t: FOTOS[modal.i % NF].cap || 'Recuerdo ' + (modal.i % NF + 1), h: '', img: FOTOS[modal.i % NF].url } : RECUERDOS[modal.i % NF]) : null;
@@ -385,23 +399,13 @@ function App({ G }) {
           </motion.div>
         </motion.div>
       )}</AnimatePresence>
-      <AnimatePresence>{tour >= 0 && ESTS[tour] && !modal && !wrap && (
-        <motion.div key={tour} className="tour-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={{ type: 'spring', stiffness: 160, damping: 18 }}>
-          <span className="tour-num">{tour + 1} de {ESTS.length}</span>
-          <b>{ESTS[tour][1]}</b><span>{ESTS[tour][2]}</span>
-          <div className="tour-acc">
-            <button className="boton chico" onClick={() => { esc.current.pausarRecorrido(true); const k = ESTS[tour][0]; accion(k === 'librero' ? 'libro:' + (leidos % Math.max(1, G.mensajes.length)) : k); }}>Abrir</button>
-            <button className="boton chico claro" onClick={() => esc.current.detenerRecorrido()}>Detener</button>
-          </div>
-        </motion.div>
-      )}</AnimatePresence>
       <AnimatePresence>{wrap && <Wrapped G={G} onCerrar={fin => { setWrap(false); if (esc.current) esc.current.pausarRecorrido(false); }} />}</AnimatePresence>
       {/* burbuja de PLAY que flota en la orilla izquierda: recorrido automático */}
-      <AnimatePresence>{listo && tour < 0 && !modal && (
-        <motion.button className="burbuja-play" aria-label="Recorrido automático" onClick={iniciarTour}
+      <AnimatePresence>{listo && !AUTO && (tour >= 0 || !modal) && (
+        <motion.button className={'burbuja-play' + (tour >= 0 ? ' stop' : '')} aria-label={tour >= 0 ? 'Detener el recorrido' : 'Recorrido automático'} onClick={() => tour >= 0 ? detenerTour() : iniciarTour()}
           initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1, y: [0, -14, 0] }} exit={{ opacity: 0, scale: 0.4 }}
           transition={{ opacity: { duration: 0.3 }, scale: { type: 'spring', stiffness: 260, damping: 14 }, y: { duration: 2.6, repeat: Infinity, ease: 'easeInOut' } }}
-          whileTap={{ scale: 0.88 }}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg></motion.button>
+          whileTap={{ scale: 0.88 }}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>{tour >= 0 ? <rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor" /> : <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />}</svg></motion.button>
       )}</AnimatePresence>
       {/* barra de herramientas a la altura del logo */}
       <div className="herramientas" role="toolbar" aria-label="Herramientas del cuarto">
