@@ -166,6 +166,39 @@ function Llegada({ para, de, listo, onFin }) {
     </motion.div>
   );
 } // portada: recorrido automático sin fin
+/* ---------- abanico de fotos (fan of cards): la del frente grande y entera sobre blanco, las demás abiertas detrás ---------- */
+function Abanico({ fotos, inicio, onCerrar }) {
+  const [i, setI] = useState(inicio || 0), n = fotos.length;
+  const ir = d => setI(v => (v + d + n) % n);
+  useEffect(() => { const k = e => { if (e.key === 'ArrowRight') ir(1); if (e.key === 'ArrowLeft') ir(-1); if (e.key === 'Escape') onCerrar(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [n]);
+  const lado = Math.min(3, Math.floor((n - 1) / 2));
+  const cartas = [];
+  for (let d = -lado; d <= lado; d++) cartas.push({ d, k: (i + d + n * 10) % n });
+  if (n > 1 && n % 2 === 0 && lado < 3) cartas.push({ d: lado + 1, k: (i + lado + 1) % n });
+  return (
+    <motion.div className="abanico" onClick={e => e.stopPropagation()} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <button className="abanico-x" aria-label="Cerrar fotos" onClick={onCerrar}>✕</button>
+      <div className="abanico-mesa">
+        {cartas.sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).map(({ d, k }) => {
+          const f = fotos[k], frente = d === 0;
+          return (
+            <motion.div key={k} className={'carta-foto' + (frente ? ' frente' : '')} style={{ zIndex: 10 - Math.abs(d) }}
+              initial={false}
+              animate={{ rotate: d * 8, x: d * 14 + '%', y: Math.abs(d) * 6, scale: frente ? 1 : 0.94 - Math.abs(d) * 0.03, opacity: Math.abs(d) > 3 ? 0 : 1 }}
+              transition={{ type: 'spring', stiffness: 170, damping: 22 }}
+              drag={frente && n > 1 ? 'x' : false} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.6}
+              onDragEnd={(e, info) => { if (info.offset.x < -70 || info.velocity.x < -400) ir(1); else if (info.offset.x > 70 || info.velocity.x > 400) ir(-1); }}
+              onClick={() => { if (!frente) setI(k); }}>
+              <div className="carta-foto-in" style={f.img ? {} : { background: `linear-gradient(${f.c.join(',')})` }}>
+                {f.img && <img src={f.img} alt="" draggable={false} />}
+              </div>
+            </motion.div>
+          );
+        })}
+      </div>
+    </motion.div>
+  );
+}
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const leer = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 
@@ -389,6 +422,8 @@ function App({ G }) {
               <motion.div onClick={e => e.stopPropagation()} initial={{ y: 120, rotate: 8, opacity: 0 }} animate={{ y: 0, rotate: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 15 }}>
                 <Consola conectada={!!G.slug} onAbrir={([, h]) => { if (G.slug && !G.vista) setTimeout(() => { location.href = '/amor/?r=' + encodeURIComponent(G.slug) + '#' + h; }, 500); }} /><div className="fila-sec centro"><button className="boton" onClick={cerrar}>Guardar la consola</button></div>
               </motion.div>
+            ) : modal.tipo === 'cuadro' ? (
+              <Abanico fotos={FOTOS ? FOTOS.map(f => ({ img: f.url })) : RECUERDOS.map(r => ({ c: r.c }))} inicio={modal.i % NF} onCerrar={cerrar} />
             ) : modal.tipo === 'tv' ? (
               <motion.div className="tele" onClick={e => e.stopPropagation()} initial={{ scaleY: 0.02, scaleX: 0.6, opacity: 0 }} animate={{ scaleY: 1, scaleX: 1, opacity: 1 }} exit={{ scaleY: 0.02, scaleX: 0.4, opacity: 0, transition: { duration: 0.25 } }} transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}>
                 <div className="tele-pantalla">
@@ -419,17 +454,6 @@ function App({ G }) {
                   </motion.div></AnimatePresence>
                   {G.canciones.length > 1 && <div className="fila-sec"><button className="enlace" onClick={() => setModal({ tipo: 'lista', i: (modal.i + G.canciones.length - 1) % G.canciones.length })}>← Anterior</button><span className="contador">{modal.i + 1} / {G.canciones.length}</span><button className="enlace" onClick={() => setModal({ tipo: 'lista', i: (modal.i + 1) % G.canciones.length })}>Siguiente →</button></div>}
                 </>}
-                {modal.tipo === 'cuadro' && R && (
-                  <>
-                    <AnimatePresence mode="wait"><motion.div key={modal.i} className="foto" style={R.img ? { backgroundImage: `url("${R.img}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : { background: `linear-gradient(${R.c.join(',')})` }} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} /></AnimatePresence>
-                    <p className="saludo">{R.t}</p>{R.h && <p>{R.h}</p>}
-                    <div className="fila-sec">
-                      <button className="enlace" onClick={() => setModal({ tipo: 'cuadro', i: (modal.i + NF - 1) % NF })}>← Anterior</button>
-                      <span className="contador">{modal.i % NF + 1} / {NF}</span>
-                      <button className="enlace" onClick={() => setModal({ tipo: 'cuadro', i: (modal.i + 1) % NF })}>Siguiente →</button>
-                    </div>
-                  </>
-                )}
                 {modal.tipo === 'reloj' && <TiempoJuntos desde={G.desde} titulo={G.tipo === 'amistad' ? 'Somos amigos hace' : G.tipo === 'familia' ? 'Nuestro tiempo juntos' : 'Llevamos juntos'} />}
                 {modal.tipo === 'calendario' && <Planner slug={G.slug} ses={G.ses} />}
                 {modal.tipo === 'persiana' && <><p className="saludo">La persiana</p><p>Detrás está la vista al mar.</p><div className="fila-sec centro"><button className="boton" onClick={() => { setModal(null); setWrap(true); }}>Ver nuestro Wrapped</button><button className="boton claro" onClick={() => { esc.current.persiana(false); cerrar(); }}>Subir la persiana</button></div></>}
