@@ -37,8 +37,18 @@ const CONSTELACIONES = [
   [[0.55, 0.62], [0.60, 0.58], [0.66, 0.61], [0.63, 0.68], [0.57, 0.70], [0.55, 0.62]],
   [[0.25, 0.62], [0.30, 0.66], [0.34, 0.72], [0.40, 0.70]],
 ];
+/* subtítulos que acompañan el encendido de las constelaciones (segundos desde que se abre) */
+const SUBTITULOS = [
+  [0.2, 'Este es el cielo de la noche que eligieron.'],
+  [1.0, 'Las estrellas más brillantes se unen con líneas: así nacen las constelaciones.'],
+  [2.4, 'Cada constelación se enciende una a una…'],
+  [3.7, '…como los momentos que han vivido juntos.'],
+  [5.4, 'Todas juntas dibujan su cielo. Ese que siempre será de los dos.'],
+];
 export function Telescopio({ fecha = DESDE, lugar = 'Santiago, Chile' }) {
   const ref = useRef(null);
+  const [sub, setSub] = useState(-1);
+  useEffect(() => { const ts = SUBTITULOS.map(([s], i) => setTimeout(() => setSub(i), s * 1000)); return () => ts.forEach(clearTimeout); }, []);
   useEffect(() => {
     const c = ref.current, d = Math.min(2, window.devicePixelRatio || 1), W = c.clientWidth; c.width = c.height = W * d;
     const x = c.getContext('2d'); x.scale(d, d);
@@ -80,6 +90,7 @@ export function Telescopio({ fecha = DESDE, lugar = 'Santiago, Chile' }) {
         <canvas ref={ref} />
         <div className="ocular-borde" />
       </motion.div>
+      <div className="subtitulo" aria-live="polite"><AnimatePresence mode="wait">{sub >= 0 && <motion.p key={sub} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.35 }}>{SUBTITULOS[sub][1]}</motion.p>}</AnimatePresence></div>
       <p className="saludo claro">El cielo de esa noche</p>
       <p className="cielo-txt">{fecha.toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' })} · {lugar}</p>
       <p className="cielo-nota">En el regalo se dibuja el cielo real de la fecha y el lugar que elijan.</p>
