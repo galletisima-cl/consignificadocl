@@ -306,7 +306,7 @@ function App({ G }) {
     if (k === 'librero') { const n = Math.max(1, G.mensajes.length); for (let j = 0; j < n; j++) luego(() => accion('libro:' + j), j * 5200); luego(seguir, n * 5200); return; }
     if (k === 'calendario') { setModal({ tipo: 'calendario', lista: true }); luego(seguir, 8000); return; }
     if (k === 'consola') { setModal({ tipo: 'consola', demo: true }); luego(seguir, 15500); return; }
-    if (k === 'telescopio') { accion('telescopio'); luego(seguir, 7500); return; }
+    if (k === 'telescopio') { accion('telescopio'); luego(seguir, 44000); return; }
     accion(k);
     luego(seguir, DUR[k] || 6000);
   };

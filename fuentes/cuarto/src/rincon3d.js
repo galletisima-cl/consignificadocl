@@ -99,7 +99,11 @@ const texBrillo = () => lienzo(64, 64, (x) => { const g = x.createRadialGradient
 /* Madrugada 04:00–07:59 · Día 08:00–15:59 · Tarde 16:00–19:59 · Noche 20:00–03:59 */
 export const momentoDeHora = (h = new Date().getHours()) => (h >= 4 && h < 8 ? 'madrugada' : h >= 8 && h < 16 ? 'manana' : h >= 16 && h < 20 ? 'tarde' : 'noche');
 /* la ventana del mar muestra la hora contraria a la del cuarto */
-const OPUESTO = { manana: 'noche', noche: 'manana', tarde: 'madrugada', madrugada: 'tarde' };
+/* el sol sale por la cordillera (madrugada) y se pone en el mar (tarde): para que no haya dos soles,
+   la ventana del mar muestra la tarde mientras el sol se pone y la noche mientras sale */
+const OPUESTO = { manana: 'noche', noche: 'manana', tarde: 'tarde', madrugada: 'noche' };
+/* avance del sol dentro de un tramo de horas (0 al empezar, 1 al terminar); ?sol=0.5 lo fija para probar */
+const avanceSol = (ini, fin) => { try { const q = new URLSearchParams(location.search).get('sol'); if (q !== null && q !== '') return Math.max(0, Math.min(1, +q)); } catch (e) {} const d = new Date(), h = d.getHours() + d.getMinutes() / 60; return Math.max(0, Math.min(1, (h - ini) / (fin - ini))); };
 const MOMENTOS = {
   manana: { cielo: ['#2f6fd0', '#6aa6e6', '#bcdcf6'], sol: ['#fff2da', 3.2, [-8, 8, -14]], hemi: ['#fff3e6', '#d4ae86', 1.25], fondo: '#f6e6d6', expo: 1.05, nube: 0.55, lamp: 0, estrellas: 0 },
   tarde: { cielo: ['#7fa2d8', '#f6c49a', '#ffd6a0'], sol: ['#ffcf8f', 3.6, [9, 5.5, -14]], hemi: ['#ffe2c4', '#c99a6b', 1.0], fondo: '#f3dcc6', expo: 1.05, nube: 0.45, lamp: 0.25, estrellas: 0 },
@@ -145,13 +149,14 @@ const texCordillera = (lejos = false) => lienzo(lejos ? 2048 : 3072, 448, (x, w,
   x.restore(); x.restore();
 });
 /* vista al mar: cielo + mar con reflejo del sol o la luna */
-const texMar = M => lienzo(1024, 512, (x, w, h) => {
+const texMar = (M, puesta = null) => lienzo(1024, 512, (x, w, h) => {
   const hz = h * 0.56, noche = !!M.estrellas;
   const g = x.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, M.cielo[0]); g.addColorStop(0.7, M.cielo[1]); g.addColorStop(1, M.cielo[2]); x.fillStyle = g; x.fillRect(0, 0, w, hz);
   if (noche) for (let i = 0; i < 220; i++) { x.fillStyle = `rgba(255,255,255,${0.3 + Math.random() * 0.7})`; x.beginPath(); x.arc(Math.random() * w, Math.random() * hz * 0.85, Math.random() * 1.2 + 0.2, 0, 7); x.fill(); }
-  const sx = w * 0.62, sy = hz - (noche ? 120 : 70), sr = noche ? 26 : 46;
+  const sx = puesta != null ? w * 0.5 : w * 0.62, sr = noche ? 26 : 46, sy = puesta != null ? hz - 170 + 205 * puesta : hz - (noche ? 120 : 70);
+  if (puesta != null) { const rb = x.createLinearGradient(0, hz * 0.4, 0, hz); rb.addColorStop(0, 'rgba(255,140,90,0)'); rb.addColorStop(1, `rgba(255,120,70,${0.25 + 0.45 * puesta})`); x.fillStyle = rb; x.fillRect(0, 0, w, hz); }
   const halo = x.createRadialGradient(sx, sy, 0, sx, sy, sr * 4); halo.addColorStop(0, noche ? 'rgba(220,230,255,.55)' : 'rgba(255,236,190,.8)'); halo.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = halo; x.fillRect(0, 0, w, hz);
-  x.fillStyle = noche ? '#eef2ff' : '#fff3d6'; x.beginPath(); x.arc(sx, sy, sr, 0, 7); x.fill();
+  x.fillStyle = noche ? '#eef2ff' : puesta != null ? `rgb(255,${Math.round(220 - 90 * puesta)},${Math.round(150 - 90 * puesta)})` : '#fff3d6'; x.beginPath(); x.arc(sx, sy, sr, 0, 7); x.fill();
   const m = x.createLinearGradient(0, hz, 0, h); m.addColorStop(0, noche ? '#27325e' : '#5fa7cf'); m.addColorStop(1, noche ? '#0a0f2a' : '#1f5f8f'); x.fillStyle = m; x.fillRect(0, hz, w, h - hz);
   for (let y = hz + 2; y < h; y += 3) { const a = (y - hz) / (h - hz), ancho = 30 + a * 160; x.fillStyle = noche ? `rgba(220,230,255,${0.35 - a * 0.25})` : `rgba(255,240,200,${0.55 - a * 0.35})`; x.fillRect(sx - ancho / 2 + Math.sin(y * 0.7) * 10 * a, y, ancho * (0.4 + Math.random() * 0.6), 1.2); }
   x.fillStyle = noche ? 'rgba(180,190,230,.25)' : 'rgba(255,255,255,.55)'; x.fillRect(0, hz - 1, w, 2);
@@ -251,6 +256,10 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const baseC = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), baseM); baseC.position.set(0, -1.37 - 15, -19.02); esc.add(baseC);
   const lejosM = new THREE.MeshBasicMaterial({ map: texCordillera(true), transparent: true, opacity: 0.92, fog: false });
   const lejana = new THREE.Mesh(new THREE.PlaneGeometry(110, 10), lejosM); lejana.position.set(0, 3.8, -21); esc.add(lejana);
+  /* sol que sale por detrás de la cordillera en la madrugada */
+  const solDisco = new THREE.Mesh(new THREE.CircleGeometry(0.85, 40), new THREE.MeshBasicMaterial({ color: '#ffb35c', fog: false }));
+  const solHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBrillo(), color: '#ff8a3d', transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  solHalo.scale.set(10, 10, 1); const solFondo = new THREE.Group(); solFondo.add(solHalo, solDisco); solFondo.position.set(1.4, 0, -21.6); solFondo.visible = false; esc.add(solFondo);
 
   /* alfombra y plantas */
   add(new THREE.CylinderGeometry(2.3, 2.3, 0.03, 48), mat('#f2bcc3', 1), [-1.6, 0.015, 0.7], { cast: false });
@@ -620,7 +629,8 @@ export function crearEscena(canvas, avisar, opts = {}) {
   let momentoActual = null;
   const aplicarMomento = m => {
     const M = MOMENTOS[m] || MOMENTOS.manana; momentoActual = m;
-    marMat.map.dispose(); marMat.map = texMar(MOMENTOS[OPUESTO[m] || 'noche']); marMat.needsUpdate = true;
+    marMat.map.dispose(); marMat.map = texMar(MOMENTOS[OPUESTO[m] || 'noche'], m === 'tarde' ? avanceSol(16, 20) : null); marMat.needsUpdate = true; st.marHora = Date.now();
+    solFondo.visible = m === 'madrugada';
     { const tinte = { manana: '#ffffff', tarde: '#f2d6c4', noche: '#4a5688', madrugada: '#39457a' }[m] || '#ffffff';
       montM.color.set(tinte); lejosM.color.set(tinte); baseM.color.set('#142c78').multiply(new THREE.Color(tinte)); }
     /* el telescopio apunta siempre a la ventana que está de noche o de madrugada */
@@ -719,6 +729,8 @@ export function crearEscena(canvas, avisar, opts = {}) {
     { const v = dt * 0.42; PER.t = PER.meta > PER.t ? Math.min(PER.meta, PER.t + v) : Math.max(PER.meta, PER.t - v * 1.3); ponerPersiana(); if (PER.avisar && PER.t === PER.meta) { PER.avisar = false; avisar(PER.meta ? 'persiana:abajo' : 'persiana:arriba'); } }
     /* el telescopio gira despacio (slerp) hacia la ventana que está de noche */
     teleGuia.position.set(1.55, 1.3, 14.4); teleGuia.lookAt(teleMeta); teleGuia.rotateY(Math.PI); cabeza.quaternion.slerp(teleGuia.quaternion, 1 - Math.pow(0.35, dt));
+    if (solFondo.visible) solFondo.position.y = -0.6 + avanceSol(4, 8) * 8.6;
+    if (momentoActual === 'tarde' && Date.now() - (st.marHora || 0) > 60000) { marMat.map.dispose(); marMat.map = texMar(MOMENTOS.tarde, avanceSol(16, 20)); marMat.needsUpdate = true; st.marHora = Date.now(); }
     olasT.offset.x = (t * 0.008) % 1; olasT.offset.y = Math.sin(t * 0.6) * 0.004;
     const enfocado = st.foco && FOCOS[st.foco];
     if (st.libre && !enfocado) {

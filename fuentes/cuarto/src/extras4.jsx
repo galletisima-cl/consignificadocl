@@ -31,69 +31,80 @@ export function TiempoJuntos({ desde = DESDE, titulo = 'Llevamos juntos' }) {
 }
 
 /* ---------- telescopio: mapa de estrellas ---------- */
-const CONSTELACIONES = [
-  [[0.30, 0.30], [0.36, 0.34], [0.42, 0.33], [0.47, 0.38], [0.44, 0.46], [0.50, 0.50]],
-  [[0.60, 0.22], [0.64, 0.28], [0.70, 0.27], [0.74, 0.33]],
-  [[0.55, 0.62], [0.60, 0.58], [0.66, 0.61], [0.63, 0.68], [0.57, 0.70], [0.55, 0.62]],
-  [[0.25, 0.62], [0.30, 0.66], [0.34, 0.72], [0.40, 0.70]],
-];
-/* subtítulos que acompañan el encendido de las constelaciones (segundos desde que se abre) */
-const SUBTITULOS = [
-  [0.2, 'Este es el cielo de la noche que eligieron.'],
-  [1.0, 'Las estrellas más brillantes se unen con líneas: así nacen las constelaciones.'],
-  [2.4, 'Cada constelación se enciende una a una…'],
-  [3.7, '…como los momentos que han vivido juntos.'],
-  [5.4, 'Todas juntas dibujan su cielo. Ese que siempre será de los dos.'],
-];
+/* constelaciones del cielo de Chile: cada una es una lista de trazos [[x, y], ...] en un cuadrado de 0 a 1; b = estrella destacada */
+const CONST = {
+  orion: { n: 'Orión', d: 'Orión, el cazador. Sus tres estrellas del centro son las Tres Marías.', l: [[[0.22, 0.22], [0.27, 0.33], [0.22, 0.45]], [[0.36, 0.2], [0.31, 0.34], [0.37, 0.44]], [[0.27, 0.33], [0.29, 0.335], [0.31, 0.34]], [[0.22, 0.22], [0.36, 0.2]]] },
+  can: { n: 'el Can Mayor', d: 'El Can Mayor, con Sirio: la estrella más brillante de todo el cielo.', b: [0.17, 0.58], l: [[[0.17, 0.58], [0.15, 0.65], [0.19, 0.72], [0.25, 0.76]], [[0.19, 0.72], [0.24, 0.68], [0.17, 0.58]]] },
+  cruz: { n: 'la Cruz del Sur', d: 'La Cruz del Sur, la que siempre muestra dónde está el sur.', l: [[[0.66, 0.17], [0.67, 0.34]], [[0.6, 0.265], [0.73, 0.25]]] },
+  tauro: { n: 'Tauro', d: 'Tauro, el toro, con Aldebarán: su estrella anaranjada.', b: [0.47, 0.52], l: [[[0.4, 0.44], [0.47, 0.52], [0.53, 0.45]], [[0.47, 0.52], [0.48, 0.6]]] },
+  escorpio: { n: 'Escorpio', d: 'Escorpio, el escorpión, con Antares: su corazón rojo.', b: [0.33, 0.33], l: [[[0.27, 0.22], [0.31, 0.28], [0.33, 0.33], [0.35, 0.4], [0.36, 0.47], [0.34, 0.53], [0.29, 0.56], [0.25, 0.54]]] },
+  sagitario: { n: 'Sagitario', d: 'Sagitario, el arquero, que apunta al centro de la Vía Láctea.', l: [[[0.45, 0.58], [0.52, 0.56], [0.55, 0.63], [0.48, 0.66], [0.45, 0.58]], [[0.52, 0.56], [0.5, 0.5]]] },
+  centauro: { n: 'el Centauro', d: 'El Centauro: sus dos estrellas más brillantes apuntan a la Cruz del Sur.', b: [0.83, 0.4], l: [[[0.83, 0.4], [0.78, 0.42], [0.74, 0.47], [0.7, 0.56]]] },
+};
+/* según el mes se ven unas u otras (de noviembre a abril, las de verano; de mayo a octubre, las de invierno) */
+const bajar = c => ({ ...c, b: c.b && [c.b[0], 0.2 + c.b[1] * 0.78], l: c.l.map(tr => tr.map(([a, b]) => [a, 0.2 + b * 0.78])) }); /* deja espacio arriba para el título */
+const delCielo = f => { const m = f.getMonth(); return ((m >= 10 || m <= 3) ? ['cruz', 'orion', 'can', 'tauro'] : ['cruz', 'escorpio', 'sagitario', 'centauro']).map(k => bajar(CONST[k])); };
+const T_INTRO = 10, T_CADA = 5.5, T_DIBUJO = 1.8;
 export function Telescopio({ fecha = DESDE, lugar = 'Santiago, Chile' }) {
   const ref = useRef(null);
+  const lista = useMemo(() => delCielo(fecha), [fecha]);
+  const fechaTxt = fecha.toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
+  /* subtítulos: pausados, uno a la vez (segundos desde que se abre) */
+  const SUBS = useMemo(() => [
+    [0.6, `Esto es un mapa de estrellas: el cielo tal como se veía sobre ${lugar.split(',')[0]}.`],
+    [5.2, 'Las estrellas más brillantes se unen con líneas imaginarias. Así se forman las constelaciones.'],
+    ...lista.map((c, i) => [T_INTRO + i * T_CADA, c.d]),
+    [T_INTRO + lista.length * T_CADA + 0.5, `Son las mismas constelaciones que alumbraron su noche del ${fechaTxt}.`],
+    [T_INTRO + lista.length * T_CADA + 6, 'Un cielo que siempre será de los dos.'],
+  ], [lista]);
   const [sub, setSub] = useState(-1);
-  useEffect(() => { const ts = SUBTITULOS.map(([s], i) => setTimeout(() => setSub(i), s * 1000)); return () => ts.forEach(clearTimeout); }, []);
+  const subRef = useRef(-1); /* los subtítulos siguen el reloj del dibujo, así van siempre sincronizados */
   useEffect(() => {
     const c = ref.current, d = Math.min(2, window.devicePixelRatio || 1), W = c.clientWidth; c.width = c.height = W * d;
     const x = c.getContext('2d'); x.scale(d, d);
     let sem = 7; const r = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
-    const est = Array.from({ length: 420 }, () => ({ a: r() * W, b: r() * W, s: r() * r() * 2.2 + 0.3, f: r() * 6 }));
+    const est = Array.from({ length: 520 }, () => ({ a: r() * W, b: r() * W, s: r() * r() * 2.2 + 0.3, f: r() * 6 }));
+    const largo = tr => tr.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - tr[i][0], p[1] - tr[i][1]), 0);
     let vivo = true, t0 = null;
-    const largo = k => k.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - k[i][0], p[1] - k[i][1]), 0);
     const pintar = t => {
-      if (t0 == null) t0 = t; const ts = (t - t0) / 1000;
-      if (!vivo) return;
+      if (!vivo) return; if (t0 == null) t0 = t; const ts = (t - t0) / 1000;
+      { let k = -1; SUBS.forEach(([s0], i) => { if (ts >= s0) k = i; }); if (k !== subRef.current) { subRef.current = k; setSub(k); } }
       const g = x.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2); g.addColorStop(0, '#16204a'); g.addColorStop(1, '#05081c');
       x.fillStyle = g; x.fillRect(0, 0, W, W);
       x.fillStyle = 'rgba(190,180,255,.07)'; x.save(); x.translate(W / 2, W / 2); x.rotate(-0.6); x.beginPath(); x.ellipse(0, 0, W * 0.6, W * 0.12, 0, 0, 7); x.fill(); x.restore();
       est.forEach(e => { x.globalAlpha = 0.5 + 0.5 * Math.sin(t / 700 + e.f); x.fillStyle = '#fff'; x.beginPath(); x.arc(e.a, e.b, e.s, 0, 7); x.fill(); });
       x.globalAlpha = 1;
-      /* cada constelación se dibuja trazo a trazo y resplandece al completarse (glow que se apaga de a poco) */
-      CONSTELACIONES.forEach((k, n) => {
-        const ini = 1.0 + n * 0.9, p = Math.max(0, Math.min(1, (ts - ini) / 1.1)), L = largo(k);
+      /* cada constelación se dibuja trazo a trazo cuando su subtítulo aparece, resplandece (glow) y queda encendida */
+      lista.forEach((k, n) => {
+        const ini = T_INTRO + n * T_CADA, p = Math.max(0, Math.min(1, (ts - ini) / T_DIBUJO));
         if (p <= 0) return;
-        const brillo = Math.max(0, 1 - Math.max(0, ts - ini - 1.1) / 1.6), resp = 0.25 + 0.15 * Math.sin(ts * 1.6 + n);
-        x.save(); x.shadowColor = '#ffd27a'; x.shadowBlur = 6 + 18 * brillo;
-        x.strokeStyle = `rgba(255,214,150,${0.45 + 0.5 * brillo + resp * 0.2})`; x.lineWidth = 1.2 + 1.3 * brillo;
-        let falta = L * p; x.beginPath(); x.moveTo(k[0][0] * W, k[0][1] * W);
-        const vistos = [k[0]];
-        for (let i = 1; i < k.length && falta > 0; i++) { const [a0, b0] = k[i - 1], [a1, b1] = k[i], seg = Math.hypot(a1 - a0, b1 - b0), f = Math.min(1, falta / seg); x.lineTo((a0 + (a1 - a0) * f) * W, (b0 + (b1 - b0) * f) * W); falta -= seg; if (f >= 1) vistos.push(k[i]); }
-        x.stroke();
-        vistos.forEach(([a, b]) => { x.fillStyle = '#fff3d0'; x.beginPath(); x.arc(a * W, b * W, 2.4 + 1.6 * brillo, 0, 7); x.fill(); });
+        const brillo = Math.max(0, 1 - Math.max(0, ts - ini - T_DIBUJO) / 2.5);
+        x.save(); x.shadowColor = '#ffd27a'; x.shadowBlur = 6 + 20 * brillo;
+        x.strokeStyle = `rgba(255,214,150,${0.55 + 0.45 * brillo})`; x.lineWidth = 1.3 + 1.4 * brillo; x.lineCap = 'round';
+        const total = k.l.reduce((a, tr) => a + largo(tr), 0); let falta = total * p;
+        k.l.forEach(tr => {
+          if (falta <= 0) return; x.beginPath(); x.moveTo(tr[0][0] * W, tr[0][1] * W); const vistos = [tr[0]];
+          for (let i = 1; i < tr.length && falta > 0; i++) { const [a0, b0] = tr[i - 1], [a1, b1] = tr[i], seg = Math.hypot(a1 - a0, b1 - b0), f = Math.min(1, falta / seg); x.lineTo((a0 + (a1 - a0) * f) * W, (b0 + (b1 - b0) * f) * W); falta -= seg; if (f >= 1) vistos.push(tr[i]); }
+          x.stroke(); vistos.forEach(([a, b]) => { x.fillStyle = '#fff3d0'; x.beginPath(); x.arc(a * W, b * W, 2.4 + 1.6 * brillo, 0, 7); x.fill(); });
+        });
+        if (k.b && p >= 1) { x.fillStyle = '#ffe2a8'; x.beginPath(); x.arc(k.b[0] * W, k.b[1] * W, 4 + 2 * brillo, 0, 7); x.fill(); }
+        if (p >= 1) { const [a, b] = k.l[0][0]; x.shadowBlur = 0; x.globalAlpha = 0.85; x.fillStyle = '#ffe9c4'; x.font = `600 ${Math.max(11, W * 0.03)}px Mulish, sans-serif`; x.fillText(k.n[0].toUpperCase() + k.n.slice(1), a * W + 6, b * W - 8); x.globalAlpha = 1; }
         x.restore();
       });
-      x.fillStyle = '#fff6d8'; x.beginPath(); x.arc(W * 0.78, W * 0.72, W * 0.05, 0, 7); x.fill(); x.fillStyle = '#05081c'; x.beginPath(); x.arc(W * 0.8, W * 0.705, W * 0.045, 0, 7); x.fill();
+      x.fillStyle = '#fff6d8'; x.beginPath(); x.arc(W * 0.8, W * 0.78, W * 0.045, 0, 7); x.fill(); x.fillStyle = '#05081c'; x.beginPath(); x.arc(W * 0.82, W * 0.765, W * 0.04, 0, 7); x.fill();
       requestAnimationFrame(pintar);
     };
     requestAnimationFrame(pintar);
     return () => { vivo = false; };
-  }, []);
+  }, [lista, SUBS]);
   return (
     <div className="telescopio-vista">
       <motion.div className="ocular" initial={{ clipPath: 'circle(0% at 50% 50%)' }} animate={{ clipPath: 'circle(50% at 50% 50%)' }} transition={{ duration: 1.1, ease: [0.3, 0.7, 0.2, 1] }}>
         <canvas ref={ref} />
         <div className="ocular-borde" />
+        <div className="ocular-titulo"><p className="saludo claro">El cielo de esa noche</p><p className="cielo-txt">{fechaTxt} · {lugar}</p></div>
       </motion.div>
-      <div className="subtitulo" aria-live="polite"><AnimatePresence mode="wait">{sub >= 0 && <motion.p key={sub} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.35 }}>{SUBTITULOS[sub][1]}</motion.p>}</AnimatePresence></div>
-      <p className="saludo claro">El cielo de esa noche</p>
-      <p className="cielo-txt">{fecha.toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' })} · {lugar}</p>
-      <p className="cielo-nota">En el regalo se dibuja el cielo real de la fecha y el lugar que elijan.</p>
+      <div className="subtitulo" aria-live="polite"><AnimatePresence mode="wait">{sub >= 0 && <motion.p key={sub} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.45 }}>{SUBS[sub][1]}</motion.p>}</AnimatePresence></div>
     </div>
   );
 }

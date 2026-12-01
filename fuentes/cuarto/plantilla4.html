@@ -91,7 +91,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .pv-miso{position:relative;width:150px;height:70px;overflow:hidden}.pv-miso .onigiri{position:absolute;left:20px;top:22px;width:24px;height:24px;background:#0f380f;clip-path:polygon(50% 0,100% 100%,0 100%)}
 .pv-miso .tubos{position:absolute;left:60px;top:0;width:18px;height:70px;background:linear-gradient(#306230 0 35%,transparent 35% 65%,#306230 65%)}
 .pv-puzzle{display:grid;grid-template-columns:repeat(3,22px);gap:2px}.pv-puzzle span{width:22px;height:22px;background:#306230;border:1px solid #0f380f}
-.subtitulo{min-height:48px;display:flex;align-items:center;justify-content:center;margin:10px 0 0;padding:0 8px}.subtitulo p{margin:0;padding:6px 12px;border-radius:10px;background:rgba(0,0,0,.45);color:#fff6e0;font:600 14px/1.35 Mulish,sans-serif;text-align:center;max-width:330px}
+.subtitulo{min-height:76px;display:flex;align-items:center;justify-content:center;margin:4px 0 8px;padding:0 6px}.subtitulo p{margin:0;padding:8px 14px;border-radius:12px;background:rgba(0,0,0,.5);color:#fff6e0;font:600 16px/1.4 Mulish,sans-serif;text-align:center;max-width:470px}
 .giro.on{background:#c3163f;color:#fff;border-color:#c3163f}
 .pista{position:fixed;z-index:6;top:auto;bottom:max(22px,4vh);pointer-events:none;left:0;right:0;margin:0 auto;width:max-content;max-width:88vw;text-align:center;padding:8px 14px;border-radius:12px;background:rgba(59,10,28,.78);color:#fff;font-size:14px}
 .tarjeta .fila{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
@@ -139,8 +139,10 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .juntos-celda b{display:block;font:700 clamp(26px,7vw,38px)/1 Arima,serif;color:#8e0d2c}
 .juntos-celda span{font-size:12px;color:#7a5560}
 .juntos-desde{font:500 20px Caveat,cursive;color:#7a5560;margin:4px 0 0}
-.hoja-noche{width:min(94vw,440px);padding:22px;border-radius:24px;background:radial-gradient(ellipse at 50% 0%,#24305e,#0b1030);color:#e8ecff;text-align:center;box-shadow:0 30px 60px rgba(0,0,0,.5)}
-.ocular{position:relative;width:min(80vw,340px);aspect-ratio:1;margin:0 auto 14px;border-radius:50%;overflow:hidden}
+.hoja-noche{width:min(96vw,580px);padding:16px 14px 18px;border-radius:24px;background:radial-gradient(ellipse at 50% 0%,#24305e,#0b1030);color:#e8ecff;text-align:center;box-shadow:0 30px 60px rgba(0,0,0,.5)}
+.ocular{position:relative;width:min(90vw,530px,62vh);aspect-ratio:1;margin:0 auto 10px;border-radius:50%;overflow:hidden}
+.ocular-titulo{position:absolute;left:0;right:0;top:11%;text-align:center;pointer-events:none;text-shadow:0 2px 10px rgba(0,0,0,.9),0 0 2px #000}
+.ocular-titulo .saludo{margin:0;font-size:clamp(22px,6.4vw,34px)}.ocular-titulo .cielo-txt{margin:2px 0 0;font-size:clamp(12px,3.4vw,15px)}
 .ocular canvas{width:100%;height:100%;display:block}
 .ocular-borde{position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 40px 18px rgba(0,0,0,.8),0 0 0 6px #b98a4a}
 .cielo-txt{margin:2px 0;font-weight:700}
