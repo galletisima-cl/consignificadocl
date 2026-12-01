@@ -368,7 +368,6 @@ function App({ G }) {
       {SIN_INTRO ? <AnimatePresence>{!listo && <motion.div className="cargando" exit={{ opacity: 0, transition: { duration: 1.2 } }}><span className="mano">Preparando el rincón…</span></motion.div>}</AnimatePresence>
         : intro && <Llegada para={G.para} de={G.de} listo={listo} onFin={() => setIntro(false)} />}
       <div className="marca"><span className="mano">Para {G.para || "ti"}</span><span>con cariño, {G.de || "alguien que te quiere"}</span>{leidos > 0 && <span className="leidos">{leidos} de {G.mensajes.length} libros abiertos</span>}</div>
-      {G.slug && !G.vista && <button className="mas" onClick={() => setMas(true)} aria-label="Más opciones">☰ Más</button>}
       <AnimatePresence>{mas && (
         <motion.div className="velo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMas(false)}>
           <motion.div className="hoja menu-mas" onClick={e => e.stopPropagation()} initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 18 }}>
@@ -386,7 +385,6 @@ function App({ G }) {
           </motion.div>
         </motion.div>
       )}</AnimatePresence>
-      {listo && tour < 0 && <button className="tour-btn" onClick={iniciarTour}>▶ Recorrido</button>}
       <AnimatePresence>{tour >= 0 && ESTS[tour] && !modal && !wrap && (
         <motion.div key={tour} className="tour-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={{ type: 'spring', stiffness: 160, damping: 18 }}>
           <span className="tour-num">{tour + 1} de {ESTS.length}</span>
@@ -398,7 +396,12 @@ function App({ G }) {
         </motion.div>
       )}</AnimatePresence>
       <AnimatePresence>{wrap && <Wrapped G={G} onCerrar={fin => { setWrap(false); if (esc.current) esc.current.pausarRecorrido(false); }} />}</AnimatePresence>
-      <button className={'giro' + (giro ? ' on' : '')} onClick={alternarGiro} aria-pressed={giro}>{giro ? 'Movimiento activado' : 'Mover con el celular'}</button>
+      {/* barra de herramientas a la altura del logo */}
+      <div className="herramientas" role="toolbar" aria-label="Herramientas del cuarto">
+        {listo && tour < 0 && <button className="herr" onClick={iniciarTour}><span>▶</span><small>Recorrido</small></button>}
+        <button className={'herr' + (giro ? ' on' : '')} onClick={alternarGiro} aria-pressed={giro} aria-label="Mover con el celular"><span>📱</span><small>{giro ? 'Moviendo' : 'Mover'}</small></button>
+        {G.slug && !G.vista && <button className="herr" onClick={() => setMas(true)} aria-label="Más opciones"><span>☰</span><small>Más</small></button>}
+      </div>
       {listo && <Flechas esc={esc} oculto={!!foco || !!modal || tour >= 0} />}
       <AnimatePresence>{(avisoGiro || (pista && listo && tour < 0) || (foco && !modal && tour < 0)) && <motion.div className="pista" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>{avisoGiro || (foco ? 'Toca otra vez para abrir · toca fuera para volver' : 'Desliza para girar · arriba o abajo para caminar · toca el piso para ir ahí · toca lo dorado')}</motion.div>}</AnimatePresence>
 

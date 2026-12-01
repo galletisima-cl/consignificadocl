@@ -69,6 +69,10 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .carta-foto.frente{cursor:grab}.carta-foto.frente:active{cursor:grabbing}
 .carta-foto-in{width:100%;height:100%;padding:12px;background:#fff;border-radius:6px;box-shadow:0 22px 50px rgba(40,20,10,.35),0 2px 6px rgba(0,0,0,.12)}
 .carta-foto-in img{display:block;width:100%;height:100%;object-fit:contain;background:#fff;border-radius:2px;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.herramientas{position:fixed;z-index:6;top:12px;right:12px;display:flex;gap:2px;padding:4px;border-radius:16px;border:1px solid rgba(255,255,255,.8);background:rgba(255,250,243,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 6px 18px rgba(90,50,30,.14)}
+.herr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:54px;height:46px;padding:0 6px;border:0;border-radius:12px;background:transparent;color:#3b0a1c;cursor:pointer;transition:background .2s,color .2s}
+.herr span{font-size:17px;line-height:1}.herr small{font:700 10.5px/1.1 Mulish,sans-serif;letter-spacing:.01em}
+.herr:active{transform:scale(.95)}.herr.on{background:#c3163f;color:#fff}
 .giro.on{background:#c3163f;color:#fff;border-color:#c3163f}
 .pista{position:fixed;z-index:6;top:auto;bottom:max(22px,4vh);pointer-events:none;left:0;right:0;margin:0 auto;width:max-content;max-width:88vw;text-align:center;padding:8px 14px;border-radius:12px;background:rgba(59,10,28,.78);color:#fff;font-size:14px}
 .tarjeta .fila{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
@@ -95,7 +99,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .punto-rec{width:10px;height:10px;border-radius:50%;background:#ff3b3b;margin-right:8px;animation:rec 1s infinite}
 @keyframes rec{50%{opacity:.2}}
 .error{color:#a0102e;font-size:14px}
-.regrabar{position:fixed;z-index:6;top:152px;right:14px;border:0;background:none;font:700 12px Mulish,sans-serif;color:#8e0d2c;text-decoration:underline;cursor:pointer}
+.regrabar{position:fixed;z-index:6;top:68px;right:14px;border:0;background:none;font:700 12px Mulish,sans-serif;color:#8e0d2c;text-decoration:underline;cursor:pointer}
 .leidos{margin-top:4px;font-size:12px;color:#8e0d2c;font-weight:700}
 .libro-abierto{width:min(94vw,560px)}
 .paginas{position:relative;display:grid;grid-template-columns:1fr 1fr;aspect-ratio:3/2;perspective:1400px;filter:drop-shadow(0 24px 30px rgba(0,0,0,.4))}
