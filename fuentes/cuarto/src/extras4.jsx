@@ -44,15 +44,30 @@ export function Telescopio({ fecha = DESDE, lugar = 'Santiago, Chile' }) {
     const x = c.getContext('2d'); x.scale(d, d);
     let sem = 7; const r = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
     const est = Array.from({ length: 420 }, () => ({ a: r() * W, b: r() * W, s: r() * r() * 2.2 + 0.3, f: r() * 6 }));
-    let vivo = true;
+    let vivo = true, t0 = null;
+    const largo = k => k.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - k[i][0], p[1] - k[i][1]), 0);
     const pintar = t => {
+      if (t0 == null) t0 = t; const ts = (t - t0) / 1000;
       if (!vivo) return;
       const g = x.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2); g.addColorStop(0, '#16204a'); g.addColorStop(1, '#05081c');
       x.fillStyle = g; x.fillRect(0, 0, W, W);
       x.fillStyle = 'rgba(190,180,255,.07)'; x.save(); x.translate(W / 2, W / 2); x.rotate(-0.6); x.beginPath(); x.ellipse(0, 0, W * 0.6, W * 0.12, 0, 0, 7); x.fill(); x.restore();
       est.forEach(e => { x.globalAlpha = 0.5 + 0.5 * Math.sin(t / 700 + e.f); x.fillStyle = '#fff'; x.beginPath(); x.arc(e.a, e.b, e.s, 0, 7); x.fill(); });
-      x.globalAlpha = 1; x.strokeStyle = 'rgba(255,214,150,.55)'; x.lineWidth = 1.2;
-      CONSTELACIONES.forEach(k => { x.beginPath(); k.forEach(([a, b], i) => (i ? x.lineTo : x.moveTo).call(x, a * W, b * W)); x.stroke(); k.forEach(([a, b]) => { x.fillStyle = '#ffe9b8'; x.beginPath(); x.arc(a * W, b * W, 2.6, 0, 7); x.fill(); }); });
+      x.globalAlpha = 1;
+      /* cada constelación se dibuja trazo a trazo y resplandece al completarse (glow que se apaga de a poco) */
+      CONSTELACIONES.forEach((k, n) => {
+        const ini = 1.0 + n * 0.9, p = Math.max(0, Math.min(1, (ts - ini) / 1.1)), L = largo(k);
+        if (p <= 0) return;
+        const brillo = Math.max(0, 1 - Math.max(0, ts - ini - 1.1) / 1.6), resp = 0.25 + 0.15 * Math.sin(ts * 1.6 + n);
+        x.save(); x.shadowColor = '#ffd27a'; x.shadowBlur = 6 + 18 * brillo;
+        x.strokeStyle = `rgba(255,214,150,${0.45 + 0.5 * brillo + resp * 0.2})`; x.lineWidth = 1.2 + 1.3 * brillo;
+        let falta = L * p; x.beginPath(); x.moveTo(k[0][0] * W, k[0][1] * W);
+        const vistos = [k[0]];
+        for (let i = 1; i < k.length && falta > 0; i++) { const [a0, b0] = k[i - 1], [a1, b1] = k[i], seg = Math.hypot(a1 - a0, b1 - b0), f = Math.min(1, falta / seg); x.lineTo((a0 + (a1 - a0) * f) * W, (b0 + (b1 - b0) * f) * W); falta -= seg; if (f >= 1) vistos.push(k[i]); }
+        x.stroke();
+        vistos.forEach(([a, b]) => { x.fillStyle = '#fff3d0'; x.beginPath(); x.arc(a * W, b * W, 2.4 + 1.6 * brillo, 0, 7); x.fill(); });
+        x.restore();
+      });
       x.fillStyle = '#fff6d8'; x.beginPath(); x.arc(W * 0.78, W * 0.72, W * 0.05, 0, 7); x.fill(); x.fillStyle = '#05081c'; x.beginPath(); x.arc(W * 0.8, W * 0.705, W * 0.045, 0, 7); x.fill();
       requestAnimationFrame(pintar);
     };
@@ -75,7 +90,7 @@ export function Telescopio({ fecha = DESDE, lugar = 'Santiago, Chile' }) {
 /* ---------- calendario: planner del año ---------- */
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const clave = (a, m, d) => `${a}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-export function Planner({ slug = null, ses = '' }) {
+export function Planner({ slug = null, ses = '', lista = false }) {
   const hoy = new Date(), anioHoy = hoy.getFullYear();
   const [anio, setAnio] = useState(anioHoy);
   const [items, setItems] = useState(null);
@@ -93,6 +108,20 @@ export function Planner({ slug = null, ses = '' }) {
   const quitar = async (k, i) => { if (slug) { const c = (items || []).filter(x => x.f === k)[i]; if (c) { try { await api({ tipo: 'borrar', id: c.id }); } catch (er) { setError(er.message); } } return; } const l = [...eventos[k]]; l.splice(i, 1); const n = { ...eventos }; if (l.length) n[k] = l; else delete n[k]; setEventos(n); guardar('rincon-eventos', n); };
   const proximos = Object.entries(eventos).filter(([k]) => k >= clave(anioHoy, hoy.getMonth(), hoy.getDate())).sort().slice(0, 5);
   const fmt = k => { const [a, m, d] = k.split('-').map(Number); return `${d} de ${MESES[m - 1].toLowerCase()}${a !== anioHoy ? ' ' + a : ''}`; };
+  if (lista) {
+    const todas = Object.entries(eventos).sort();
+    return (
+      <div className="planner lista">
+        <p className="saludo">Nuestros panoramas</p>
+        {items === null && slug ? <p className="planner-nota">Cargando…</p> : todas.length ? (
+          <div className="lista-fechas">{todas.map(([k, l], i) => (
+            <motion.div key={k} className="fecha-fila" initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + i * 0.18 }}>
+              <span className="fecha-dia"><b>{+k.slice(8)}</b><small>{MESES[+k.slice(5, 7) - 1].slice(0, 3)}</small></span><span className="fecha-txt">{l.join(' · ')}{+k.slice(0, 4) !== anioHoy ? ' (' + k.slice(0, 4) + ')' : ''}</span>
+            </motion.div>))}</div>
+        ) : <p className="invita">Todavía no hay fechas anotadas. Cuando termine el recorrido, toca el calendario y planifiquen su próxima cita juntos ♥</p>}
+      </div>
+    );
+  }
   return (
     <div className="planner">
       <div className="planner-top">
@@ -139,8 +168,22 @@ export function Planner({ slug = null, ses = '' }) {
 const JUEGOS = [
   ['¿Qué tanto nos conocemos?', 'preguntas'], ['¿Qué preferirías?', 'prefieres'], ['Pégale al topo', 'minijuegos'], ['Miso Rush', 'minijuegos'], ['Puzzle de fotos', 'minijuegos'],
 ];
-export function Consola({ onAbrir, conectada = false }) {
+function Previa({ i }) {
+  const n = JUEGOS[i][0];
+  return (
+    <div className="gb-previa">
+      {i === 0 && <div className="pv-burbujas">{['¿?', '♥', '¿?'].map((t, k) => <motion.span key={k} animate={{ y: [6, -4, 6], opacity: [0.3, 1, 0.3] }} transition={{ duration: 1.2, repeat: Infinity, delay: k * 0.3 }}>{t}</motion.span>)}</div>}
+      {i === 1 && <div className="pv-vs"><motion.span animate={{ scale: [1, 1.25, 1] }} transition={{ duration: 0.8, repeat: Infinity }}>A</motion.span><b>vs</b><motion.span animate={{ scale: [1.25, 1, 1.25] }} transition={{ duration: 0.8, repeat: Infinity }}>B</motion.span></div>}
+      {i === 2 && <div className="pv-topos">{[0, 1, 2].map(k => <span key={k} className="hoyo"><motion.i animate={{ y: [14, 0, 14] }} transition={{ duration: 0.9, repeat: Infinity, delay: k * 0.35 }} /></span>)}</div>}
+      {i === 3 && <div className="pv-miso"><motion.i className="onigiri" animate={{ y: [10, -10, 10] }} transition={{ duration: 0.9, repeat: Infinity }} /><motion.span className="tubos" animate={{ x: [60, -60] }} transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }} /></div>}
+      {i === 4 && <div className="pv-puzzle">{[0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => <motion.span key={k} animate={k === 4 ? { x: [0, 24, 24, 0] } : {}} transition={{ duration: 1.6, repeat: Infinity }} style={{ visibility: k === 5 ? 'hidden' : 'visible' }} />)}</div>}
+      <p className="gb-msg">▶ {n}</p>
+    </div>
+  );
+}
+export function Consola({ onAbrir, conectada = false, demo = false }) {
   const [sel, setSel] = useState(0);
+  useEffect(() => { if (!demo) return; const t = setInterval(() => setSel(s => Math.min(JUEGOS.length - 1, s + 1)), 3000); return () => clearInterval(t); }, [demo]);
   const [msg, setMsg] = useState('');
   const mover = d => { setSel(s => (s + d + JUEGOS.length) % JUEGOS.length); setMsg(''); };
   const abrir = () => { setMsg('▶ ' + JUEGOS[sel][0]); onAbrir && onAbrir(JUEGOS[sel]); };
@@ -153,8 +196,9 @@ export function Consola({ onAbrir, conectada = false }) {
       <div className="gb-marco">
         <div className="gb-pantalla">
           <p className="gb-titulo">JUEGOS PARA DOS</p>
-          {JUEGOS.map(([n], i) => <p key={n} className={'gb-op' + (i === sel ? ' sel' : '')} onClick={() => { setSel(i); }}>{i === sel ? '▶ ' : '  '}{n}</p>)}
-          {msg && <p className="gb-msg">{msg}</p>}
+          {demo ? <AnimatePresence mode="wait"><motion.div key={sel} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}><Previa i={sel} /></motion.div></AnimatePresence> : <>
+          {JUEGOS.map(([n], i) => <p key={i} className={'gb-op' + (i === sel ? ' sel' : '')} onClick={() => { setSel(i); }}>{i === sel ? '▶ ' : '  '}{n}</p>)}
+          {msg && <p className="gb-msg">{msg}</p>}</>}
         </div>
         <p className="gb-marca">ConSignificado <i>COLOR</i></p>
       </div>

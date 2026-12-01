@@ -167,8 +167,9 @@ function Llegada({ para, de, listo, onFin }) {
   );
 } // portada: recorrido automático sin fin
 /* ---------- abanico de fotos (fan of cards): la del frente grande y entera sobre blanco, las demás abiertas detrás ---------- */
-function Abanico({ fotos, inicio, onCerrar }) {
+function Abanico({ fotos, inicio, onCerrar, auto = false }) {
   const [i, setI] = useState(inicio || 0), n = fotos.length;
+  useEffect(() => { if (!auto) return; const t = setInterval(() => setI(v => Math.min(n - 1, v + 1)), 2600); return () => clearInterval(t); }, [auto, n]);
   const ir = d => setI(v => (v + d + n) % n);
   useEffect(() => { const k = e => { if (e.key === 'ArrowRight') ir(1); if (e.key === 'ArrowLeft') ir(-1); if (e.key === 'Escape') onCerrar(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [n]);
   const lado = Math.min(3, Math.floor((n - 1) / 2));
@@ -283,15 +284,33 @@ function App({ G }) {
   const timerAct = useRef(null);
   const DUR = { reloj: 5000, calendario: 6000, cuadro: 8000, carta: 10000, consola: 5000, disco: 8000, librero: 7000, tv: 12000, telescopio: 6000 };
   const seguir = () => { clearTimeout(timerAct.current); if (cerrarRef.current) cerrarRef.current(); else esc.current && esc.current.pausarRecorrido(false); };
+  const timers = useRef([]); const finVideo = useRef(null);
+  const luego = (fn, ms) => { const t = setTimeout(fn, ms); timers.current.push(t); return t; };
+  const limpiarT = () => { clearTimeout(timerAct.current); timers.current.forEach(clearTimeout); timers.current = []; finVideo.current = null; };
   const activar = k => {
-    const e = esc.current; if (!e || AUTO) return; e.pausarRecorrido(true); clearTimeout(timerAct.current);
-    if (k === 'corazon') { accion('corazon'); setTimeout(() => e.detenerRecorrido(), 300); return; }
-    if (k === 'ventana') { if (G.wrapped && G.fecha) { if (e.persianaAbajo()) setWrap(true); else e.persiana(true); } else { e.persiana(!e.persianaAbajo()); timerAct.current = setTimeout(() => { e.persiana(false); e.pausarRecorrido(false); }, 4000); } return; }
-    if (k === 'radio') { if (voz || G.voz) { tocarVoz(voz || G.voz); const a = audio.current; const fin = () => { clearTimeout(timerAct.current); e.pausarRecorrido(false); }; if (a) a.addEventListener('ended', fin); timerAct.current = setTimeout(() => { pararTodo(); fin(); }, 25000); } else { accion('radio'); timerAct.current = setTimeout(seguir, 3500); } return; }
-    accion(k === 'librero' ? 'libro:' + (leidos % Math.max(1, G.mensajes.length)) : k);
-    timerAct.current = setTimeout(seguir, DUR[k] || 6000);
+    const e = esc.current; if (!e || AUTO) return; e.pausarRecorrido(true); limpiarT();
+    if (k === 'corazon') { accion('corazon'); luego(() => e.detenerRecorrido(), 300); return; }
+    if (k === 'ventana') { if (G.wrapped && G.fecha) { if (e.persianaAbajo()) setWrap(true); else e.persiana(true); } else { e.persiana(!e.persianaAbajo()); luego(() => { e.persiana(false); e.pausarRecorrido(false); }, 4000); } return; }
+    if (k === 'radio') { if (voz || G.voz) { tocarVoz(voz || G.voz); const a = audio.current; const fin = () => { limpiarT(); e.pausarRecorrido(false); }; if (a) a.addEventListener('ended', fin); luego(() => { pararTodo(); fin(); }, 25000); } else { accion('radio'); luego(seguir, 3500); } return; }
+    if (k === 'tv') {
+      accion('tv');
+      if (G.video) {
+        /* el televisor muestra el video completo antes de seguir (si el navegador bloquea el sonido, se reproduce en silencio) */
+        finVideo.current = () => { finVideo.current = null; luego(seguir, 600); };
+        luego(() => { const v = document.querySelector('.tele-pantalla video'); if (v && v.paused) { v.muted = true; v.play().catch(() => {}); } }, 1500);
+        luego(() => finVideo.current && finVideo.current(), 5 * 60000);
+      } else luego(seguir, 12000);
+      return;
+    }
+    if (k === 'cuadro') { const n = FOTOS ? FOTOS.length : RECUERDOS.length; setModal({ tipo: 'cuadro', i: 0, auto: true }); luego(seguir, Math.max(4000, n * 2600 + 1200)); return; }
+    if (k === 'librero') { const n = Math.max(1, G.mensajes.length); for (let j = 0; j < n; j++) luego(() => accion('libro:' + j), j * 5200); luego(seguir, n * 5200); return; }
+    if (k === 'calendario') { setModal({ tipo: 'calendario', lista: true }); luego(seguir, 8000); return; }
+    if (k === 'consola') { setModal({ tipo: 'consola', demo: true }); luego(seguir, 15500); return; }
+    if (k === 'telescopio') { accion('telescopio'); luego(seguir, 7500); return; }
+    accion(k);
+    luego(seguir, DUR[k] || 6000);
   };
-  const detenerTour = () => { clearTimeout(timerAct.current); esc.current && esc.current.detenerRecorrido(); };
+  const detenerTour = () => { limpiarT(); esc.current && esc.current.detenerRecorrido(); };
   const desbloquear = () => {
     if (!G.vista) guardar('amor-ok-' + G.slug, '1'); setDesb(true); esc.current.latir();
     if (G.slug && !G.vista && G.soy !== 'de') fetch('/api/regalo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'abierto', r: G.slug, s: G.ses, juegos: true }) }).catch(() => {});
@@ -333,7 +352,7 @@ function App({ G }) {
   const accion = a => {
     if (a === 'listo') { if (AUTO) setTimeout(() => iniciarTourRef.current(), 1500); return setListo(true); }
     if (a.startsWith('tour:')) return setTour(+a.slice(5));
-    if (a === 'tourfin') { clearTimeout(timerAct.current); setTour(-1); if (AUTO) setTimeout(() => iniciarTourRef.current(), 2500); return; }
+    if (a === 'tourfin') { limpiarT(); setTour(-1); if (AUTO) setTimeout(() => iniciarTourRef.current(), 2500); return; }
     if (a === 'persiana:abajo') { if (G.wrapped && G.fecha) setWrap(true); return; }
     if (a === 'persiana:arriba') return;
     if (a === 'ventana') { const abajo = esc.current.persianaAbajo(); if (abajo && G.wrapped && G.fecha) return setModal({ tipo: 'persiana' }); esc.current.persiana(!abajo); if (abajo || !(G.wrapped && G.fecha)) esc.current.pausarRecorrido(false); return; }
@@ -370,7 +389,7 @@ function App({ G }) {
   }, []);
 
   const [leidos, setLeidos] = useState(0);
-  const cerrar = () => { clearTimeout(timerAct.current); if (esc.current) { esc.current.pausarRecorrido(false); if (modal && modal.tipo === 'lista') esc.current.musica(false); } if (modal && modal.tipo === 'tv') esc.current.tv(false); if (modal && modal.tipo === 'libro') setLeidos(esc.current.guardarLibro() || 0); setModal(null); };
+  const cerrar = () => { limpiarT(); if (esc.current) { esc.current.pausarRecorrido(false); if (modal && modal.tipo === 'lista') esc.current.musica(false); } if (modal && modal.tipo === 'tv') esc.current.tv(false); if (modal && modal.tipo === 'libro') setLeidos(esc.current.guardarLibro() || 0); setModal(null); };
   const cerrarRef = useRef(null); cerrarRef.current = cerrar;
   const id = idYoutube(video);
   const FOTOS = G.fotos.length ? G.fotos : null, NF = FOTOS ? FOTOS.length : RECUERDOS.length;
@@ -419,7 +438,7 @@ function App({ G }) {
         {modal && (
           <motion.div className="velo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={cerrar}>
             {modal.tipo === 'libro' ? (
-              <motion.div className="libro-abierto" onClick={e => e.stopPropagation()} initial={{ y: 60, scale: 0.7, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: 30, scale: 0.9, opacity: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 16 }}>
+              <motion.div key={'libro' + modal.i} className="libro-abierto" onClick={e => e.stopPropagation()} initial={{ y: 60, scale: 0.7, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: 30, scale: 0.9, opacity: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 16 }}>
                 <div className="paginas">
                   <div className="pagina izq"><span className="orn">❦</span><p className="num">Mensaje {modal.i + 1} de {G.mensajes.length}</p><p className="quien">escrito por {G.de}</p></div>
                   <div className="pagina der"><p className="manuscrita">{G.mensajes[modal.i]}</p></div>
@@ -433,15 +452,15 @@ function App({ G }) {
               </motion.div>
             ) : modal.tipo === 'consola' ? (
               <motion.div onClick={e => e.stopPropagation()} initial={{ y: 120, rotate: 8, opacity: 0 }} animate={{ y: 0, rotate: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 15 }}>
-                <Consola conectada={!!G.slug} onAbrir={([, h]) => { if (G.slug && !G.vista) setTimeout(() => { location.href = '/amor/?r=' + encodeURIComponent(G.slug) + '#' + h; }, 500); }} /><div className="fila-sec centro"><button className="boton" onClick={cerrar}>Guardar la consola</button></div>
+                <Consola demo={!!modal.demo} conectada={!!G.slug} onAbrir={([, h]) => { if (G.slug && !G.vista) setTimeout(() => { location.href = '/amor/?r=' + encodeURIComponent(G.slug) + '#' + h; }, 500); }} /><div className="fila-sec centro"><button className="boton" onClick={cerrar}>Guardar la consola</button></div>
               </motion.div>
             ) : modal.tipo === 'cuadro' ? (
-              <Abanico fotos={FOTOS ? FOTOS.map(f => ({ img: f.url })) : RECUERDOS.map(r => ({ c: r.c }))} inicio={modal.i % NF} onCerrar={cerrar} />
+              <Abanico fotos={FOTOS ? FOTOS.map(f => ({ img: f.url })) : RECUERDOS.map(r => ({ c: r.c }))} inicio={modal.auto ? 0 : modal.i % NF} auto={!!modal.auto} onCerrar={cerrar} />
             ) : modal.tipo === 'tv' ? (
               <motion.div className="tele" onClick={e => e.stopPropagation()} initial={{ scaleY: 0.02, scaleX: 0.6, opacity: 0 }} animate={{ scaleY: 1, scaleX: 1, opacity: 1 }} exit={{ scaleY: 0.02, scaleX: 0.4, opacity: 0, transition: { duration: 0.25 } }} transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}>
                 <div className="tele-pantalla">
                   {G.video
-                    ? <video src={G.video} controls autoPlay playsInline />
+                    ? <video src={G.video} controls autoPlay playsInline onEnded={() => finVideo.current && finVideo.current()} />
                     : id
                     ? <iframe title="Video" src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
                     : <div className="tele-vacia"><p className="saludo claro">Un video para ti</p><p>{G.slug ? 'Todavía no hay un video en este regalo.' : 'En el regalo aquí se ve el video de YouTube que elija quien regala. Pega un enlace para probar:'}</p></div>}
@@ -468,7 +487,7 @@ function App({ G }) {
                   {G.canciones.length > 1 && <div className="fila-sec"><button className="enlace" onClick={() => setModal({ tipo: 'lista', i: (modal.i + G.canciones.length - 1) % G.canciones.length })}>← Anterior</button><span className="contador">{modal.i + 1} / {G.canciones.length}</span><button className="enlace" onClick={() => setModal({ tipo: 'lista', i: (modal.i + 1) % G.canciones.length })}>Siguiente →</button></div>}
                 </>}
                 {modal.tipo === 'reloj' && <TiempoJuntos desde={G.desde} titulo={G.tipo === 'amistad' ? 'Somos amigos hace' : G.tipo === 'familia' ? 'Nuestro tiempo juntos' : 'Llevamos juntos'} />}
-                {modal.tipo === 'calendario' && <Planner slug={G.slug} ses={G.ses} />}
+                {modal.tipo === 'calendario' && <Planner slug={G.slug} ses={G.ses} lista={!!modal.lista} />}
                 {modal.tipo === 'persiana' && <><p className="saludo">La persiana</p><p>Detrás está la vista al mar.</p><div className="fila-sec centro"><button className="boton" onClick={() => { setModal(null); setWrap(true); }}>Ver nuestro Wrapped</button><button className="boton claro" onClick={() => { esc.current.persiana(false); cerrar(); }}>Subir la persiana</button></div></>}
                 {modal.tipo === 'nota' && <p className="manuscrita grande">{modal.t}</p>}
                 {modal.tipo === 'voz' && <Grabadora onListo={url => { setVoz(url); setModal(null); tocarVoz(url); }} onEjemplo={tocarEjemplo} />}

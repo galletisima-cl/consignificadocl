@@ -79,6 +79,18 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 @keyframes onda{from{transform:scale(.9);opacity:1}to{transform:scale(1.45);opacity:0}}
 .burbuja-play.stop{background:radial-gradient(circle at 35% 30%,#5a5a66,#2b2b33 60%,#141418);box-shadow:0 10px 22px rgba(0,0,0,.35),inset 0 2px 6px rgba(255,255,255,.25);padding:0}
 .burbuja-play.stop::after{border-color:rgba(43,43,51,.35)}
+.planner.lista{min-width:min(84vw,380px)}.lista-fechas{display:flex;flex-direction:column;gap:8px;margin-top:8px;max-height:52vh;overflow:auto}
+.fecha-fila{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;background:#fff;box-shadow:0 3px 10px rgba(90,50,30,.08)}
+.fecha-dia{width:46px;flex:none;display:flex;flex-direction:column;align-items:center;line-height:1;color:#c3163f}.fecha-dia b{font:800 20px Arima,Georgia,serif}.fecha-dia small{font:700 11px Mulish,sans-serif;text-transform:uppercase}
+.fecha-txt{font-size:15px;color:#3b0a1c}.invita{font:600 17px/1.5 Mulish,sans-serif;color:#5a3a40;margin:10px 0}
+.gb-previa{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:130px;gap:6px}
+.pv-burbujas,.pv-vs,.pv-topos{display:flex;gap:14px;font-size:22px}.pv-vs b{font-size:14px;align-self:center}
+.pv-burbujas span{padding:2px 8px;border:2px solid #0f380f;border-radius:10px}
+.pv-vs span{width:38px;height:38px;display:grid;place-items:center;border:3px solid #0f380f;border-radius:6px}
+.hoyo{position:relative;width:34px;height:34px;overflow:hidden;border-bottom:4px solid #0f380f}.hoyo i{position:absolute;left:5px;bottom:0;width:24px;height:24px;border-radius:12px 12px 4px 4px;background:#306230}
+.pv-miso{position:relative;width:150px;height:70px;overflow:hidden}.pv-miso .onigiri{position:absolute;left:20px;top:22px;width:24px;height:24px;background:#0f380f;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.pv-miso .tubos{position:absolute;left:60px;top:0;width:18px;height:70px;background:linear-gradient(#306230 0 35%,transparent 35% 65%,#306230 65%)}
+.pv-puzzle{display:grid;grid-template-columns:repeat(3,22px);gap:2px}.pv-puzzle span{width:22px;height:22px;background:#306230;border:1px solid #0f380f}
 .giro.on{background:#c3163f;color:#fff;border-color:#c3163f}
 .pista{position:fixed;z-index:6;top:auto;bottom:max(22px,4vh);pointer-events:none;left:0;right:0;margin:0 auto;width:max-content;max-width:88vw;text-align:center;padding:8px 14px;border-radius:12px;background:rgba(59,10,28,.78);color:#fff;font-size:14px}
 .tarjeta .fila{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
