@@ -396,9 +396,15 @@ function App({ G }) {
         </motion.div>
       )}</AnimatePresence>
       <AnimatePresence>{wrap && <Wrapped G={G} onCerrar={fin => { setWrap(false); if (esc.current) esc.current.pausarRecorrido(false); }} />}</AnimatePresence>
+      {/* burbuja de PLAY que flota en la orilla izquierda: recorrido automático */}
+      <AnimatePresence>{listo && tour < 0 && !modal && (
+        <motion.button className="burbuja-play" aria-label="Recorrido automático" onClick={iniciarTour}
+          initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1, y: [0, -14, 0] }} exit={{ opacity: 0, scale: 0.4 }}
+          transition={{ opacity: { duration: 0.3 }, scale: { type: 'spring', stiffness: 260, damping: 14 }, y: { duration: 2.6, repeat: Infinity, ease: 'easeInOut' } }}
+          whileTap={{ scale: 0.88 }}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg></motion.button>
+      )}</AnimatePresence>
       {/* barra de herramientas a la altura del logo */}
       <div className="herramientas" role="toolbar" aria-label="Herramientas del cuarto">
-        {listo && tour < 0 && <button className="herr" onClick={iniciarTour}><span>▶</span><small>Recorrido</small></button>}
         <button className={'herr' + (giro ? ' on' : '')} onClick={alternarGiro} aria-pressed={giro} aria-label="Mover con el celular"><span>📱</span><small>{giro ? 'Moviendo' : 'Mover'}</small></button>
         {G.slug && !G.vista && <button className="herr" onClick={() => setMas(true)} aria-label="Más opciones"><span>☰</span><small>Más</small></button>}
       </div>
