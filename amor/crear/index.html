@@ -221,6 +221,55 @@ textarea{resize:vertical;line-height:1.5}
 @media (prefers-reduced-motion:reduce){.lamina.activa .lam-obj,.lamina.activa .lam-trio img,.lamina.activa .lam-ico{animation:none}}
 @media (min-width:960px){.lam-escena{--eh:clamp(180px,30dvh,300px)}}
 @media (hover:hover) and (pointer:fine){.laminas .barra .boton.claro:hover,.laminas .lam-nav .boton.claro:hover{background:rgba(237,233,227,.18)}}
+/* ===== Vidrio oscuro en todas las láminas y en la hoja de cuenta (2 dic, 11:42) =====
+   Glassmorphism: fondo translúcido + backdrop-filter (desenfoque del fondo) + borde de luz + brillo interior arriba.
+   Para que el desenfoque se note, detrás hay dos "auroras" fijas (ámbar y malva) que el vidrio difumina. */
+.editor.laminas::after{content:"";position:absolute;z-index:-1;border-radius:50%;pointer-events:none;width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;
+  background:radial-gradient(circle at 50% 50%,rgba(140,92,180,.75) 0%,rgba(110,74,138,.35) 40%,rgba(110,74,138,0) 70%)}
+.editor.laminas .lamina,.editor.laminas .hoja-cuenta{--vino:#EDE9E3;--tinta:#BDB4C4;--lacre:#FFB25C;--borde:rgba(237,233,227,.18);color:var(--vino);color-scheme:dark}
+.editor.laminas .lamina{background:linear-gradient(150deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.04) 100%);border:1px solid rgba(255,255,255,.18);
+  box-shadow:0 1px 0 rgba(255,255,255,.22) inset,0 -1px 0 rgba(0,0,0,.25) inset,0 30px 60px -28px rgba(0,0,0,.65)}
+.editor.laminas .lamina.cerca{-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%)}
+.editor.laminas .hoja-cuenta{background:rgba(43,27,54,.62);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%);box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 -20px 50px rgba(0,0,0,.45)}
+.editor.laminas .vidrio{background:linear-gradient(140deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 100%);border-color:rgba(255,255,255,.2)}
+.editor.laminas .lam-num{color:rgba(237,233,227,.7)}
+.editor.laminas .lam-cab p,.editor.laminas .hint,.editor.laminas .mas-item small{color:var(--tinta)}
+.editor.laminas .lamina .mano,.editor.laminas .hoja-cuenta .mano{color:var(--acento)}
+.editor.laminas .enlace{color:var(--vino)}
+/* campos de vidrio */
+.editor.laminas input,.editor.laminas select,.editor.laminas textarea{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:var(--vino)}
+.editor.laminas input::placeholder,.editor.laminas textarea::placeholder{color:rgba(237,233,227,.42)}
+.editor.laminas input:focus,.editor.laminas select:focus,.editor.laminas textarea:focus{background:rgba(255,255,255,.11);border-color:rgba(255,178,92,.85);box-shadow:0 0 0 4px rgba(255,140,18,.18)}
+.editor.laminas select option{background:#2B1B36;color:#EDE9E3}
+.editor.laminas .tipo,.editor.laminas .chip,.editor.laminas .item,.editor.laminas .mas-item,.editor.laminas .pregunta,.editor.laminas .aviso{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:var(--vino)}
+.editor.laminas .tipo .ico{color:var(--vino)}
+.editor.laminas .tipo.on{background:rgba(255,140,18,.16);border-color:#FF8C12;box-shadow:0 0 0 3px rgba(255,140,18,.22),0 0 24px -6px rgba(255,140,18,.6)}
+.editor.laminas .tipo.on .ico{color:#FFB25C}
+.editor.laminas .quitar{background:rgba(255,255,255,.1);color:var(--vino)}
+.editor.laminas .perilla,.editor.laminas .mini-sw{background:rgba(255,255,255,.16);box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
+.editor.laminas .op.ok{background:rgba(63,143,95,.2)}
+.editor.laminas .num{color:#2B1B36}
+.editor.laminas .polaroid{color:#2B1B36}
+.editor.laminas .polaroid.agregar{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.25);color:var(--vino)}
+
+/* ===== Botones =====
+   Primario "gel": degradado ámbar de arriba (claro) a abajo (más hondo), brillo interior arriba (inset highlight),
+   sombra interior abajo, resplandor ámbar (glow) y un barrido de brillo (sheen) que cruza al pasar el puntero.
+   Secundario "vidrio": translúcido con desenfoque y borde de luz. Presión: scale(.97) en 160 ms. */
+.boton{position:relative;overflow:hidden;isolation:isolate;color:#2B1B36}
+.editor.laminas .boton{background:linear-gradient(180deg,#FFB052 0%,#FF8C12 55%,#F07A00 100%);color:#2B1B36;
+  box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 -2px 0 rgba(150,70,0,.35) inset,0 10px 24px -10px rgba(255,140,18,.75),0 0 0 1px rgba(255,170,80,.35)}
+.boton::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.5) 50%,transparent 70%);transform:translateX(-130%)}
+@media (hover:hover) and (pointer:fine){.boton:hover::after{transform:translateX(130%);transition:transform 700ms var(--ease-out,ease-out)}
+  .editor.laminas .boton:hover{filter:none;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 -2px 0 rgba(150,70,0,.35) inset,0 14px 30px -10px rgba(255,140,18,.9),0 0 0 1px rgba(255,170,80,.5)}}
+.editor.laminas .boton.claro,.editor.laminas .barra .boton.claro,.editor.laminas .lam-nav .boton.claro{background:rgba(255,255,255,.08);color:#EDE9E3;border:1px solid rgba(255,255,255,.2);
+  box-shadow:0 1px 0 rgba(255,255,255,.18) inset;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.editor.laminas .boton.claro::after{background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.18) 50%,transparent 70%)}
+@media (hover:hover) and (pointer:fine){.editor.laminas .boton.claro:hover,.editor.laminas .barra .boton.claro:hover,.editor.laminas .lam-nav .boton.claro:hover{background:rgba(255,255,255,.14)}}
+.editor.laminas .boton.grabando{background:linear-gradient(180deg,#4A3658,#2B1B36);color:#EDE9E3}
+.editor.laminas .puntos button.on{box-shadow:0 0 10px rgba(255,140,18,.7)}
+@media (prefers-reduced-motion:reduce){.boton::after{display:none}}
+
 </style>
 </head>
 <body>
