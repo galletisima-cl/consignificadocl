@@ -296,14 +296,14 @@ function Editor({ ses }) {
         {ancha && <aside className="lado"><p className="mano centro">Así lo verá {D.para || 'quien recibe'}</p><Vista datos={D} base={base} slug={slug} visible /></aside>}
       </div>
       <AnimatePresence>{!ancha && vistaMovil && (
-        <motion.div className="vista-movil" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 200, damping: 26 }}>
+        <motion.div className="vista-movil" initial={{ transform: 'translateY(100%)' }} animate={{ transform: 'translateY(0%)', transition: { duration: 0.5, ease: [0.32, 0.72, 0, 1] } }} exit={{ transform: 'translateY(100%)', transition: { duration: 0.25, ease: [0.23, 1, 0.32, 1] } }}>
           <div className="vista-cab"><span className="mano">Vista previa</span><button className="boton chico claro" onClick={() => setVistaMovil(false)}>Volver a editar</button></div>
           <Vista datos={D} base={base} slug={slug} visible />
         </motion.div>
       )}</AnimatePresence>
       <AnimatePresence>{cuenta && (
-        <motion.div className="hoja-fondo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={e => { if (e.target === e.currentTarget) setCuenta(false); }}>
-          <motion.div className="hoja-cuenta" role="dialog" aria-modal="true" aria-label="Mi cuenta" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
+        <motion.div className="hoja-fondo" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.3 } }} exit={{ opacity: 0, transition: { duration: 0.2 } }} onClick={e => { if (e.target === e.currentTarget) setCuenta(false); }}>
+          <motion.div className="hoja-cuenta" role="dialog" aria-modal="true" aria-label="Mi cuenta" initial={{ transform: 'translateY(100%)' }} animate={{ transform: 'translateY(0%)', transition: { duration: 0.5, ease: [0.32, 0.72, 0, 1] } }} exit={{ transform: 'translateY(100%)', transition: { duration: 0.25, ease: [0.23, 1, 0.32, 1] } }}>
             <div className="vista-cab"><b>Mi cuenta</b><button className="boton chico claro" onClick={() => setCuenta(false)}>Cerrar</button></div>
             <Cuenta ses={ses} slug={slug} perfil={perfil} setPerfil={setPerfil} tx={tx} />
             <p className="pie">¿Dudas? Escríbenos a contacto@consignificado.cl · <a href="/terminos">Términos y privacidad</a></p>
@@ -319,15 +319,22 @@ function Laminas({ lams, contenido, apagadas, onEst }) {
   const pista = useRef(null), [i, setI] = useState(() => Math.min(lams.length - 1, +(sessionStorage.getItem('amor_lam') || 0))), iRef = useRef(i);
   const pintar = () => {
     const t = pista.current; if (!t) return; const c = t.scrollLeft + t.clientWidth / 2; let mejor = 0, md = 1e9;
-    [...t.children].forEach((el, k) => { const m = el.offsetLeft + el.offsetWidth / 2, d = Math.max(-1.5, Math.min(1.5, (m - c) / (el.offsetWidth + 16)));
-      el.style.setProperty('--d', d.toFixed(3)); el.style.setProperty('--ad', Math.abs(d).toFixed(3)); if (Math.abs(m - c) < md) { md = Math.abs(m - c); mejor = k; } });
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    [...t.children].forEach((el, k) => { const m = el.offsetLeft + el.offsetWidth / 2, d = Math.max(-1.5, Math.min(1.5, (m - c) / (el.offsetWidth + 16))), ad = Math.abs(d);
+      if (!el._q) el._q = { obj: el.querySelector('.lam-obj,.lam-trio,.lam-ico'), orbes: el.querySelector('.orbes') };
+      /* transform directo en cada elemento: una variable CSS en el padre recalcula todos los hijos */
+      el.style.opacity = (1 - ad * 0.45).toFixed(3); el.classList.toggle('cerca', ad < 1.2);
+      if (!quieto) { el.style.transform = `scale(${(1 - ad * 0.07).toFixed(4)})`;
+        if (el._q.obj) el._q.obj.style.transform = `translate3d(${(-70 * d).toFixed(1)}px,0,0) rotate(${(-6 * d).toFixed(2)}deg)`;
+        if (el._q.orbes) el._q.orbes.style.transform = `translate3d(${(36 * d).toFixed(1)}px,0,0)`; }
+      if (Math.abs(m - c) < md) { md = Math.abs(m - c); mejor = k; } });
     if (mejor !== iRef.current) { iRef.current = mejor; setI(mejor); sessionStorage.setItem('amor_lam', mejor); }
   };
   const ir = (k, suave = true) => { const t = pista.current, el = t && t.children[k]; if (!el) return; t.scrollTo({ left: el.offsetLeft - (t.clientWidth - el.offsetWidth) / 2, behavior: suave && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' }); };
   useEffect(() => { ir(i, false); pintar(); const r = () => { ir(iRef.current, false); pintar(); }; addEventListener('resize', r); return () => removeEventListener('resize', r); }, []);
   useEffect(() => {
     const k = e => { const tag = (e.target.tagName || '').toLowerCase(); if (['input', 'textarea', 'select'].includes(tag) || e.target.isContentEditable) return;
-      if (e.key === 'ArrowRight') { e.preventDefault(); ir(Math.min(lams.length - 1, iRef.current + 1)); } if (e.key === 'ArrowLeft') { e.preventDefault(); ir(Math.max(0, iRef.current - 1)); } };
+      if (e.key === 'ArrowRight') { e.preventDefault(); ir(Math.min(lams.length - 1, iRef.current + 1), false); } if (e.key === 'ArrowLeft') { e.preventDefault(); ir(Math.max(0, iRef.current - 1), false); } };
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
   }, [lams.length]);
   let raf = 0; const onScroll = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(pintar); };
@@ -338,6 +345,8 @@ function Laminas({ lams, contenido, apagadas, onEst }) {
         <section key={L.id} className={'lamina' + (off ? ' apagada' : '') + (k === i ? ' activa' : '')} aria-roledescription="lámina" aria-label={`${k + 1} de ${lams.length}: ${L.titulo}`}
           onClick={() => { if (k !== iRef.current) ir(k); }}>
           <div className="lam-escena">
+            <span className="orbes" aria-hidden="true"><i className="orbe o1" /><i className="orbe o2" /></span>
+            <span className="vidrio" aria-hidden="true" />
             <span className="lam-num">{String(k + 1).padStart(2, '0')}</span>
             {L.listo && !off && <span className="lam-listo"><Ico n="check" t={13} strokeWidth="3" />Listo</span>}
             {L.img && <img className="lam-obj" src={'/amor/crear/estaciones/' + L.img + '.webp'} alt="" width="280" height="280" draggable="false" />}
