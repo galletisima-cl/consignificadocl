@@ -20,6 +20,7 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--vino);font:17px/1.6 Mulish,system-ui,sans-serif;background:var(--grano),var(--rubor);overflow-x:hidden}
 a{color:inherit}
+::selection{background:rgba(195,22,63,.18);color:var(--vino)}
 :focus-visible{outline:3px solid var(--lacre);outline-offset:3px;border-radius:6px}
 .ancho{width:min(1080px,100% - 40px);margin-inline:auto}
 h1,h2,h3{font-family:Arima,Georgia,serif;font-weight:700;line-height:1.08;margin:0}
@@ -63,7 +64,7 @@ p{margin:0}
 .bajada{font-size:clamp(18px,2.2vw,21px);color:var(--vino2);margin:22px 0 30px;max-width:30ch}
 .nota-gratis{margin-top:16px;font-size:24px;color:var(--lacre);transform:rotate(-2deg);display:inline-block}
 .collage{position:relative;height:500px}
-.collage .p1{--w:220px;left:4%;top:30px;transform:rotate(-7deg)}
+.collage .p1{--w:220px;left:4%;top:30px;transform:rotate(-7deg);z-index:3}
 .collage .p2{--w:200px;right:2%;top:0;transform:rotate(6deg)}
 .collage .p3{--w:210px;left:26%;top:225px;transform:rotate(2deg);z-index:2}
 .collage .s1{right:10%;top:250px;transform:rotate(12deg)}
@@ -155,6 +156,7 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));font-size:14px;co
 
 @media (max-width:820px){
   .portada{grid-template-columns:1fr;gap:10px;padding-bottom:60px}
+  .nota-gratis{font-size:21px}
   .collage{height:360px;margin-top:6px}
   .collage .p1{--w:160px;left:0;top:26px}
   .collage .p2{--w:150px;right:0;top:0}
@@ -198,7 +200,7 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));font-size:14px;co
           <a class="btn pri" href="/amor/?gratis=1">Crear mi regalo gratis</a>
           <a class="btn sec" href="#historia">Ver cómo se abre</a>
         </div>
-        <p class="nota-gratis mano">¡Es gratis! Sin tarjeta, con un código QR ♥</p>
+        <p class="nota-gratis mano">¡Es gratis! Sin tarjeta, con un código <span style="white-space:nowrap">QR ♥</span></p>
       </div>
       <div class="collage" aria-hidden="true">
         <figure class="polaroid p1" style="margin:0"><span class="cinta"></span><div class="foto f-mar"></div><figcaption class="pie">Nuestra primera cita</figcaption></figure>

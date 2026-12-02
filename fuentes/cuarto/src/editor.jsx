@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig, motion, AnimatePresence } from 'motion/react';
 import qrcode from 'qrcode-generator';
+import { Ico } from './iconos.jsx';
 
 const API = '/api/regalo';
 const CUOTA = 15 * 1048576;
@@ -73,7 +74,7 @@ async function achicarVideo(file, onp) {
 /* contraseña con botón para verla (ojo) */
 function Clave(props) {
   const [ver, setVer] = useState(false);
-  return <span className="clave"><input {...props} type={ver ? 'text' : 'password'} /><button type="button" className="ojo" aria-label={ver ? 'Ocultar contraseña' : 'Ver contraseña'} aria-pressed={ver} onClick={() => setVer(v => !v)}>{ver ? '🙈' : '👁️'}</button></span>;
+  return <span className="clave"><input {...props} type={ver ? 'text' : 'password'} /><button type="button" className="ojo" aria-label={ver ? 'Ocultar contraseña' : 'Ver contraseña'} aria-pressed={ver} onClick={() => setVer(v => !v)}><Ico n={ver ? 'ojo-no' : 'ojo'} t={20} /></button></span>;
 }
 const Campo = ({ label, hint, children }) => <label className="campo"><span className="et">{label}</span>{children}{hint && <span className="hint">{hint}</span>}</label>;
 function Interruptor({ on, onChange, children }) {
@@ -84,12 +85,12 @@ function Seccion({ id, ico, titulo, objeto, listo, abierta, onAbrir, children, e
   return (
     <motion.section layout className={'sec' + (abierta ? ' abierta' : '') + (off ? ' apagada' : '')} id={'s-' + id} transition={{ type: 'spring', stiffness: 260, damping: 30 }}>
       <button type="button" className="sec-cab" onClick={onAbrir} aria-expanded={abierta}>
-        <span className="sec-ico">{ico}</span>
-        <span className="sec-tit"><b>{titulo}{est && listo && !off ? ' ✓' : ''}</b><small>{off ? 'Oculto en el cuarto' : objeto}</small></span>
+        <span className="sec-ico"><Ico n={ico} t={24} />{listo && !off && <span className="sec-listo" aria-label="Listo"><Ico n="check" t={12} strokeWidth="3" /></span>}</span>
+        <span className="sec-tit"><b>{titulo}</b><small>{off ? 'Oculto en el cuarto' : objeto}</small></span>
         {est ? <span className={'mini-sw' + (off ? '' : ' on')} role="switch" aria-checked={!off} aria-label={(off ? 'Mostrar ' : 'Ocultar ') + titulo + ' en el cuarto'} tabIndex={0}
           onClick={e => { e.stopPropagation(); onEst(est); }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onEst(est); } }}><i /></span>
-          : <span className={'sec-ok' + (listo ? ' si' : '')}>{listo ? '✓' : ''}</span>}
-        <motion.span className="sec-flecha" animate={{ rotate: abierta ? 180 : 0 }}>⌄</motion.span>
+          : null}
+        <motion.span className="sec-flecha" animate={{ rotate: abierta ? 180 : 0 }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}><Ico n="flecha" t={20} /></motion.span>
       </button>
       <AnimatePresence initial={false}>{abierta && (
         <motion.div className="sec-cuerpo" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}>
@@ -137,8 +138,8 @@ function Entrar() {
           {msg && <p className="error">{msg}</p>}
         </form>
         <div className="o"><span>o</span></div>
-        <a className="boton claro" href="/amor/?gratis=1">🎁 Crear mi regalo gratis</a>
-        <button type="button" className="enlace admin" onClick={() => { setCod('demo-admin'); setTimeout(() => { const i = document.querySelector('.clave input'); i && i.focus(); }, 50); }}>🔑 Acceso admin (regalo de demostración)</button>
+        <a className="boton claro" href="/amor/?gratis=1"><Ico n="regalo" t={20} />Crear mi regalo gratis</a>
+        <button type="button" className="enlace admin" onClick={() => { setCod('demo-admin'); setTimeout(() => { const i = document.querySelector('.clave input'); i && i.focus(); }, 50); }}><Ico n="llave" t={16} />Acceso admin (regalo de demostración)</button>
       </motion.div>
     </main>
   );
@@ -185,16 +186,16 @@ function Editor({ ses }) {
   const hay = b => usado + b <= CUOTA;
   const qsOk = (D.qs || []).filter(q => q.q && q.ops.filter(o => o.trim()).length > 1 && (q.ops[q.ok] || '').trim()).length;
   const SECS = [
-    ['para', '🕰️', 'Para quién es', 'El reloj cuenta el tiempo juntos', !!(D.de && D.para && D.fecha)],
-    ['carta', '✉️', 'La carta', 'Sobre lacrado en la mesita', !!(D.carta || '').trim(), 'carta'],
-    ['fotos', '🖼️', 'El cuadro', 'Marco dorado que pasa sus fotos', (D.fotos || []).length > 0, 'cuadro'],
-    ['librero', '📚', 'El librero', 'Un libro dorado por mensaje (5 a 20)', (D.mensajes || []).length >= 5, 'librero'],
-    ['disco', '🎶', 'El tocadiscos', 'Una lista de hasta 5 canciones', (D.canciones || []).filter(Boolean).length > 0, 'disco'],
-    ['radio', '📻', 'La radiocasetera', 'Tu mensaje de voz', !!D.voz, 'radio'],
-    ['tv', '📺', 'El televisor', 'Un video grabado por ti', !!D.video, 'tv'],
-    ['cielo', '🔭', 'El telescopio', 'Junto al ventanal, mirando el mar', !!(D.cielo && D.cielo.on && D.cielo.f), 'telescopio'],
-    ['ventana', '🌊', 'La ventana al mar', 'La persiana con su Wrapped', !!D.wrapped, 'ventana'],
-    ['corazon', '❤️', 'El corazón', 'Preguntas y la sorpresa final', qsOk > 0 || !!(D.final || '').trim(), 'corazon'],
+    ['para', 'reloj', 'Para quién es', 'El reloj cuenta el tiempo juntos', !!(D.de && D.para && D.fecha)],
+    ['carta', 'carta', 'La carta', 'Sobre lacrado en la mesita', !!(D.carta || '').trim(), 'carta'],
+    ['fotos', 'cuadro', 'El cuadro', 'Marco dorado que pasa sus fotos', (D.fotos || []).length > 0, 'cuadro'],
+    ['librero', 'libros', 'El librero', 'Un libro dorado por mensaje (5 a 20)', (D.mensajes || []).length >= 5, 'librero'],
+    ['disco', 'disco', 'El tocadiscos', 'Una lista de hasta 5 canciones', (D.canciones || []).filter(Boolean).length > 0, 'disco'],
+    ['radio', 'radio', 'La radiocasetera', 'Tu mensaje de voz', !!D.voz, 'radio'],
+    ['tv', 'tv', 'El televisor', 'Un video grabado por ti', !!D.video, 'tv'],
+    ['cielo', 'telescopio', 'El telescopio', 'Junto al ventanal, mirando el mar', !!(D.cielo && D.cielo.on && D.cielo.f), 'telescopio'],
+    ['ventana', 'ola', 'La ventana al mar', 'La persiana con su Wrapped', !!D.wrapped, 'ventana'],
+    ['corazon', 'corazon', 'El corazón', 'Preguntas y la sorpresa final', qsOk > 0 || !!(D.final || '').trim(), 'corazon'],
   ];
   const apagadas = D.apagadas || [];
   const onEst = k => cambiar('apagadas', a => (a || []).includes(k) ? a.filter(x => x !== k) : [...(a || []), k]);
@@ -208,21 +209,20 @@ function Editor({ ses }) {
       <header className="barra">
         <a className="logo" href="/">Con significado</a>
         <span className={'estado' + (estado.startsWith('No') ? ' mal' : '')}>{estado}</span>
-        {!ancha && <button className="boton chico" onClick={() => setVistaMovil(true)}>👁 Vista previa</button>}
+        {!ancha && <button className="boton chico" onClick={() => setVistaMovil(true)}><Ico n="vista" t={18} />Vista previa</button>}
       </header>
       <div className="columnas">
         <main className="form">
           <div className="intro">
-            <p className="mano">Para {D.para || 'quien quieres'}</p>
-            <h1>Arma su rincón</h1>
+            <h1>{D.para ? <>Arma el rincón de <span className="nom">{D.para}</span></> : 'Arma su rincón'}</h1>
             <p>Cada parte del regalo es un objeto del cuarto 3D. Con el interruptor de cada objeto lo muestras u ocultas en el cuarto. Todo se guarda solo.</p>
             <div className="avance"><div className="avance-barra"><motion.i animate={{ width: (listos / Math.max(1, total) * 100) + '%' }} /></div><span>{listos} de {total} objetos listos</span></div>
             {aviso && <motion.p className="aviso" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>{aviso} <button className="enlace" onClick={() => setAviso('')}>Cerrar</button></motion.p>}
           </div>
 
           <Seccion {...S('para')}>
-            <div className="tipos">{[['amor', '💘', 'Amor'], ['familia', '🏡', 'Familia'], ['amistad', '🤝', 'Amistad']].map(([k, i, n]) => (
-              <button type="button" key={k} className={'tipo' + (D.tipo === k ? ' on' : '')} onClick={() => setD(d => ({ ...d, tipo: k, ...(k === 'familia' ? { rolDe: d.rolDe || 'hijo', rolPara: d.rolPara || 'madre' } : {}) }))}><span>{i}</span>{n}</button>))}</div>
+            <div className="tipos">{[['amor', 'amor', 'Amor'], ['familia', 'casa', 'Familia'], ['amistad', 'amistad', 'Amistad']].map(([k, i, n]) => (
+              <button type="button" key={k} className={'tipo' + (D.tipo === k ? ' on' : '')} onClick={() => setD(d => ({ ...d, tipo: k, ...(k === 'familia' ? { rolDe: d.rolDe || 'hijo', rolPara: d.rolPara || 'madre' } : {}) }))}><Ico n={i} t={28} />{n}</button>))}</div>
             {D.tipo === 'familia' && <div className="fila2">
               <Campo label="Se lo regalas a tu…"><select value={D.rolPara || 'madre'} onChange={e => { const p = e.target.value; setD(d => ({ ...d, rolPara: p, rolDe: HIJOS.includes(p) ? (HIJOS.includes(d.rolDe) ? 'padre' : d.rolDe || 'padre') : (HIJOS.includes(d.rolDe) ? d.rolDe : 'hijo') })); }}>{Object.entries(ROLES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
               <Campo label="Y tú eres su…"><select value={D.rolDe || 'hijo'} onChange={e => cambiar('rolDe', e.target.value)}>{Object.entries(ROLES).filter(([k]) => HIJOS.includes(D.rolPara) ? !HIJOS.includes(k) : HIJOS.includes(k)).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
@@ -239,7 +239,7 @@ function Editor({ ses }) {
           </Seccion>
 
           <Seccion {...S('carta')}>
-            <div className="chips">{tx.ideas.map(i => <button type="button" key={i} className="chip" onClick={() => cambiar('carta', c => (c ? c + '\n\n' : '') + i)}>💡 {i.slice(0, 34)}…</button>)}</div>
+            <div className="chips">{tx.ideas.map(i => <button type="button" key={i} className="chip" onClick={() => cambiar('carta', c => (c ? c + '\n\n' : '') + i)}><Ico n="idea" t={14} />{i.slice(0, 34)}…</button>)}</div>
             <Campo label="Escríbele algo que no le dices seguido" hint={(D.carta || '').length + ' de 5.000 letras'}><textarea rows={9} maxLength={5000} value={D.carta || ''} onChange={e => cambiar('carta', e.target.value)} /></Campo>
           </Seccion>
 
@@ -289,16 +289,16 @@ function Editor({ ses }) {
           </Seccion>
 
           <section className="sec mas-obj"><div className="sec-in"><p className="et">Más objetos del cuarto</p>
-            {[['reloj', '🕰️', 'El reloj'], ['calendario', '📅', 'El calendario de panoramas'], ['consola', '🎮', 'La consola con juegos']].map(([k, i, n]) =>
-              <Interruptor key={k} on={!apagadas.includes(k)} onChange={() => onEst(k)}>{i} {n}</Interruptor>)}
+            {[['reloj', 'reloj', 'El reloj'], ['calendario', 'calendario', 'El calendario de panoramas'], ['consola', 'consola', 'La consola con juegos']].map(([k, i, n]) =>
+              <Interruptor key={k} on={!apagadas.includes(k)} onChange={() => onEst(k)}><Ico n={i} t={20} />{n}</Interruptor>)}
           </div></section>
 
           <div className="peso"><span>Espacio del regalo</span><div className="avance-barra"><motion.i animate={{ width: Math.min(100, usado / CUOTA * 100) + '%' }} /></div><span>{fmt(usado)} de 15 MB</span></div>
 
-          <Seccion id="compartir" ico="🔗" titulo="Compartir" objeto="Link, código QR y tarjeta NFC" listo={false} abierta={abierta === 'compartir'} onAbrir={() => abrir('compartir')}>
+          <Seccion id="compartir" ico="enlace" titulo="Compartir" objeto="Link, código QR y tarjeta NFC" listo={false} abierta={abierta === 'compartir'} onAbrir={() => abrir('compartir')}>
             <Compartir slug={slug} D={D} />
           </Seccion>
-          <Seccion id="cuenta" ico="👤" titulo="Mi cuenta" objeto="Correo, contraseña y deshabilitar" listo={false} abierta={abierta === 'cuenta'} onAbrir={() => abrir('cuenta')}>
+          <Seccion id="cuenta" ico="persona" titulo="Mi cuenta" objeto="Correo, contraseña y deshabilitar" listo={false} abierta={abierta === 'cuenta'} onAbrir={() => abrir('cuenta')}>
             <Cuenta ses={ses} slug={slug} perfil={perfil} setPerfil={setPerfil} tx={tx} />
           </Seccion>
           <p className="pie">¿Dudas? Escríbenos a contacto@consignificado.cl · <a href="/terminos">Términos y privacidad</a></p>
@@ -389,7 +389,7 @@ function Voz({ D, setD, base, subir, borrar, hay }) {
       <div className="fila-acc">
         {estado === 'grabando'
           ? <motion.button type="button" className="boton grabando" onClick={() => rec.current && rec.current.stop()} animate={{ scale: [1, 1.04, 1] }} transition={{ repeat: Infinity, duration: 1.2 }}><span className="punto" /> Detener · 0:{String(seg).padStart(2, '0')}</motion.button>
-          : <button type="button" className="boton" onClick={empezar}>🎙️ {D.voz ? 'Grabar otra vez' : 'Grabar'}</button>}
+          : <button type="button" className="boton" onClick={empezar}><Ico n="mic" t={18} />{D.voz ? 'Grabar otra vez' : 'Grabar'}</button>}
         <label className="boton claro">Subir audio<input type="file" accept="audio/*" hidden onChange={e => { const f = e.target.files[0]; e.target.value = ''; if (f) guardarBlob(f, f.size); }} /></label>
       </div>
       {D.voz && <div className="fila-acc"><audio controls src={local || base + D.voz.ruta} /><button type="button" className="enlace" onClick={() => { borrar(D.voz.ruta); setD(d => ({ ...d, voz: null })); setLocal(null); }}>Quitar</button></div>}
@@ -435,7 +435,7 @@ function Video({ D, setD, base, subir, borrar, hay }) {
     {cam && <div className="camara"><video ref={vivo} autoPlay muted playsInline />
       <div className="fila-acc">{grab ? <motion.button type="button" className="boton grabando" onClick={() => rec.current && rec.current.stop()} animate={{ scale: [1, 1.04, 1] }} transition={{ repeat: Infinity, duration: 1.2 }}><span className="punto" /> Detener · 0:{String(seg).padStart(2, '0')} / 0:30</motion.button>
         : <button type="button" className="boton" onClick={grabar}>⏺ Empezar a grabar</button>}<button type="button" className="enlace" onClick={cerrarCam}>Cancelar</button></div></div>}
-    <div className="fila-acc">{!cam && <button type="button" className="boton" onClick={abrirCam}>🎥 {D.video ? 'Grabar otro video' : 'Grabar video'}</button>}<label className="boton claro">📹 {D.video ? 'Cambiar video' : 'Subir video'}<input type="file" accept="video/*" hidden onChange={elegir} /></label>
+    <div className="fila-acc">{!cam && <button type="button" className="boton" onClick={abrirCam}><Ico n="camara" t={18} />{D.video ? 'Grabar otro video' : 'Grabar video'}</button>}<label className="boton claro"><Ico n="subir" t={18} />{D.video ? 'Cambiar video' : 'Subir video'}<input type="file" accept="video/*" hidden onChange={elegir} /></label>
       {D.video && <button type="button" className="enlace" onClick={() => { borrar(D.video.ruta); setD(d => ({ ...d, video: null })); }}>Quitar video</button>}</div>
     {D.video && !cam && <video className="mini-video" src={local || base + D.video.ruta} controls playsInline />}
     {msg && <p className="hint">{msg}</p>}
@@ -475,7 +475,7 @@ function Compartir({ slug, D }) {
     <div><input readOnly value={url} onFocus={e => e.target.select()} />
       <div className="fila-acc"><button type="button" className="boton chico" onClick={copiar}>Copiar link</button>
         <a className="boton chico claro" target="_blank" rel="noopener" href={'https://wa.me/' + String(D.telPara || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(texto)}>WhatsApp</a>
-        <button type="button" className="boton chico claro" onClick={nfc}>📲 Grabar tarjeta NFC</button></div>
+        <button type="button" className="boton chico claro" onClick={nfc}><Ico n="nfc" t={18} />Grabar tarjeta NFC</button></div>
       {msg && <p className="hint">{msg}</p>}</div>
   </div>);
 }
