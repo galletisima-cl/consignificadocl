@@ -7,6 +7,8 @@ import qrcode from 'qrcode-generator';
 import { Ico } from './iconos.jsx';
 
 const API = '/api/regalo';
+/* destellos del fondo: posiciones fijas (no cambian en cada render) */
+const DESTELLOS = Array.from({ length: 14 }, (_, i) => ({ left: ((i * 37 + 11) % 97) + '%', top: ((i * 53 + 7) % 93) + '%', animationDelay: ((i * 0.47) % 3.6).toFixed(2) + 's', scale: String(0.5 + ((i * 13) % 7) / 10) }));
 const CUOTA = 15 * 1048576;
 const api = async body => {
   const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -279,6 +281,7 @@ function Editor({ ses }) {
 
   return (
     <div className={'editor laminas' + (ancha ? ' ancha' : '')}>
+      <span className="destellos-fondo" aria-hidden="true">{DESTELLOS.map((d, i) => <i key={i} style={d} />)}</span>
       <header className="barra">
         <a className="logo" href="/">Con significado</a>
         {!ancha && <button className="boton chico" onClick={() => setVistaMovil(true)}><Ico n="vista" t={18} />Ver<span className="vp-txt">&nbsp;cómo queda</span></button>}

@@ -269,6 +269,23 @@ textarea{resize:vertical;line-height:1.5}
 .editor.laminas .boton.grabando{background:linear-gradient(180deg,#4A3658,#2B1B36);color:#EDE9E3}
 .editor.laminas .puntos button.on{box-shadow:0 0 10px rgba(255,140,18,.7)}
 @media (prefers-reduced-motion:reduce){.boton::after{display:none}}
+/* ===== Borde iridiscente (como el vidrio de daikifujita.com): solo en la lámina activa, un brillo ámbar-malva-seda recorre el borde del vidrio.
+   Técnica: un ::before con conic-gradient que gira (@property --ang) y una máscara que deja ver solo 1,5 px de borde. */
+@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+.editor.laminas .lamina{position:relative}
+.editor.laminas .lamina::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;z-index:5;opacity:0;transition:opacity 400ms ease;
+  background:conic-gradient(from var(--ang),rgba(255,140,18,0) 0deg,#FFB25C 60deg,rgba(237,233,227,.9) 110deg,#B48CDC 170deg,rgba(255,140,18,0) 230deg,rgba(255,140,18,0) 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.editor.laminas .lamina.activa::before{opacity:1;animation:gira 7s linear infinite}
+@keyframes gira{to{--ang:360deg}}
+/* destellos ámbar que titilan en el fondo, detrás de las láminas */
+.destellos-fondo{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.destellos-fondo i{position:absolute;width:12px;height:12px;opacity:0;background:#FFB25C;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+  filter:drop-shadow(0 0 6px rgba(255,140,18,.9));animation:titila 3.6s ease-in-out infinite}
+.destellos-fondo i:nth-child(3n){background:#EDE9E3}
+@keyframes titila{0%,100%{opacity:0;transform:scale(.3) rotate(0)}45%{opacity:.9;transform:scale(1) rotate(45deg)}70%{opacity:.15;transform:scale(.6) rotate(70deg)}}
+@media (prefers-reduced-motion:reduce){.editor.laminas .lamina.activa::before{animation:none}.destellos-fondo{display:none}}
+
 
 </style>
 </head>
