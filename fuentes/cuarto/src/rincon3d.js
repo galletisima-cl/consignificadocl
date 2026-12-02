@@ -179,7 +179,9 @@ const texPersiana = (info) => lienzo(512, 656, (x, w, h) => {
 });
 export function crearEscena(canvas, avisar, opts = {}) {
   const movil = Math.min(window.innerWidth, window.innerHeight) < 700;
-  const ren = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  /* modo estudio (?estudio=tv): saca una foto con fondo transparente de un solo objeto, para las láminas del editor */
+  const EST = (() => { const t = new URLSearchParams(location.search).get('estudio'); return t ? { tag: t, n: 0, giro: +(new URLSearchParams(location.search).get('giro') || 0.45) } : null; })();
+  const ren = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: !!EST, preserveDrawingBuffer: !!EST });
   ren.setPixelRatio(Math.min(window.devicePixelRatio, movil ? 1.6 : 2));
   ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
   ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.05; ren.outputColorSpace = THREE.SRGBColorSpace;
@@ -639,7 +641,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     sol.color.set(M.sol[0]); sol.intensity = M.sol[1]; sol.position.set(...M.sol[2]);
     hemi.color.set(M.hemi[0]); hemi.groundColor.set(M.hemi[1]); hemi.intensity = M.hemi[2];
     relleno.intensity = M.lamp > 0.5 ? 0.15 : 0.6;
-    esc.background.set(M.fondo); esc.fog.color.set(M.fondo); ren.toneMappingExposure = M.expo;
+    if (esc.background) esc.background.set(M.fondo); if (esc.fog) esc.fog.color.set(M.fondo); ren.toneMappingExposure = M.expo;
     nubesMat.emissiveIntensity = M.nube; nubesMat.color.set(M.estrellas ? '#4a4f78' : '#ffffff');
     pantallaPie.emissiveIntensity = M.lamp * 1.2; focoM.emissiveIntensity = 0.4 + M.lamp * 1.6; llamaM.emissiveIntensity = 1.2 + M.lamp;
     lamparas.forEach(l => { l.luz.intensity = M.lamp * 9; l.pantallaM.emissiveIntensity = M.lamp * 1.3; });
@@ -818,10 +820,25 @@ export function crearEscena(canvas, avisar, opts = {}) {
     { const r = st0.reloj, d = new Date(), sg = d.getSeconds() + d.getMilliseconds() / 1000, mi = d.getMinutes() + sg / 60, ho = (d.getHours() % 12) + mi / 60;
       r.agS.rotation.z = -sg / 60 * Math.PI * 2; r.agM.rotation.z = -mi / 60 * Math.PI * 2; r.agH.rotation.z = -ho / 12 * Math.PI * 2; }
     if (st.deco) { st.deco.aro1.rotation.z = t * 0.2; st.deco.aro2.rotation.z = -t * 0.12; st.deco.pts.forEach((m, i) => { m.position.y += Math.sin(t + i) * 0.0015; }); }
+    if (EST && ++EST.n === 45) fotoEstudio();
     if (!st.pausa) ren.render(esc, cam);
     if (!listo) { listo = true; avisar('listo'); }
     requestAnimationFrame(loop);
   };
+  function fotoEstudio() {
+    const vis = [];
+    esc.children.forEach(o => { if (o.isLight || (o.target && o.target.isObject3D && o.isObject3D && o.type === 'Object3D')) return; o.visible = o.userData.est === EST.tag; if (o.visible) vis.push(o); });
+    if (!vis.length) { window.__estudio = 'vacio'; return; }
+    if (EST.tag === 'ventana') { PER.t = 1; ponerPersiana(); }
+    esc.background = null; esc.fog = null; ren.setClearColor(0x000000, 0);
+    ren.setPixelRatio(1); ren.setSize(1000, 1000, false); cam.aspect = 1; cam.fov = 28; cam.updateProjectionMatrix();
+    const box = new THREE.Box3(); vis.forEach(o => box.expandByObject(o));
+    const c = box.getCenter(new THREE.Vector3()), r = box.getBoundingSphere(new THREE.Sphere()).radius;
+    const d = new THREE.Vector3(-c.x, 0, 5 - c.z); if (d.lengthSq() < 0.01) d.set(0, 0, 1); d.normalize();
+    d.applyAxisAngle(new THREE.Vector3(0, 1, 0), EST.giro); d.y = 0.42; d.normalize();
+    cam.position.copy(c).addScaledVector(d, (r / Math.sin(THREE.MathUtils.degToRad(cam.fov / 2))) * 1.02); cam.lookAt(c);
+    ren.render(esc, cam); window.__estudio = canvas.toDataURL('image/png'); st.pausa = true;
+  }
   requestAnimationFrame(loop);
 
   return {

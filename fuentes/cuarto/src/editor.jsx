@@ -151,7 +151,7 @@ function Entrar() {
 function Editor({ ses }) {
   const [D, setD] = useState(null), [base, setBase] = useState(''), [perfil, setPerfil] = useState(null), [slug, setSlug] = useState(ses.slug);
   const [estado, setEstado] = useState(''), [error, setError] = useState(''), [abierta, setAbierta] = useState('para');
-  const [vistaMovil, setVistaMovil] = useState(false), [ancho, setAncho] = useState(innerWidth);
+  const [vistaMovil, setVistaMovil] = useState(false), [ancho, setAncho] = useState(innerWidth), [cuenta, setCuenta] = useState(false);
   const [aviso, setAviso] = useState(() => { const b = sessionStorage.getItem('amor_bienvenida'); if (b) sessionStorage.removeItem('amor_bienvenida'); return b ? (b === 'gratis' ? '¡Listo! Tu regalo quedó creado. Arma tu cuarto: todo se guarda solo. Al final, en «Compartir», está tu código QR.' : '¡Listo! Tu tarjeta quedó registrada. Arma tu cuarto: todo se guarda solo.') : ''; });
   const cargado = useRef(false), guardando = useRef(false), otraVez = useRef(false), Dref = useRef(null); Dref.current = D;
   useEffect(() => { const r = () => setAncho(innerWidth); addEventListener('resize', r); return () => removeEventListener('resize', r); }, []);
@@ -206,104 +206,92 @@ function Editor({ ses }) {
   const ancha = ancho >= 960;
   const abrir = id => setAbierta(a => a === id ? '' : id);
 
+  /* contenido de cada lámina (los mismos campos de antes) */
+  const C = {
+    para: <>
+      <div className="tipos">{[['amor', 'amor', 'Amor'], ['familia', 'casa', 'Familia'], ['amistad', 'amistad', 'Amistad']].map(([k, i, n]) => (
+        <button type="button" key={k} className={'tipo' + (D.tipo === k ? ' on' : '')} onClick={() => setD(d => ({ ...d, tipo: k, ...(k === 'familia' ? { rolDe: d.rolDe || 'hijo', rolPara: d.rolPara || 'madre' } : {}) }))}><Ico n={i} t={28} />{n}</button>))}</div>
+      {D.tipo === 'familia' && <div className="fila2">
+        <Campo label="Se lo regalas a tu…"><select value={D.rolPara || 'madre'} onChange={e => { const p = e.target.value; setD(d => ({ ...d, rolPara: p, rolDe: HIJOS.includes(p) ? (HIJOS.includes(d.rolDe) ? 'padre' : d.rolDe || 'padre') : (HIJOS.includes(d.rolDe) ? d.rolDe : 'hijo') })); }}>{Object.entries(ROLES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
+        <Campo label="Y tú eres su…"><select value={D.rolDe || 'hijo'} onChange={e => cambiar('rolDe', e.target.value)}>{Object.entries(ROLES).filter(([k]) => HIJOS.includes(D.rolPara) ? !HIJOS.includes(k) : HIJOS.includes(k)).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
+      </div>}
+      <div className="fila2">
+        <Campo label="Tu nombre"><input value={D.de || ''} maxLength={40} onChange={e => cambiar('de', e.target.value)} /></Campo>
+        <Campo label="Su nombre"><input value={D.para || ''} maxLength={40} onChange={e => cambiar('para', e.target.value)} /></Campo>
+      </div>
+      <Campo label={tx.fecha} hint="Desde esta fecha cuenta el reloj y el Wrapped."><input type="date" value={D.fecha || ''} onChange={e => cambiar('fecha', e.target.value)} /></Campo>
+      <div className="fila2">
+        <Campo label="Tu WhatsApp (opcional)" hint="Para que te responda desde el cuarto."><input inputMode="tel" value={D.telDe || ''} onChange={e => cambiar('telDe', e.target.value)} placeholder="+56 9…" /></Campo>
+        <Campo label="Su WhatsApp (opcional)"><input inputMode="tel" value={D.telPara || ''} onChange={e => cambiar('telPara', e.target.value)} placeholder="+56 9…" /></Campo>
+      </div>
+    </>,
+    carta: <>
+      <div className="chips">{tx.ideas.map(i => <button type="button" key={i} className="chip" onClick={() => cambiar('carta', c => (c ? c + '\n\n' : '') + i)}><Ico n="idea" t={14} />{i.slice(0, 34)}…</button>)}</div>
+      <Campo label="Escríbele algo que no le dices seguido" hint={(D.carta || '').length + ' de 5.000 letras'}><textarea rows={8} maxLength={5000} value={D.carta || ''} onChange={e => cambiar('carta', e.target.value)} /></Campo>
+    </>,
+    fotos: <Fotos D={D} setD={setD} base={base} subir={subir} borrar={borrar} hay={hay} />,
+    librero: <Lista valores={D.mensajes || []} max={20} min={5} largo={400} filas={2} nombre="Mensaje" agregar="+ Agregar un libro" onChange={v => cambiar('mensajes', v)}
+      hint={n => n < 5 ? `Escribe al menos 5 (llevas ${n}).` : `${n} de 20 libros.`} />,
+    disco: <>
+      <p className="hint">Pega hasta 5 links de Spotify o YouTube. En el cuarto, el tocadiscos las muestra como una lista.</p>
+      {[0, 1, 2, 3, 4].map(k => { const v = (D.canciones || [])[k] || ''; return (
+        <div className="item" key={k}><span className="num">{k + 1}</span><span style={{ flex: 1 }}><input value={v} placeholder={k ? 'Otra canción (opcional)' : 'https://open.spotify.com/track/…'} onChange={e => cambiar('canciones', c => { const n = [...(c || [])]; while (n.length < 5) n.push(''); n[k] = e.target.value; return n; })} />
+          {v && <span className="hint">{spot(v) ? 'Spotify reconocido ✓' : ytId(v) ? 'YouTube reconocido ✓' : 'No reconozco ese link.'}</span>}</span></div>); })}
+    </>,
+    radio: <>
+      <p className="hint">Solo tu voz: grábala aquí o sube un audio de tu celular. Sonará en la radiocasetera, con los parlantes latiendo.</p>
+      <Voz D={D} setD={setD} base={base} subir={subir} borrar={borrar} hay={hay} />
+    </>,
+    tv: <>
+      <p className="hint">Graba un video con la cámara o sube uno de tu celular (hasta 30 segundos). Se verá en el televisor de los 90.</p>
+      <Video D={D} setD={setD} base={base} subir={subir} borrar={borrar} hay={hay} />
+    </>,
+    cielo: <>
+      <Interruptor on={!!(D.cielo && D.cielo.on)} onChange={v => cambiar('cielo', c => ({ ...c, on: v }))}>Mostrar el cielo de esa noche</Interruptor>
+      <div className="fila3">
+        <Campo label="Fecha"><input type="date" value={(D.cielo && D.cielo.f) || ''} onChange={e => cambiar('cielo', c => ({ ...c, f: e.target.value }))} /></Campo>
+        <Campo label="Hora"><input type="time" value={(D.cielo && D.cielo.h) || '22:00'} onChange={e => cambiar('cielo', c => ({ ...c, h: e.target.value }))} /></Campo>
+        <Campo label="Ciudad"><select value={(D.cielo && D.cielo.ciudad) || 'santiago'} onChange={e => cambiar('cielo', c => ({ ...c, ciudad: e.target.value }))}>{CIUDADES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
+      </div>
+    </>,
+    ventana: <>
+      <Interruptor on={!!D.wrapped} onChange={v => cambiar('wrapped', v)}>Al bajar la persiana, mostrar nuestro Wrapped</Interruptor>
+      <p className="hint">Un resumen en números: días juntos, horas, fotos y cuánto falta para el próximo aniversario. Se arma solo con lo que pusiste en las otras láminas.</p>
+    </>,
+    corazon: <>
+      <Preguntas D={D} cambiar={cambiar} />
+      <Campo label="Mensaje de la sorpresa final" hint="Aparece cuando responde bien todas las preguntas."><textarea rows={4} maxLength={1500} value={D.final || ''} onChange={e => cambiar('final', e.target.value)} /></Campo>
+    </>,
+    mas: <div className="mas-lista">
+      {[['reloj', 'El reloj', 'Cuenta el tiempo juntos'], ['calendario', 'El calendario', 'Sus panoramas pendientes'], ['consola', 'La consola', 'Juegos para los dos']].map(([k, n, d]) =>
+        <div className={'mas-item' + (apagadas.includes(k) ? ' off' : '')} key={k}><img src={'/amor/crear/estaciones/' + k + '.webp'} alt="" width="64" height="64" /><span><b>{n}</b><small>{d}</small></span>
+          <Interruptor on={!apagadas.includes(k)} onChange={() => onEst(k)}><span className="sr">{(apagadas.includes(k) ? 'Mostrar ' : 'Ocultar ') + n}</span></Interruptor></div>)}
+      <div className="peso"><span>Espacio del regalo</span><div className="avance-barra"><motion.i animate={{ width: Math.min(100, usado / CUOTA * 100) + '%' }} /></div><span>{fmt(usado)} de 15 MB</span></div>
+    </div>,
+    compartir: <Compartir slug={slug} D={D} />,
+  };
+  const IMG = { para: 'reloj', carta: 'carta', fotos: 'cuadro', librero: 'librero', disco: 'disco', radio: 'radio', tv: 'tv', cielo: 'telescopio', ventana: 'ventana', corazon: 'corazon' };
+  const LAMS = [
+    ...SECS.map(([id, , titulo, objeto, listo, est]) => ({ id, titulo, objeto, listo, est, img: IMG[id] })),
+    { id: 'mas', titulo: 'Más objetos del cuarto', objeto: 'Enciende o apaga el reloj, el calendario y la consola', listo: false, trio: true },
+    { id: 'compartir', titulo: 'Envíale su regalo', objeto: 'Link, código QR, WhatsApp o tarjeta NFC', listo: false, ico: 'regalo' },
+  ];
+
   return (
-    <div className={'editor' + (ancha ? ' ancha' : '')}>
+    <div className={'editor laminas' + (ancha ? ' ancha' : '')}>
       <header className="barra">
         <a className="logo" href="/">Con significado</a>
-        <span className={'estado' + (estado.startsWith('No') ? ' mal' : '')}>{estado}</span>
-        {!ancha && <button className="boton chico" onClick={() => setVistaMovil(true)}><Ico n="vista" t={18} />Vista previa</button>}
+        {!ancha && <button className="boton chico" onClick={() => setVistaMovil(true)}><Ico n="vista" t={18} />Ver<span className="vp-txt">&nbsp;cómo queda</span></button>}
+        <button className="boton chico claro icono" aria-label="Mi cuenta" onClick={() => setCuenta(true)}><Ico n="persona" t={20} /></button>
       </header>
       <div className="columnas">
         <main className="form">
-          <div className="intro">
-            <h1>{D.para ? <>Arma el rincón de <span className="nom">{D.para}</span></> : 'Arma su rincón'}</h1>
-            <p>Cada parte del regalo es un objeto del cuarto 3D. Con el interruptor de cada objeto lo muestras u ocultas en el cuarto. Todo se guarda solo.</p>
-            <div className="avance"><div className="avance-barra"><motion.i animate={{ width: (listos / Math.max(1, total) * 100) + '%' }} /></div><span>{listos} de {total} objetos listos</span></div>
-            {aviso && <motion.p className="aviso" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>{aviso} <button className="enlace" onClick={() => setAviso('')}>Cerrar</button></motion.p>}
+          <div className="lam-top">
+            <h1>{D.para ? <>El rincón de <span className="nom">{D.para}</span></> : 'Arma su rincón'}</h1>
+            <span className="der"><span className="cuenta-listos">{listos} de {total} listos</span><span className={'estado' + (estado.startsWith('No') ? ' mal' : '')}>· {estado}</span></span>
           </div>
-
-          <Seccion {...S('para')}>
-            <div className="tipos">{[['amor', 'amor', 'Amor'], ['familia', 'casa', 'Familia'], ['amistad', 'amistad', 'Amistad']].map(([k, i, n]) => (
-              <button type="button" key={k} className={'tipo' + (D.tipo === k ? ' on' : '')} onClick={() => setD(d => ({ ...d, tipo: k, ...(k === 'familia' ? { rolDe: d.rolDe || 'hijo', rolPara: d.rolPara || 'madre' } : {}) }))}><Ico n={i} t={28} />{n}</button>))}</div>
-            {D.tipo === 'familia' && <div className="fila2">
-              <Campo label="Se lo regalas a tu…"><select value={D.rolPara || 'madre'} onChange={e => { const p = e.target.value; setD(d => ({ ...d, rolPara: p, rolDe: HIJOS.includes(p) ? (HIJOS.includes(d.rolDe) ? 'padre' : d.rolDe || 'padre') : (HIJOS.includes(d.rolDe) ? d.rolDe : 'hijo') })); }}>{Object.entries(ROLES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
-              <Campo label="Y tú eres su…"><select value={D.rolDe || 'hijo'} onChange={e => cambiar('rolDe', e.target.value)}>{Object.entries(ROLES).filter(([k]) => HIJOS.includes(D.rolPara) ? !HIJOS.includes(k) : HIJOS.includes(k)).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
-            </div>}
-            <div className="fila2">
-              <Campo label="Tu nombre"><input value={D.de || ''} maxLength={40} onChange={e => cambiar('de', e.target.value)} /></Campo>
-              <Campo label="Su nombre"><input value={D.para || ''} maxLength={40} onChange={e => cambiar('para', e.target.value)} /></Campo>
-            </div>
-            <Campo label={tx.fecha} hint="Desde esta fecha cuenta el reloj y el Wrapped."><input type="date" value={D.fecha || ''} onChange={e => cambiar('fecha', e.target.value)} /></Campo>
-            <div className="fila2">
-              <Campo label="Tu WhatsApp (opcional)" hint="Para que te responda desde el cuarto."><input inputMode="tel" value={D.telDe || ''} onChange={e => cambiar('telDe', e.target.value)} placeholder="+56 9…" /></Campo>
-              <Campo label="Su WhatsApp (opcional)"><input inputMode="tel" value={D.telPara || ''} onChange={e => cambiar('telPara', e.target.value)} placeholder="+56 9…" /></Campo>
-            </div>
-          </Seccion>
-
-          <Seccion {...S('carta')}>
-            <div className="chips">{tx.ideas.map(i => <button type="button" key={i} className="chip" onClick={() => cambiar('carta', c => (c ? c + '\n\n' : '') + i)}><Ico n="idea" t={14} />{i.slice(0, 34)}…</button>)}</div>
-            <Campo label="Escríbele algo que no le dices seguido" hint={(D.carta || '').length + ' de 5.000 letras'}><textarea rows={9} maxLength={5000} value={D.carta || ''} onChange={e => cambiar('carta', e.target.value)} /></Campo>
-          </Seccion>
-
-          <Seccion {...S('fotos')}>
-            <Fotos D={D} setD={setD} base={base} subir={subir} borrar={borrar} hay={hay} />
-          </Seccion>
-
-          <Seccion {...S('librero')}>
-            <Lista valores={D.mensajes || []} max={20} min={5} largo={400} filas={2} nombre="Mensaje" agregar="+ Agregar un libro" onChange={v => cambiar('mensajes', v)}
-              hint={n => n < 5 ? `Escribe al menos 5 (llevas ${n}).` : `${n} de 20 libros.`} />
-          </Seccion>
-
-          <Seccion {...S('disco')}>
-            <p className="hint">Pega hasta 5 links de Spotify o YouTube. En el cuarto, el tocadiscos las muestra como una lista.</p>
-            {[0, 1, 2, 3, 4].map(k => { const v = (D.canciones || [])[k] || ''; return (
-              <div className="item" key={k}><span className="num">{k + 1}</span><span style={{ flex: 1 }}><input value={v} placeholder={k ? 'Otra canción (opcional)' : 'https://open.spotify.com/track/…'} onChange={e => cambiar('canciones', c => { const n = [...(c || [])]; while (n.length < 5) n.push(''); n[k] = e.target.value; return n; })} />
-                {v && <span className="hint">{spot(v) ? 'Spotify reconocido ✓' : ytId(v) ? 'YouTube reconocido ✓' : 'No reconozco ese link.'}</span>}</span></div>); })}
-          </Seccion>
-
-          <Seccion {...S('radio')}>
-            <p className="hint">Solo tu voz: grábala aquí o sube un audio de tu celular. Sonará en la radiocasetera, con los parlantes latiendo.</p>
-            <Voz D={D} setD={setD} base={base} subir={subir} borrar={borrar} hay={hay} />
-          </Seccion>
-
-          <Seccion {...S('tv')}>
-            <p className="hint">Graba un video con la cámara o sube uno de tu celular (hasta 30 segundos). Se verá en el televisor de los 90.</p>
-            <Video D={D} setD={setD} base={base} subir={subir} borrar={borrar} hay={hay} />
-          </Seccion>
-
-          <Seccion {...S('cielo')}>
-            <Interruptor on={!!(D.cielo && D.cielo.on)} onChange={v => cambiar('cielo', c => ({ ...c, on: v }))}>Mostrar el cielo de esa noche</Interruptor>
-            <div className="fila3">
-              <Campo label="Fecha"><input type="date" value={(D.cielo && D.cielo.f) || ''} onChange={e => cambiar('cielo', c => ({ ...c, f: e.target.value }))} /></Campo>
-              <Campo label="Hora"><input type="time" value={(D.cielo && D.cielo.h) || '22:00'} onChange={e => cambiar('cielo', c => ({ ...c, h: e.target.value }))} /></Campo>
-              <Campo label="Ciudad"><select value={(D.cielo && D.cielo.ciudad) || 'santiago'} onChange={e => cambiar('cielo', c => ({ ...c, ciudad: e.target.value }))}>{CIUDADES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
-            </div>
-          </Seccion>
-
-          <Seccion {...S('ventana')}>
-            <Interruptor on={!!D.wrapped} onChange={v => cambiar('wrapped', v)}>Al bajar la persiana, mostrar nuestro Wrapped</Interruptor>
-            <p className="hint">Un resumen en números: días juntos, horas, fotos y cuánto falta para el próximo aniversario. Se arma solo con lo que pusiste arriba.</p>
-          </Seccion>
-
-          <Seccion {...S('corazon')}>
-            <Preguntas D={D} cambiar={cambiar} />
-            <Campo label="Mensaje de la sorpresa final" hint="Aparece cuando responde bien todas las preguntas."><textarea rows={4} maxLength={1500} value={D.final || ''} onChange={e => cambiar('final', e.target.value)} /></Campo>
-          </Seccion>
-
-          <section className="sec mas-obj"><div className="sec-in"><p className="et">Más objetos del cuarto</p>
-            {[['reloj', 'reloj', 'El reloj'], ['calendario', 'calendario', 'El calendario de panoramas'], ['consola', 'consola', 'La consola con juegos']].map(([k, i, n]) =>
-              <Interruptor key={k} on={!apagadas.includes(k)} onChange={() => onEst(k)}><Ico n={i} t={20} />{n}</Interruptor>)}
-          </div></section>
-
-          <div className="peso"><span>Espacio del regalo</span><div className="avance-barra"><motion.i animate={{ width: Math.min(100, usado / CUOTA * 100) + '%' }} /></div><span>{fmt(usado)} de 15 MB</span></div>
-
-          <Seccion id="compartir" ico="enlace" titulo="Compartir" objeto="Link, código QR y tarjeta NFC" listo={false} abierta={abierta === 'compartir'} onAbrir={() => abrir('compartir')}>
-            <Compartir slug={slug} D={D} />
-          </Seccion>
-          <Seccion id="cuenta" ico="persona" titulo="Mi cuenta" objeto="Correo, contraseña y deshabilitar" listo={false} abierta={abierta === 'cuenta'} onAbrir={() => abrir('cuenta')}>
-            <Cuenta ses={ses} slug={slug} perfil={perfil} setPerfil={setPerfil} tx={tx} />
-          </Seccion>
-          <p className="pie">¿Dudas? Escríbenos a contacto@consignificado.cl · <a href="/terminos">Términos y privacidad</a></p>
+          {aviso && <motion.p className="aviso" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>{aviso} <button className="enlace" onClick={() => setAviso('')}>Cerrar</button></motion.p>}
+          <Laminas lams={LAMS} contenido={C} apagadas={apagadas} onEst={onEst} />
         </main>
         {ancha && <aside className="lado"><p className="mano centro">Así lo verá {D.para || 'quien recibe'}</p><Vista datos={D} base={base} slug={slug} visible /></aside>}
       </div>
@@ -313,8 +301,64 @@ function Editor({ ses }) {
           <Vista datos={D} base={base} slug={slug} visible />
         </motion.div>
       )}</AnimatePresence>
+      <AnimatePresence>{cuenta && (
+        <motion.div className="hoja-fondo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={e => { if (e.target === e.currentTarget) setCuenta(false); }}>
+          <motion.div className="hoja-cuenta" role="dialog" aria-modal="true" aria-label="Mi cuenta" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
+            <div className="vista-cab"><b>Mi cuenta</b><button className="boton chico claro" onClick={() => setCuenta(false)}>Cerrar</button></div>
+            <Cuenta ses={ses} slug={slug} perfil={perfil} setPerfil={setPerfil} tx={tx} />
+            <p className="pie">¿Dudas? Escríbenos a contacto@consignificado.cl · <a href="/terminos">Términos y privacidad</a></p>
+          </motion.div>
+        </motion.div>
+      )}</AnimatePresence>
     </div>
   );
+}
+
+/* ---------- láminas: una estación por lámina, se pasan de izquierda a derecha ---------- */
+function Laminas({ lams, contenido, apagadas, onEst }) {
+  const pista = useRef(null), [i, setI] = useState(() => Math.min(lams.length - 1, +(sessionStorage.getItem('amor_lam') || 0))), iRef = useRef(i);
+  const pintar = () => {
+    const t = pista.current; if (!t) return; const c = t.scrollLeft + t.clientWidth / 2; let mejor = 0, md = 1e9;
+    [...t.children].forEach((el, k) => { const m = el.offsetLeft + el.offsetWidth / 2, d = Math.max(-1.5, Math.min(1.5, (m - c) / (el.offsetWidth + 16)));
+      el.style.setProperty('--d', d.toFixed(3)); el.style.setProperty('--ad', Math.abs(d).toFixed(3)); if (Math.abs(m - c) < md) { md = Math.abs(m - c); mejor = k; } });
+    if (mejor !== iRef.current) { iRef.current = mejor; setI(mejor); sessionStorage.setItem('amor_lam', mejor); }
+  };
+  const ir = (k, suave = true) => { const t = pista.current, el = t && t.children[k]; if (!el) return; t.scrollTo({ left: el.offsetLeft - (t.clientWidth - el.offsetWidth) / 2, behavior: suave && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' }); };
+  useEffect(() => { ir(i, false); pintar(); const r = () => { ir(iRef.current, false); pintar(); }; addEventListener('resize', r); return () => removeEventListener('resize', r); }, []);
+  useEffect(() => {
+    const k = e => { const tag = (e.target.tagName || '').toLowerCase(); if (['input', 'textarea', 'select'].includes(tag) || e.target.isContentEditable) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); ir(Math.min(lams.length - 1, iRef.current + 1)); } if (e.key === 'ArrowLeft') { e.preventDefault(); ir(Math.max(0, iRef.current - 1)); } };
+    addEventListener('keydown', k); return () => removeEventListener('keydown', k);
+  }, [lams.length]);
+  let raf = 0; const onScroll = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(pintar); };
+  const sig = lams[i + 1];
+  return (<>
+    <div className="pista" ref={pista} onScroll={onScroll} aria-roledescription="carrusel" aria-label="Láminas del regalo">
+      {lams.map((L, k) => { const off = L.est && apagadas.includes(L.est); return (
+        <section key={L.id} className={'lamina' + (off ? ' apagada' : '') + (k === i ? ' activa' : '')} aria-roledescription="lámina" aria-label={`${k + 1} de ${lams.length}: ${L.titulo}`}
+          onClick={() => { if (k !== iRef.current) ir(k); }}>
+          <div className="lam-escena">
+            <span className="lam-num">{String(k + 1).padStart(2, '0')}</span>
+            {L.listo && !off && <span className="lam-listo"><Ico n="check" t={13} strokeWidth="3" />Listo</span>}
+            {L.img && <img className="lam-obj" src={'/amor/crear/estaciones/' + L.img + '.webp'} alt="" width="280" height="280" draggable="false" />}
+            {L.trio && <div className="lam-trio">{['reloj', 'calendario', 'consola'].map(x => <img key={x} src={'/amor/crear/estaciones/' + x + '.webp'} alt="" width="120" height="120" draggable="false" />)}</div>}
+            {L.ico && <span className="lam-ico"><Ico n={L.ico} t={96} strokeWidth="1.4" /></span>}
+          </div>
+          <div className="lam-cuerpo" inert={k !== i ? '' : undefined}>
+            <div className="lam-cab">
+              <div><h2>{L.titulo}</h2><p>{off ? 'Oculto en el cuarto' : L.objeto}</p></div>
+              {L.est && <Interruptor on={!off} onChange={() => onEst(L.est)}><span className="sr">{(off ? 'Mostrar ' : 'Ocultar ') + L.titulo + ' en el cuarto'}</span></Interruptor>}
+            </div>
+            <div className="lam-campos">{contenido[L.id]}</div>
+          </div>
+        </section>); })}
+    </div>
+    <nav className="lam-nav" aria-label="Pasar de lámina">
+      <button type="button" className="boton chico claro" onClick={() => ir(Math.max(0, i - 1))} disabled={i === 0} aria-label="Lámina anterior"><Ico n="flecha" t={20} style={{ transform: 'rotate(90deg)' }} /></button>
+      <div className="puntos">{lams.map((L, k) => <button type="button" key={L.id} className={(k === i ? 'on' : '') + (L.listo && !(L.est && apagadas.includes(L.est)) ? ' listo' : '')} aria-label={`Ir a ${L.titulo}`} aria-current={k === i ? 'step' : undefined} onClick={() => ir(k)} />)}</div>
+      <button type="button" className="boton chico sig" onClick={() => ir(Math.min(lams.length - 1, i + 1))} disabled={!sig}>{sig ? <><span className="sig-txt">{sig.titulo}</span><Ico n="flecha" t={20} style={{ transform: 'rotate(-90deg)' }} /></> : 'Fin'}</button>
+    </nav>
+  </>);
 }
 
 function Lista({ valores, max, min = 0, largo, filas = 1, nombre, agregar, onChange, hint }) {
