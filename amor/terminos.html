@@ -2,7 +2,10 @@
 <html lang="es-CL">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<!-- Sin zoom (pedido del usuario, 2 dic): sin pellizco ni doble toque; en iOS Safari, que ignora user-scalable, se bloquea con touch-action y gesturestart -->
+<style>html{touch-action:pan-x pan-y}</style>
+<script>document.addEventListener("gesturestart",function(e){e.preventDefault()},{passive:false})</script>
 <title>Términos y Política de privacidad · ConSignificado.cl</title>
 <meta name="description" content="Términos de uso y Política de privacidad de ConSignificado.cl. Tus datos se usan solo para que tu regalo funcione.">
 <meta name="theme-color" content="#14060d">

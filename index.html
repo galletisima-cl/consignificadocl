@@ -2,7 +2,10 @@
 <html lang="es-CL">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<!-- Sin zoom (pedido del usuario, 2 dic): sin pellizco ni doble toque; en iOS Safari, que ignora user-scalable, se bloquea con touch-action y gesturestart -->
+<style>html{touch-action:pan-x pan-y}</style>
+<script>document.addEventListener("gesturestart",function(e){e.preventDefault()},{passive:false})</script>
 <title>ConSignificado.cl · Un regalo que se abre con un toque</title>
 <meta name="description" content="Arma un regalo digital con fotos, una carta, su canción y juegos para los dos. Compártelo con un código QR o una tarjeta. Gratis.">
 <meta name="theme-color" content="#2B1B36">
@@ -19,8 +22,8 @@
   --facil:cubic-bezier(.23,1,.32,1);
   --grano:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;color:var(--vino);font:17px/1.6 Mulish,system-ui,sans-serif;background:var(--ciruela);overflow-x:hidden}
+html{-webkit-text-size-adjust:100%;overflow-x:clip}
+body{margin:0;color:var(--vino);font:17px/1.6 Mulish,system-ui,sans-serif;background:var(--ciruela);overflow-x:clip}
 /* Contraste de fondo: auroras fijas (ámbar arriba a la derecha, malva a la izquierda, ciruela profundo abajo) + grano.
    Cada sección suma su propio resplandor, así el fondo cambia de tono al bajar y no se ve plano. */
 body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:
@@ -73,7 +76,7 @@ p{margin:0}
 @keyframes aparece{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 
 /* ===== Secciones con resplandor propio ===== */
-section.bloque{position:relative;isolation:isolate;padding:90px 0 70px}
+section.bloque{position:relative;isolation:isolate;padding:90px 0 70px;overflow-x:clip}
 section.bloque::before{content:"";position:absolute;z-index:-1;pointer-events:none;width:70vmax;height:70vmax;left:var(--gx,50%);top:var(--gy,40%);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,var(--gc,rgba(255,140,18,.16)),transparent)}
 #pasos{--gx:15%;--gy:55%;--gc:rgba(255,140,18,.18)}
 #trae{--gx:90%;--gy:45%;--gc:rgba(150,100,200,.32)}
