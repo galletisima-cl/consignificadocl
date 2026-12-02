@@ -5,11 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <!-- Sin zoom (pedido del usuario, 2 dic): sin pellizco ni doble toque; en iOS Safari, que ignora user-scalable, se bloquea con touch-action y gesturestart -->
 <style>html{touch-action:pan-x pan-y}</style>
-
 <script>document.addEventListener("gesturestart",function(e){e.preventDefault()},{passive:false})</script>
 <title>ConSignificado.cl · Un regalo que se abre con un toque</title>
 <meta name="description" content="Arma un regalo digital con fotos, una carta, su canción y juegos para los dos. Compártelo con un código QR o una tarjeta. Gratis.">
-<meta name="theme-color" content="#B0122B">
+<meta name="theme-color" content="#2B1B36">
 <meta property="og:title" content="ConSignificado.cl · Un regalo que se abre con un toque">
 <meta property="og:description" content="Fotos, una carta, su canción y juegos para los dos, en un regalo que se abre con un código QR o una tarjeta.">
 <meta property="og:image" content="/amor/icono-512.png">
@@ -150,74 +149,6 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));font-size:14px;co
   .revela .pal,.hero .acciones{animation:none;opacity:1;transform:none;filter:none}
   .lam.activa::before{animation:none}
 }
-/* ===================== PALETA SUNDAE (2 dic, prueba): rosa chicle 60 % · rojo cereza 30 % · amarillo limón 10 % =====================
-   Contraste marcado: cada sección es una franja de color distinto (rosa → cereza → amarillo → rosa) y las láminas
-   van en el color opuesto a su franja. Texto: cereza oscuro #5E0816 sobre rosa (5,7:1); crema sobre cereza (7:1);
-   cereza sobre amarillo (6:1). El cereza normal #B0122B sobre rosa solo en títulos grandes (3,1:1). */
-:root{--rosa:#FB86B6;--cereza:#B0122B;--cereza-osc:#5E0816;--limon:#FFF04D;--crema:#FFF7EE}
-body{background:var(--rosa);color:var(--cereza-osc)}
-body::before{background:radial-gradient(60vmax 45vmax at 105% -5%,rgba(255,240,77,.45),transparent 60%),radial-gradient(55vmax 50vmax at -10% 50%,rgba(176,18,43,.18),transparent 62%),var(--rosa)}
-body::after{opacity:.6}
-::selection{background:var(--limon);color:var(--cereza-osc)}
-:focus-visible{outline-color:var(--cereza)}
-section.bloque::before{display:none}
-/* primera pantalla: velo cereza abajo, título crema con "regalo" en amarillo, sello estrella */
-.hero::before{background:linear-gradient(180deg,rgba(94,8,22,.55) 0%,rgba(94,8,22,0) 22%,rgba(176,18,43,0) 40%,rgba(176,18,43,.82) 70%,var(--cereza) 100%)}
-.marca{color:var(--crema)}.marca span{color:var(--limon)}
-.cab nav a{color:var(--crema)}
-.hero h1{color:var(--crema);text-shadow:0 3px 0 rgba(94,8,22,.35)}
-.hero h1 .pal:nth-child(2){color:var(--limon)}
-.sello{position:absolute;right:max(18px,(100% - 1080px)/2);bottom:calc(210px + env(safe-area-inset-bottom));width:112px;aspect-ratio:1;display:grid;place-items:center;text-align:center;
-  background:var(--limon);color:var(--cereza);font:900 18px/1.05 Mulish,sans-serif;text-transform:uppercase;transform:rotate(-12deg);
-  clip-path:polygon(50% 0,61% 12%,75% 5%,79% 20%,95% 21%,90% 36%,100% 50%,90% 64%,95% 79%,79% 80%,75% 95%,61% 88%,50% 100%,39% 88%,25% 95%,21% 80%,5% 79%,10% 64%,0 50%,10% 36%,5% 21%,21% 20%,25% 5%,39% 12%);
-  animation:aparece 700ms var(--facil) 1.2s both}
-.sello small{display:block;font-size:11px;letter-spacing:.06em}
-@media (min-width:900px){.sello{width:140px;font-size:22px;bottom:70px}}
-/* botones: primario amarillo limón con texto cereza; secundario según la franja */
-.btn.pri{background:linear-gradient(180deg,#FFF8A6 0%,#FFF04D 55%,#F2DC1F 100%);color:var(--cereza);
-  box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 -2px 0 rgba(150,120,0,.3) inset,0 10px 0 -2px rgba(94,8,22,.35),0 0 0 2px var(--cereza)}
-@media (hover:hover) and (pointer:fine){.btn.pri:hover{box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 -2px 0 rgba(150,120,0,.3) inset,0 12px 0 -2px rgba(94,8,22,.4),0 0 0 2px var(--cereza)}}
-.btn.pri:active{box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 3px 0 -1px rgba(94,8,22,.35),0 0 0 2px var(--cereza)}
-/* franjas de color */
-#pasos{background:var(--rosa)}
-#trae{background:var(--cereza);color:var(--crema)}
-#para-quien{background:var(--limon)}
-.bloque h2{color:var(--cereza)}
-#trae h2{color:var(--rosa)}
-.intro{color:var(--cereza-osc)}
-#trae .intro{color:#FFD6E6}
-/* láminas sólidas, en el color opuesto a su franja (contraste marcado) */
-.lam{background:var(--cereza);border:0;color:var(--crema);box-shadow:0 2px 0 rgba(255,255,255,.18) inset,0 26px 44px -22px rgba(94,8,22,.7)}
-.lam.cerca{-webkit-backdrop-filter:none;backdrop-filter:none}
-.lam h3{color:var(--crema)}
-.lam p{color:#FFD6E6}
-.lam-num{color:rgba(255,247,238,.7)}
-.lam .cifra{color:var(--limon)}
-.lam .t1{color:var(--crema)}
-.incluye li::before{background:var(--limon);box-shadow:none}
-#trae .lam{background:var(--rosa);color:var(--cereza-osc)}
-#trae .lam h3{color:var(--cereza)}
-#trae .lam p{color:var(--cereza-osc)}
-#trae .lam-num{color:rgba(94,8,22,.65)}
-.lam::before{background:conic-gradient(from var(--ang),rgba(255,240,77,0) 0deg,#FFF04D 60deg,#fff 110deg,#FB86B6 170deg,rgba(255,240,77,0) 230deg,rgba(255,240,77,0) 360deg);padding:3px}
-.orbe.o1{background:var(--limon)}
-.orbe.o2{background:var(--rosa)}
-#trae .orbe.o2{background:var(--cereza)}
-.placa{background:linear-gradient(140deg,rgba(255,255,255,.22),rgba(255,255,255,.06)),var(--grano);border-color:rgba(255,255,255,.3)}
-/* navegación de las láminas según la franja */
-.c-nav .btn.sec{background:rgba(255,255,255,.55);border:2px solid var(--cereza);color:var(--cereza);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
-#trae .c-nav .btn.sec{background:transparent;border-color:var(--rosa);color:var(--rosa)}
-.puntos button{background:rgba(94,8,22,.28)}
-.puntos button[aria-selected=true]{background:var(--cereza);box-shadow:none}
-#trae .puntos button{background:rgba(255,214,230,.4)}
-#trae .puntos button[aria-selected=true]{background:var(--limon)}
-/* privacidad y cierre */
-.privado{background:var(--cereza);border:0;color:var(--crema);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 26px 44px -22px rgba(94,8,22,.6)}
-.privado h2{color:var(--limon)}
-.privado a{color:var(--limon)}
-.cierre h2{color:var(--cereza)}
-.cierre .btn.sec{background:transparent;border:2px solid var(--cereza);color:var(--cereza);-webkit-backdrop-filter:none;backdrop-filter:none}
-footer{color:var(--cereza-osc);border-top:2px solid rgba(94,8,22,.18)}
 </style>
 </head>
 <body>
@@ -234,7 +165,6 @@ footer{color:var(--cereza-osc);border-top:2px solid rgba(94,8,22,.18)}
       <a class="btn sec" href="#pasos">Ver cómo se abre</a>
     </div>
   </div>
-  <span class="sello" aria-hidden="true"><span>¡Gratis!<small>con código QR</small></span></span>
 </header>
 
 <main>
