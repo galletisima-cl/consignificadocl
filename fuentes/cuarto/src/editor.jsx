@@ -2,11 +2,16 @@
 // Cada sección es un objeto del cuarto 3D. A la derecha (o en "Vista previa" en el celular) el cuarto real con marca de agua.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
 import { MotionConfig, motion, AnimatePresence } from 'motion/react';
 import qrcode from 'qrcode-generator';
 import { Ico } from './iconos.jsx';
 
 const API = '/api/regalo';
+/* cambio de perfil con fundido de colores (View Transitions, si el navegador lo tiene y no se pidió reducir movimiento) */
+const cambiarPerfil = fn => { if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(() => { flushSync(fn); }); else fn(); };
+/* color de la barra del navegador y del fondo del documento según el perfil */
+const BASE_PERFIL = { amor: '#2B1B36', familia: '#1A2540', amistad: '#0F2F2E' };
 /* destellos del fondo: posiciones fijas (no cambian en cada render) */
 const DESTELLOS = Array.from({ length: 14 }, (_, i) => ({ left: ((i * 37 + 11) % 97) + '%', top: ((i * 53 + 7) % 93) + '%', animationDelay: ((i * 0.47) % 3.6).toFixed(2) + 's', scale: String(0.5 + ((i * 13) % 7) / 10) }));
 const CUOTA = 15 * 1048576;
@@ -182,6 +187,8 @@ function Editor({ ses }) {
   };
   const borrar = (...rutas) => { rutas = rutas.filter(Boolean); if (rutas.length) api({ accion: 'borrar', id: ses.id, token: ses.token, rutas }).catch(() => {}); };
 
+  const tipoP = (D && D.tipo) || 'amor';
+  useEffect(() => { const c = BASE_PERFIL[tipoP]; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c; document.documentElement.style.setProperty('--ciruela', c); }, [tipoP]);
   if (error) return <main className="entrar"><div className="hoja"><h1>Ups</h1><p>{error}</p><a className="boton" href="/amor/crear/">Volver a entrar</a></div></main>;
   if (!D) return <div className="cargando"><span className="mano">Abriendo tu regalo…</span></div>;
 
@@ -212,7 +219,7 @@ function Editor({ ses }) {
   const C = {
     para: <>
       <div className="tipos">{[['amor', 'amor', 'Amor'], ['familia', 'casa', 'Familia'], ['amistad', 'amistad', 'Amistad']].map(([k, i, n]) => (
-        <button type="button" key={k} className={'tipo' + (D.tipo === k ? ' on' : '')} onClick={() => setD(d => ({ ...d, tipo: k, ...(k === 'familia' ? { rolDe: d.rolDe || 'hijo', rolPara: d.rolPara || 'madre' } : {}) }))}><Ico n={i} t={28} />{n}</button>))}</div>
+        <button type="button" key={k} className={'tipo' + (D.tipo === k ? ' on' : '')} onClick={() => cambiarPerfil(() => setD(d => ({ ...d, tipo: k, ...(k === 'familia' ? { rolDe: d.rolDe || 'hijo', rolPara: d.rolPara || 'madre' } : {}) })))}><Ico n={i} t={28} />{n}</button>))}</div>
       {D.tipo === 'familia' && <div className="fila2">
         <Campo label="Se lo regalas a tu…"><select value={D.rolPara || 'madre'} onChange={e => { const p = e.target.value; setD(d => ({ ...d, rolPara: p, rolDe: HIJOS.includes(p) ? (HIJOS.includes(d.rolDe) ? 'padre' : d.rolDe || 'padre') : (HIJOS.includes(d.rolDe) ? d.rolDe : 'hijo') })); }}>{Object.entries(ROLES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
         <Campo label="Y tú eres su…"><select value={D.rolDe || 'hijo'} onChange={e => cambiar('rolDe', e.target.value)}>{Object.entries(ROLES).filter(([k]) => HIJOS.includes(D.rolPara) ? !HIJOS.includes(k) : HIJOS.includes(k)).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
@@ -280,7 +287,7 @@ function Editor({ ses }) {
   ];
 
   return (
-    <div className={'editor laminas' + (ancha ? ' ancha' : '')}>
+    <div className={'editor laminas p-' + (D.tipo || 'amor') + (ancha ? ' ancha' : '')}>
       <span className="destellos-fondo" aria-hidden="true">{DESTELLOS.map((d, i) => <i key={i} style={d} />)}</span>
       <header className="barra">
         <a className="logo" href="/">Con significado</a>

@@ -120,15 +120,25 @@ textarea{resize:vertical;line-height:1.5}
 
 /* ===== Láminas (2 dic): una estación por lámina, carrusel horizontal con scroll-snap, en vidrio (glassmorphism) ===== */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ===== Paleta por perfil (pedido 2 dic): el editor parte con los colores de la portada (Amor = ciruela + ámbar)
+   y cambia de paleta al elegir el perfil. Cada paleta = base oscura (--b…), acento (--a…) y aurora (--u…). ===== */
+.editor.laminas{--b:#2B1B36;--b1:#3A2748;--b2:#4A3658;--b3:#22152B;--bR:43,27,54;--a:#FF8C12;--a1:#FFB052;--a2:#F07A00;--aR:255,140,18;--sR:150,70,0;--u:#B48CDC;--uR:140,92,180;
+  --acento:var(--a);--acento-suave:rgba(var(--aR),.18)}
+/* Familia: azul noche (hogar, confianza) + amarillo miel (calidez) + aurora celeste */
+.editor.laminas.p-familia{--b:#1A2540;--b1:#25335A;--b2:#33456F;--b3:#121A30;--bR:26,37,64;--a:#FFC93C;--a1:#FFE08A;--a2:#F2AE00;--aR:255,201,60;--sR:140,100,0;--u:#7FB3FF;--uR:90,140,230}
+/* Amistad: verde azulado profundo + lima (energía, juego) + aurora turquesa */
+.editor.laminas.p-amistad{--b:#0F2F2E;--b1:#164240;--b2:#1F5552;--b3:#0A2221;--bR:15,47,46;--a:#B6F03C;--a1:#D8FF8A;--a2:#8FD016;--aR:182,240,60;--sR:70,110,0;--u:#4FD6C8;--uR:60,200,185}
+/* al cambiar de perfil, los colores se funden (view transition) */
+::view-transition-old(root),::view-transition-new(root){animation-duration:450ms;animation-timing-function:cubic-bezier(.23,1,.32,1)}
 .editor.laminas{--lw:min(82vw,440px);--ease-out:cubic-bezier(.23,1,.32,1);
-  --g1:#3A2748;--g2:#2B1B36;--g3:#22152B;--g4:#2B1B36;--violeta:var(--vino);--magenta:var(--acento);--grad:linear-gradient(135deg,#FFA640 0%,#FF8C12 100%);
+  --g1:var(--b1);--g2:var(--b);--g3:var(--b3);--g4:var(--b);--violeta:var(--vino);--magenta:var(--acento);--grad:linear-gradient(135deg,var(--a1) 0%,var(--a) 100%);
   --vidrio:rgba(255,255,255,.34);--borde-v:rgba(255,255,255,.62);
   height:100dvh;display:flex;flex-direction:column;overflow:hidden;position:relative;isolation:isolate;
   background:linear-gradient(160deg,var(--g1) 0%,var(--g2) 32%,var(--g3) 64%,var(--g4) 100%)}
 /* un destello ámbar suave fijo detrás de todo */
 .editor.laminas::before{content:"";position:absolute;z-index:-1;border-radius:50%;pointer-events:none}
-.editor.laminas::before{width:62vmax;height:62vmax;left:-24vmax;top:-18vmax;background:radial-gradient(circle at 40% 40%,rgba(255,140,18,.55) 0%,rgba(255,140,18,.18) 40%,rgba(255,140,18,0) 70%);opacity:.6}
-.editor.laminas .barra{background:rgba(28,17,36,.55);border-bottom:1px solid rgba(237,233,227,.12)}
+.editor.laminas::before{width:62vmax;height:62vmax;left:-24vmax;top:-18vmax;background:radial-gradient(circle at 40% 40%,rgba(var(--aR),.55) 0%,rgba(var(--aR),.18) 40%,rgba(var(--aR),0) 70%);opacity:.6}
+.editor.laminas .barra{background:rgba(var(--bR),.55);border-bottom:1px solid rgba(237,233,227,.12)}
 .editor.laminas .logo{color:var(--seda)}
 .editor.laminas .columnas{flex:1;min-height:0;width:100%}
 .editor.laminas .form{padding:0;max-width:none;height:100%;display:flex;flex-direction:column;min-height:0}
@@ -141,15 +151,15 @@ textarea{resize:vertical;line-height:1.5}
 .laminas .barra .boton.chico{white-space:nowrap}
 @media (max-width:420px){.laminas .barra .boton.chico:not(.icono){padding:0 14px}.laminas .barra .vp-txt{display:none}}
 /* botones y controles con el degradado magenta → violeta; presión: scale(.97) en 160 ms */
-.laminas .boton{background:var(--grad);box-shadow:0 8px 18px -8px rgba(255,140,18,.55),0 1px 0 rgba(255,255,255,.35) inset;transition:transform 160ms var(--ease-out),filter 160ms ease,opacity 160ms ease}
+.laminas .boton{background:var(--grad);box-shadow:0 8px 18px -8px rgba(var(--aR),.55),0 1px 0 rgba(255,255,255,.35) inset;transition:transform 160ms var(--ease-out),filter 160ms ease,opacity 160ms ease}
 .laminas .boton:active{transform:scale(.97)}
 .laminas .boton.claro{background:rgba(255,255,255,.45);color:var(--vino);border:1px solid var(--borde-v);box-shadow:0 1px 0 rgba(255,255,255,.7) inset}
 @media (hover:hover) and (pointer:fine){.laminas .boton:hover{transform:none;filter:brightness(1.06)}.laminas .boton.claro:hover{background:rgba(255,255,255,.62)}}
 .laminas .sw.on .perilla,.laminas .mini-sw.on{background:var(--grad)}
 .laminas input,.laminas select,.laminas textarea{background:rgba(255,255,255,.62);border-color:rgba(255,255,255,.85)}
-.laminas input:focus,.laminas select:focus,.laminas textarea:focus{border-color:var(--violeta);box-shadow:0 0 0 4px rgba(255,140,18,.22)}
+.laminas input:focus,.laminas select:focus,.laminas textarea:focus{border-color:var(--violeta);box-shadow:0 0 0 4px rgba(var(--aR),.22)}
 .laminas .tipo,.laminas .chip,.laminas .item,.laminas .mas-item{background:rgba(255,255,255,.42);border-color:rgba(255,255,255,.7)}
-.laminas .tipo.on{background:rgba(255,255,255,.82);border-color:var(--vino);box-shadow:0 0 0 3px rgba(255,140,18,.6)}
+.laminas .tipo.on{background:rgba(255,255,255,.82);border-color:var(--vino);box-shadow:0 0 0 3px rgba(var(--aR),.6)}
 .laminas .tipo .ico{color:var(--vino)}
 .lam-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 20px 4px;max-width:calc(var(--lw) + 40px);margin:0 auto;width:100%}
 .lam-top h1{font-size:clamp(22px,5.6vw,30px);margin:0;color:var(--seda)}
@@ -173,8 +183,8 @@ textarea{resize:vertical;line-height:1.5}
 .lam-escena{--eh:clamp(150px,30dvh,270px);position:relative;flex:none;height:var(--eh);display:grid;place-items:center;overflow:hidden;isolation:isolate}
 .orbes{position:absolute;inset:0;z-index:0;pointer-events:none}
 .orbe{position:absolute;border-radius:50%;display:block}
-.orbe.o1{width:52%;aspect-ratio:1;left:4%;top:-10%;background:linear-gradient(140deg,#FFB25C 0%,#FF8C12 100%)}
-.orbe.o2{width:44%;aspect-ratio:1;right:2%;bottom:-16%;background:linear-gradient(140deg,#4A3658 0%,#2B1B36 100%)}
+.orbe.o1{width:52%;aspect-ratio:1;left:4%;top:-10%;background:linear-gradient(140deg,var(--a1) 0%,var(--a) 100%)}
+.orbe.o2{width:44%;aspect-ratio:1;right:2%;bottom:-16%;background:linear-gradient(140deg,var(--b2) 0%,var(--b) 100%)}
 .vidrio{position:absolute;inset:14px 16px;z-index:1;border-radius:22px;background:linear-gradient(140deg,rgba(255,255,255,.4) 0%,rgba(255,255,255,.12) 100%);
   border:1px solid rgba(255,255,255,.65);box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 18px 30px -18px rgba(28,25,23,.5);
   -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%)}
@@ -228,12 +238,12 @@ textarea{resize:vertical;line-height:1.5}
    Glassmorphism: fondo translúcido + backdrop-filter (desenfoque del fondo) + borde de luz + brillo interior arriba.
    Para que el desenfoque se note, detrás hay dos "auroras" fijas (ámbar y malva) que el vidrio difumina. */
 .editor.laminas::after{content:"";position:absolute;z-index:-1;border-radius:50%;pointer-events:none;width:58vmax;height:58vmax;right:-20vmax;bottom:-22vmax;
-  background:radial-gradient(circle at 50% 50%,rgba(140,92,180,.75) 0%,rgba(110,74,138,.35) 40%,rgba(110,74,138,0) 70%)}
-.editor.laminas .lamina,.editor.laminas .hoja-cuenta{--vino:#EDE9E3;--tinta:#BDB4C4;--lacre:#FFB25C;--borde:rgba(237,233,227,.18);color:var(--vino);color-scheme:dark}
+  background:radial-gradient(circle at 50% 50%,rgba(var(--uR),.75) 0%,rgba(var(--uR),.35) 40%,rgba(var(--uR),0) 70%)}
+.editor.laminas .lamina,.editor.laminas .hoja-cuenta{--vino:#EDE9E3;--tinta:#BDB4C4;--lacre:var(--a1);--borde:rgba(237,233,227,.18);color:var(--vino);color-scheme:dark}
 .editor.laminas .lamina{background:linear-gradient(150deg,rgba(255,255,255,.14) 0%,rgba(255,255,255,.04) 100%);border:1px solid rgba(255,255,255,.18);
   box-shadow:0 1px 0 rgba(255,255,255,.22) inset,0 -1px 0 rgba(0,0,0,.25) inset,0 30px 60px -28px rgba(0,0,0,.65)}
 .editor.laminas .lamina.cerca{-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%)}
-.editor.laminas .hoja-cuenta{background:rgba(43,27,54,.62);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%);box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 -20px 50px rgba(0,0,0,.45)}
+.editor.laminas .hoja-cuenta{background:rgba(var(--bR),.62);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%);box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 -20px 50px rgba(0,0,0,.45)}
 .editor.laminas .vidrio{background:linear-gradient(140deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 100%);border-color:rgba(255,255,255,.2)}
 .editor.laminas .lam-num{color:rgba(237,233,227,.7)}
 .editor.laminas .lam-cab p,.editor.laminas .hint,.editor.laminas .mas-item small{color:var(--tinta)}
@@ -242,49 +252,49 @@ textarea{resize:vertical;line-height:1.5}
 /* campos de vidrio */
 .editor.laminas input,.editor.laminas select,.editor.laminas textarea{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:var(--vino)}
 .editor.laminas input::placeholder,.editor.laminas textarea::placeholder{color:rgba(237,233,227,.42)}
-.editor.laminas input:focus,.editor.laminas select:focus,.editor.laminas textarea:focus{background:rgba(255,255,255,.11);border-color:rgba(255,178,92,.85);box-shadow:0 0 0 4px rgba(255,140,18,.18)}
-.editor.laminas select option{background:#2B1B36;color:#EDE9E3}
+.editor.laminas input:focus,.editor.laminas select:focus,.editor.laminas textarea:focus{background:rgba(255,255,255,.11);border-color:rgba(var(--aR),.85);box-shadow:0 0 0 4px rgba(var(--aR),.18)}
+.editor.laminas select option{background:var(--b);color:#EDE9E3}
 .editor.laminas .tipo,.editor.laminas .chip,.editor.laminas .item,.editor.laminas .mas-item,.editor.laminas .pregunta,.editor.laminas .aviso{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:var(--vino)}
 .editor.laminas .tipo .ico{color:var(--vino)}
-.editor.laminas .tipo.on{background:rgba(255,140,18,.16);border-color:#FF8C12;box-shadow:0 0 0 3px rgba(255,140,18,.22),0 0 24px -6px rgba(255,140,18,.6)}
-.editor.laminas .tipo.on .ico{color:#FFB25C}
+.editor.laminas .tipo.on{background:rgba(var(--aR),.16);border-color:var(--a);box-shadow:0 0 0 3px rgba(var(--aR),.22),0 0 24px -6px rgba(var(--aR),.6)}
+.editor.laminas .tipo.on .ico{color:var(--a1)}
 .editor.laminas .quitar{background:rgba(255,255,255,.1);color:var(--vino)}
 .editor.laminas .perilla,.editor.laminas .mini-sw{background:rgba(255,255,255,.16);box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
 .editor.laminas .op.ok{background:rgba(63,143,95,.2)}
-.editor.laminas .num{color:#2B1B36}
-.editor.laminas .polaroid{color:#2B1B36}
+.editor.laminas .num{color:var(--b)}
+.editor.laminas .polaroid{color:var(--b)}
 .editor.laminas .polaroid.agregar{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.25);color:var(--vino)}
 
 /* ===== Botones =====
    Primario "gel": degradado ámbar de arriba (claro) a abajo (más hondo), brillo interior arriba (inset highlight),
    sombra interior abajo, resplandor ámbar (glow) y un barrido de brillo (sheen) que cruza al pasar el puntero.
    Secundario "vidrio": translúcido con desenfoque y borde de luz. Presión: scale(.97) en 160 ms. */
-.boton{position:relative;overflow:hidden;isolation:isolate;color:#2B1B36}
-.editor.laminas .boton{background:linear-gradient(180deg,#FFB052 0%,#FF8C12 55%,#F07A00 100%);color:#2B1B36;
-  box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 -2px 0 rgba(150,70,0,.35) inset,0 10px 24px -10px rgba(255,140,18,.75),0 0 0 1px rgba(255,170,80,.35)}
+.boton{position:relative;overflow:hidden;isolation:isolate;color:var(--b)}
+.editor.laminas .boton{background:linear-gradient(180deg,var(--a1) 0%,var(--a) 55%,var(--a2) 100%);color:var(--b);
+  box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 -2px 0 rgba(var(--sR),.35) inset,0 10px 24px -10px rgba(var(--aR),.75),0 0 0 1px rgba(var(--aR),.35)}
 .boton::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.5) 50%,transparent 70%);transform:translateX(-130%)}
 @media (hover:hover) and (pointer:fine){.boton:hover::after{transform:translateX(130%);transition:transform 700ms var(--ease-out,ease-out)}
-  .editor.laminas .boton:hover{filter:none;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 -2px 0 rgba(150,70,0,.35) inset,0 14px 30px -10px rgba(255,140,18,.9),0 0 0 1px rgba(255,170,80,.5)}}
+  .editor.laminas .boton:hover{filter:none;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 -2px 0 rgba(var(--sR),.35) inset,0 14px 30px -10px rgba(var(--aR),.9),0 0 0 1px rgba(var(--aR),.5)}}
 .editor.laminas .boton.claro,.editor.laminas .barra .boton.claro,.editor.laminas .lam-nav .boton.claro{background:rgba(255,255,255,.08);color:#EDE9E3;border:1px solid rgba(255,255,255,.2);
   box-shadow:0 1px 0 rgba(255,255,255,.18) inset;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .editor.laminas .boton.claro::after{background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.18) 50%,transparent 70%)}
 @media (hover:hover) and (pointer:fine){.editor.laminas .boton.claro:hover,.editor.laminas .barra .boton.claro:hover,.editor.laminas .lam-nav .boton.claro:hover{background:rgba(255,255,255,.14)}}
-.editor.laminas .boton.grabando{background:linear-gradient(180deg,#4A3658,#2B1B36);color:#EDE9E3}
-.editor.laminas .puntos button.on{box-shadow:0 0 10px rgba(255,140,18,.7)}
+.editor.laminas .boton.grabando{background:linear-gradient(180deg,var(--b2),var(--b));color:#EDE9E3}
+.editor.laminas .puntos button.on{box-shadow:0 0 10px rgba(var(--aR),.7)}
 @media (prefers-reduced-motion:reduce){.boton::after{display:none}}
 /* ===== Borde iridiscente (como el vidrio de daikifujita.com): solo en la lámina activa, un brillo ámbar-malva-seda recorre el borde del vidrio.
    Técnica: un ::before con conic-gradient que gira (@property --ang) y una máscara que deja ver solo 1,5 px de borde. */
 @property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
 .editor.laminas .lamina{position:relative}
 .editor.laminas .lamina::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;z-index:5;opacity:0;transition:opacity 400ms ease;
-  background:conic-gradient(from var(--ang),rgba(255,140,18,0) 0deg,#FFB25C 60deg,rgba(237,233,227,.9) 110deg,#B48CDC 170deg,rgba(255,140,18,0) 230deg,rgba(255,140,18,0) 360deg);
+  background:conic-gradient(from var(--ang),rgba(var(--aR),0) 0deg,var(--a1) 60deg,rgba(237,233,227,.9) 110deg,var(--u) 170deg,rgba(var(--aR),0) 230deg,rgba(var(--aR),0) 360deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .editor.laminas .lamina.activa::before{opacity:1;animation:gira 7s linear infinite}
 @keyframes gira{to{--ang:360deg}}
 /* destellos ámbar que titilan en el fondo, detrás de las láminas */
 .destellos-fondo{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
-.destellos-fondo i{position:absolute;width:12px;height:12px;opacity:0;background:#FFB25C;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
-  filter:drop-shadow(0 0 6px rgba(255,140,18,.9));animation:titila 3.6s ease-in-out infinite}
+.destellos-fondo i{position:absolute;width:12px;height:12px;opacity:0;background:var(--a1);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
+  filter:drop-shadow(0 0 6px rgba(var(--aR),.9));animation:titila 3.6s ease-in-out infinite}
 .destellos-fondo i:nth-child(3n){background:#EDE9E3}
 @keyframes titila{0%,100%{opacity:0;transform:scale(.3) rotate(0)}45%{opacity:.9;transform:scale(1) rotate(45deg)}70%{opacity:.15;transform:scale(.6) rotate(70deg)}}
 @media (prefers-reduced-motion:reduce){.editor.laminas .lamina.activa::before{animation:none}.destellos-fondo{display:none}}
