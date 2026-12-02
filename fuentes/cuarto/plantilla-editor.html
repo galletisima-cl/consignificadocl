@@ -120,10 +120,12 @@ textarea{resize:vertical;line-height:1.5}
 
 /* ===== Láminas (2 dic): una estación por lámina, carrusel horizontal con scroll-snap, en vidrio (glassmorphism) ===== */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* ===== Paleta por perfil (pedido 2 dic): el editor parte con los colores de la portada (Amor = ciruela + ámbar)
-   y cambia de paleta al elegir el perfil. Cada paleta = base oscura (--b…), acento (--a…) y aurora (--u…). ===== */
+/* ===== Paleta por perfil (pedido 2 dic): sin perfil elegido = colores de la portada (ciruela + ámbar);
+   al elegir el perfil cambia de paleta. Cada paleta = base oscura (--b…), acento (--a…) y aurora (--u…). ===== */
 .editor.laminas{--b:#2B1B36;--b1:#3A2748;--b2:#4A3658;--b3:#22152B;--bR:43,27,54;--a:#FF8C12;--a1:#FFB052;--a2:#F07A00;--aR:255,140,18;--sR:150,70,0;--u:#B48CDC;--uR:140,92,180;
   --acento:var(--a);--acento-suave:rgba(var(--aR),.18)}
+/* Amor: los colores de siempre del regalo (tema Pasión): casi negro + rojo pasión + aurora violeta */
+.editor.laminas.p-amor{--b:#14040C;--b1:#2A0818;--b2:#3D0C24;--b3:#0D0208;--bR:20,4,12;--a:#FF2E5B;--a1:#FF6F8E;--a2:#E0102F;--aR:255,46,91;--sR:120,0,30;--u:#8A2BE2;--uR:138,43,226}
 /* Familia: azul noche (hogar, confianza) + amarillo miel (calidez) + aurora celeste */
 .editor.laminas.p-familia{--b:#1A2540;--b1:#25335A;--b2:#33456F;--b3:#121A30;--bR:26,37,64;--a:#FFC93C;--a1:#FFE08A;--a2:#F2AE00;--aR:255,201,60;--sR:140,100,0;--u:#7FB3FF;--uR:90,140,230}
 /* Amistad: verde azulado profundo + lima (energía, juego) + aurora turquesa */
@@ -298,6 +300,30 @@ textarea{resize:vertical;line-height:1.5}
 .destellos-fondo i:nth-child(3n){background:#EDE9E3}
 @keyframes titila{0%,100%{opacity:0;transform:scale(.3) rotate(0)}45%{opacity:.9;transform:scale(1) rotate(45deg)}70%{opacity:.15;transform:scale(.6) rotate(70deg)}}
 @media (prefers-reduced-motion:reduce){.editor.laminas .lamina.activa::before{animation:none}.destellos-fondo{display:none}}
+/* ===== Figuras que flotan en el fondo (por perfil o temporada): suben despacio de abajo hacia arriba y se mecen ===== */
+.figuras{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+/* las láminas llevan un tinte de la base para que las figuras se vean apagadas detrás del vidrio y no compitan con los campos */
+.editor.laminas .lamina{background-color:rgba(var(--bR),.62)}
+.editor.laminas.t-navidad .lamina{background-color:rgba(10,32,23,.62)}
+.editor.laminas.t-verano .lamina{background-color:rgba(8,70,86,.55)}
+.figuras svg{position:absolute;bottom:-60px;fill:rgba(var(--aR),.55);filter:drop-shadow(0 4px 10px rgba(0,0,0,.25));animation:sube-fig var(--d) linear infinite;animation-delay:var(--del)}
+@keyframes sube-fig{0%{transform:translateY(0) rotate(var(--r));opacity:0}8%{opacity:.85}50%{transform:translateY(-55vh) translateX(18px) rotate(calc(var(--r) * -1))}92%{opacity:.85}100%{transform:translateY(-115vh) rotate(var(--r));opacity:0}}
+.figuras.f-navidad svg{fill:#3FA35B}
+.figuras.f-navidad svg:nth-child(3n){fill:#E4B43A}
+.figuras.f-navidad svg:nth-child(4n){fill:#D83A4A}
+.figuras.f-verano svg{fill:#FFC93C;filter:drop-shadow(0 0 10px rgba(255,190,60,.8))}
+.figuras.f-verano svg:nth-child(3n){fill:#FF9E3D}
+@media (prefers-reduced-motion:reduce){.figuras svg{animation:none;bottom:auto;top:calc(var(--d) * 4%);opacity:.6}}
+/* ===== Perfiles transversales: solo cambian el fondo y las figuras (los botones siguen el perfil) ===== */
+.editor.laminas.t-navidad{background:radial-gradient(70vmax 50vmax at 100% 0%,rgba(216,58,74,.45),transparent 60%),radial-gradient(60vmax 45vmax at 0% 100%,rgba(228,180,58,.25),transparent 60%),linear-gradient(165deg,#17432F 0%,#0F2E21 55%,#0A2017 100%)}
+.editor.laminas.t-navidad::before{background:radial-gradient(circle at 40% 40%,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 60%)}
+.editor.laminas.t-verano{background:radial-gradient(circle at 86% 34%,rgba(255,222,120,.95) 0 7%,rgba(255,180,70,.45) 20%,transparent 42%),linear-gradient(175deg,#0B6E86 0%,#0E8BA0 45%,#0A5566 100%)}
+.editor.laminas.t-verano::before{background:radial-gradient(circle at 40% 40%,rgba(255,200,90,.35) 0%,rgba(255,200,90,0) 65%)}
+.editor.laminas.t-navidad::after,.editor.laminas.t-verano::after{display:none}
+.etq-temporada{display:block;margin-top:18px}
+.etq-temporada small{font-weight:600;opacity:.7}
+.tipos.temporadas .tipo{min-height:0;padding:10px 6px;font-size:14px}
+
 
 
 </style>

@@ -245,6 +245,8 @@ function limpiar(d, id) {
     telDe: tel(d.telDe), telPara: tel(d.telPara),
     tema: TEMAS.includes(d.tema) ? d.tema : "pasion",
     fondo: FONDOS.includes(d.fondo) ? d.fondo : "corazones",
+    // perfil transversal (solo cambia el fondo y las figuras que flotan): navidad o verano
+    temporada: ["navidad", "verano"].includes(d.temporada) ? d.temporada : "",
     cielo: {
       on: !!(d.cielo && d.cielo.on),
       ciudad: d.cielo && CIUDADES.includes(d.cielo.ciudad) ? d.cielo.ciudad : "santiago",

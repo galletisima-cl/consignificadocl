@@ -451,6 +451,24 @@ button.rcard{background:var(--card);box-shadow:0 10px 36px -12px var(--glass-sh)
   --seg2:#5b1a8c;--seg3:#ff7a18;
   --btn:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.03));--btn-ink:#fff0f4;
   --neu:6px 6px 16px rgba(0,0,0,.55),-5px -5px 14px rgba(255,255,255,.07);--neu-in:inset 4px 4px 10px rgba(0,0,0,.55),inset -3px -3px 9px rgba(255,255,255,.07)}
+/* Registro: parte con los colores de la portada (ningún perfil marcado) y cambia al elegir el perfil.
+   portada = ciruela + ámbar · pasion = Amor (los colores de siempre) · hogar = Familia (azul noche + miel) · amigos = Amistad (verde azulado + lima) */
+body[data-tema=portada]{color-scheme:dark;--bg:#2B1B36;--ink:#EDE9E3;--mute:#BDB4C4;--red:#FF8C12;--acc2:#8C5CB4;--pri-ink:#2B1B36;
+  --b1:rgba(255,140,18,.45);--b2:rgba(140,92,180,.7);--b3:rgba(58,39,72,.9);--b4:rgba(255,178,92,.3);--b5:rgba(28,17,36,.8);
+  --card:rgba(255,255,255,.08);--topbg:rgba(28,17,36,.55);--glass-b:rgba(255,255,255,.18);--glass-sh:rgba(0,0,0,.6);--soft:rgba(255,255,255,.12);--line:rgba(255,255,255,.14);--field:rgba(0,0,0,.25);
+  --seg2:#4A3658;--seg3:#FF8C12;--btn:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.03));--btn-ink:#EDE9E3;
+  --neu:6px 6px 16px rgba(0,0,0,.5),-5px -5px 14px rgba(255,255,255,.06);--neu-in:inset 4px 4px 10px rgba(0,0,0,.5),inset -3px -3px 9px rgba(255,255,255,.06)}
+body[data-tema=hogar]{color-scheme:dark;--bg:#1A2540;--ink:#F2F0E8;--mute:#B9C3DA;--red:#FFC93C;--acc2:#7FB3FF;--pri-ink:#1A2540;
+  --b1:rgba(255,201,60,.4);--b2:rgba(90,140,230,.65);--b3:rgba(37,51,90,.9);--b4:rgba(255,224,138,.28);--b5:rgba(18,26,48,.85);
+  --card:rgba(255,255,255,.08);--topbg:rgba(18,26,48,.55);--glass-b:rgba(255,255,255,.18);--glass-sh:rgba(0,0,0,.6);--soft:rgba(255,255,255,.12);--line:rgba(255,255,255,.14);--field:rgba(0,0,0,.25);
+  --seg2:#33456F;--seg3:#FFC93C;--btn:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.03));--btn-ink:#F2F0E8;
+  --neu:6px 6px 16px rgba(0,0,0,.5),-5px -5px 14px rgba(255,255,255,.06);--neu-in:inset 4px 4px 10px rgba(0,0,0,.5),inset -3px -3px 9px rgba(255,255,255,.06)}
+body[data-tema=amigos]{color-scheme:dark;--bg:#0F2F2E;--ink:#EEF7F2;--mute:#A9CFC8;--red:#B6F03C;--acc2:#4FD6C8;--pri-ink:#0F2F2E;
+  --b1:rgba(182,240,60,.38);--b2:rgba(60,200,185,.6);--b3:rgba(22,66,64,.9);--b4:rgba(216,255,138,.25);--b5:rgba(10,34,33,.85);
+  --card:rgba(255,255,255,.08);--topbg:rgba(10,34,33,.55);--glass-b:rgba(255,255,255,.18);--glass-sh:rgba(0,0,0,.6);--soft:rgba(255,255,255,.12);--line:rgba(255,255,255,.14);--field:rgba(0,0,0,.25);
+  --seg2:#1F5552;--seg3:#B6F03C;--btn:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.03));--btn-ink:#EEF7F2;
+  --neu:6px 6px 16px rgba(0,0,0,.5),-5px -5px 14px rgba(255,255,255,.06);--neu-in:inset 4px 4px 10px rgba(0,0,0,.5),inset -3px -3px 9px rgba(255,255,255,.06)}
+body.sin-figs .hbg{display:none}
 body[data-tema=pastel]{color-scheme:light;--bg:#fff8fb;--ink:#5a2a3a;--mute:#99606f;--red:#d24f78;--acc2:#f28fb0;--pri-ink:#fff;
   --b1:#ffd1e1;--b2:#ffffff;--b3:#fbc4d6;--b4:#fff0f5;--b5:#ffe3ec;
   --card:rgba(255,255,255,.55);--topbg:rgba(255,248,251,.7);--glass-b:rgba(255,255,255,.85);--glass-sh:rgba(210,79,120,.22);--soft:rgba(255,209,225,.55);--line:rgba(210,79,120,.18);--field:rgba(255,255,255,.75);
@@ -1616,14 +1634,14 @@ function renderRegalo(){
 
 /* ---------- tarjeta sin registrar: registro de quien regala ---------- */
 /* Con qué parte el regalo según el tipo elegido al registrar */
-const inicio=tipo=>({tema:{amor:'pasion',familia:'vintage',amistad:'pastel'}[tipo],fondo:{amor:'corazones',familia:'coronas',amistad:'likes'}[tipo],
+const inicio=tipo=>({tema:{amor:'pasion',familia:'vintage',amistad:'pastel'}[tipo],fondo:{amor:'corazones',familia:'coronas',amistad:'copas'}[tipo],
   wrapped:tipo==='amor',
   citas:tipo==='amor'?['Picnic al atardecer','Ver las estrellas lejos de la ciudad','Cocinar juntos una receta nueva']:tipo==='familia'?CUPONES.slice(0,4):[],
   ruleta:{on:tipo==='amor',items:PREMIOS[tipo]},
   final:FINALES[tipo],qs:tipo==='amor'?[]:PREG_T[tipo].slice(0,2).map(x=>({q:x.q,ops:[...x.ops],ok:0}))});
 function vistaRegistro(codigo){
   const gratis=!codigo;
-  document.body.dataset.tema='pasion';
+  document.body.dataset.tema='portada';document.body.classList.add('sin-figs');{const mk=document.getElementById('marca');if(mk)mk.textContent='ConSignificado'}
   $('#regalo').innerHTML=`<main class="wrap reg"><div class="lead"><p class="script" style="font-size:30px;margin:0">¡Hola!</p>${gratis
     ?`<h1 style="margin:.1em 0">Crea tu regalo gratis</h1><p class="hint">Arma tu regalo y compártelo con un código QR o un link. No necesitas tarjeta.</p>`
     :`<h1 style="margin:.1em 0">Esta tarjeta todavía no tiene regalo</h1><p class="hint">Si tú la vas a regalar, regístrala y arma tu regalo. Quien la reciba verá el regalo al acercar su celular.</p><p class="note">Tarjeta <b>${esc(codigo)}</b></p>`}</div>
@@ -1646,7 +1664,7 @@ function vistaRegistro(codigo){
   const RT={tipo:'',rolDe:'',rolPara:''};
   const regTxt=()=>{const tm={amor:'tu pareja',amistad:'tu amigo o amiga'}[RT.tipo]||(RT.rolPara?'tu '+TRATO[RT.rolPara]:'');
     $('#rHDe').textContent='Tus datos (quien regala'+(RT.tipo==='familia'&&RT.rolDe?' · '+ROLES[RT.rolDe]:'')+')';
-    $('#rHPara').textContent='Quien recibe'+(tm?' · '+tm:'');document.body.dataset.tema={familia:'vintage',amistad:'pastel'}[RT.tipo]||'pasion';$('#marca').textContent={familia:'Con cariño',amistad:'Entre amigos'}[RT.tipo]||'Con amor';$('#rTipoMsg').textContent=''};
+    $('#rHPara').textContent='Quien recibe'+(tm?' · '+tm:'');document.body.dataset.tema={amor:'pasion',familia:'hogar',amistad:'amigos'}[RT.tipo]||'portada';if(RT.tipo){S.fondo={amor:'corazones',familia:'coronas',amistad:'copas'}[RT.tipo];document.body.classList.remove('sin-figs');pintarFondo()}else document.body.classList.add('sin-figs');$('#marca').textContent={amor:'Con amor',familia:'Con cariño',amistad:'Entre amigos'}[RT.tipo]||'ConSignificado';$('#rTipoMsg').textContent=''};
   tipoWire('r',RT,regTxt);
   $('#regForm').onsubmit=async e=>{e.preventDefault();const m=$('#regMsg'),v=id=>$('#'+id).value.trim();
     if(!RT.tipo){$('#rTipoMsg').textContent='Elige el tipo de regalo.';$('#rTipos').scrollIntoView({behavior:'smooth',block:'center'});return}

@@ -1,6 +1,9 @@
 /* Íconos de línea propios (24×24, trazo 1.75, puntas redondas). Reemplazan a los emojis del editor
    para que todos tengan el mismo trazo, peso y color (currentColor). */
 const P = {
+  arbol: <><path d="M12 3 7 9.5h3L5.5 15.5H11V20h2v-4.5h5.5L14 9.5h3z" /></>,
+  sol: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" /></>,
+  nada: <><circle cx="12" cy="12" r="8.5" /><path d="m6 18 12-12" /></>,
   reloj: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /><path d="M12 4.6v.4M19.4 12h-.4M12 19.4V19M4.6 12h.4" /></>,
   carta: <><rect x="3" y="5.5" width="18" height="13" rx="2" /><path d="m3.5 6.5 8.5 6.5 8.5-6.5" /><circle cx="12" cy="14.2" r="1.6" /></>,
   cuadro: <><rect x="3.5" y="4" width="17" height="16" rx="1.5" /><rect x="6.5" y="7" width="11" height="10" rx=".5" /><path d="m7 15.5 3-3 2.2 2.2L14 13l3 3" /><circle cx="14.6" cy="9.6" r="1" /></>,

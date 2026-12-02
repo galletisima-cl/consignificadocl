@@ -11,7 +11,34 @@ const API = '/api/regalo';
 /* cambio de perfil con fundido de colores (View Transitions, si el navegador lo tiene y no se pidió reducir movimiento) */
 const cambiarPerfil = fn => { if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(() => { flushSync(fn); }); else fn(); };
 /* color de la barra del navegador y del fondo del documento según el perfil */
-const BASE_PERFIL = { amor: '#2B1B36', familia: '#1A2540', amistad: '#0F2F2E' };
+const BASE_PERFIL = { '': '#2B1B36', amor: '#14040C', familia: '#1A2540', amistad: '#0F2F2E' };
+/* Figuras que flotan en el fondo: por perfil (Amor corazones, Familia coronas, Amistad copas) o por temporada (Navidad arbolitos, Verano soles).
+   Formas en un cuadro de -10 a 10 (las mismas del regalo anterior). */
+const circ = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+const rayos = Array.from({ length: 8 }, (_, k) => { const a = k * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), q = Math.cos(a + 1.571) * .9, w = Math.sin(a + 1.571) * .9;
+  return `M${(c * 5.6 + q).toFixed(2)} ${(s * 5.6 + w).toFixed(2)}L${(c * 9).toFixed(2)} ${(s * 9).toFixed(2)}L${(c * 5.6 - q).toFixed(2)} ${(s * 5.6 - w).toFixed(2)}z`; }).join('');
+const FIGS = {
+  amor: ['M0 8C-9 1-9-6-4-7c2 0 3 1 4 3 1-2 2-3 4-3 5 1 5 8-4 15z'],
+  familia: ['M-8 6V-4l4 4 4-7 4 7 4-4V6zM-8 7.2h16v1.8h-16z', 'M-8 6l-1-9 5 4 4-6 4 6 5-4-1 9z' + circ(-9, -3, 1.7) + circ(0, -6, 1.7) + circ(9, -3, 1.7) + 'M-8 7.2h16v1.8h-16z'],
+  amistad: ['M-6-7h12v4c0 4.5-2.7 7-5 7.5V6h3.5v2.5h-9V6H-1V4.5C-3.3 4-6 1.5-6-3zM-6-6h-3.5c0 4.2 2 6.2 4.2 6.3l-.4-1.8C-7.2-1.8-7.8-3.2-7.9-4.5H-6zM6-6h3.5c0 4.2-2 6.2-4.2 6.3l.4-1.8C7.2-1.8 7.8-3.2 7.9-4.5H6z'],
+  navidad: ['M0-9l6 7H3l5 6H2v3h-4v-3h-6l5-6h-3z'],
+  verano: [circ(0, 0, 4.4) + rayos],
+};
+/* posiciones fijas (no cambian en cada render): columna, tamaño, duración y desfase */
+const POS_FIG = Array.from({ length: 14 }, (_, i) => ({ x: (i * 41 + 7) % 96, s: 18 + (i * 13) % 26, d: 16 + (i * 7) % 14, r: ((i * 29) % 40) - 20, del: -((i * 3.7) % 26) }));
+function Figuras({ tipo, temporada }) {
+  const k = temporada || tipo; const formas = FIGS[k];
+  if (!formas) return null;
+  return (
+    <span className={'figuras f-' + k} aria-hidden="true">
+      {POS_FIG.map((p, i) => (
+        <svg key={k + i} viewBox="-10 -10 20 20" width={p.s} height={p.s} style={{ left: p.x + '%', '--d': p.d + 's', '--del': p.del + 's', '--r': p.r + 'deg' }}>
+          <path d={formas[i % formas.length]} />
+        </svg>
+      ))}
+    </span>
+  );
+}
 /* destellos del fondo: posiciones fijas (no cambian en cada render) */
 const DESTELLOS = Array.from({ length: 14 }, (_, i) => ({ left: ((i * 37 + 11) % 97) + '%', top: ((i * 53 + 7) % 93) + '%', animationDelay: ((i * 0.47) % 3.6).toFixed(2) + 's', scale: String(0.5 + ((i * 13) % 7) / 10) }));
 const CUOTA = 15 * 1048576;
@@ -166,7 +193,7 @@ function Editor({ ses }) {
     fetch(API + '?id=' + encodeURIComponent(ses.id) + '&k=' + encodeURIComponent(ses.token)).then(r => r.json().then(j => ({ ok: r.ok, j }))).then(({ ok, j }) => {
       if (!ok) throw new Error(j.error || 'No se pudo abrir');
       store.set({ id: j.id, token: ses.token, slug: j.slug }); setSlug(j.slug); setBase(j.base || ''); setPerfil(j.perfil || null);
-      { const d0 = Object.assign({ tipo: 'amor', mensajes: [], razones: [], fotos: [], qs: [], canciones: [], apagadas: [], cielo: { on: false, ciudad: 'santiago', f: '', h: '22:00' } }, j.datos); if (!(d0.canciones || []).length && d0.cancion) d0.canciones = [d0.cancion]; setD(d0); } setEstado('Guardado ✓');
+      { const d0 = Object.assign({ mensajes: [], razones: [], fotos: [], qs: [], canciones: [], apagadas: [], cielo: { on: false, ciudad: 'santiago', f: '', h: '22:00' } }, j.datos); if (!(d0.canciones || []).length && d0.cancion) d0.canciones = [d0.cancion]; setD(d0); } setEstado('Guardado ✓');
       if (new URLSearchParams(location.search).get('editar')) history.replaceState(null, '', location.pathname);
     }).catch(e => { setError(e.message); store.set(null); });
   }, []);
@@ -187,7 +214,7 @@ function Editor({ ses }) {
   };
   const borrar = (...rutas) => { rutas = rutas.filter(Boolean); if (rutas.length) api({ accion: 'borrar', id: ses.id, token: ses.token, rutas }).catch(() => {}); };
 
-  const tipoP = (D && D.tipo) || 'amor';
+  const tipoP = (D && D.tipo) || '';
   useEffect(() => { const c = BASE_PERFIL[tipoP]; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c; document.documentElement.style.setProperty('--ciruela', c); }, [tipoP]);
   if (error) return <main className="entrar"><div className="hoja"><h1>Ups</h1><p>{error}</p><a className="boton" href="/amor/crear/">Volver a entrar</a></div></main>;
   if (!D) return <div className="cargando"><span className="mano">Abriendo tu regalo…</span></div>;
@@ -219,7 +246,10 @@ function Editor({ ses }) {
   const C = {
     para: <>
       <div className="tipos">{[['amor', 'amor', 'Amor'], ['familia', 'casa', 'Familia'], ['amistad', 'amistad', 'Amistad']].map(([k, i, n]) => (
-        <button type="button" key={k} className={'tipo' + (D.tipo === k ? ' on' : '')} onClick={() => cambiarPerfil(() => setD(d => ({ ...d, tipo: k, ...(k === 'familia' ? { rolDe: d.rolDe || 'hijo', rolPara: d.rolPara || 'madre' } : {}) })))}><Ico n={i} t={28} />{n}</button>))}</div>
+        <button type="button" key={k} className={'tipo' + (D.tipo === k ? ' on' : '')} onClick={() => cambiarPerfil(() => setD(d => ({ ...d, tipo: k, fondo: { amor: 'corazones', familia: 'coronas', amistad: 'copas' }[k], ...(k === 'familia' ? { rolDe: d.rolDe || 'hijo', rolPara: d.rolPara || 'madre' } : {}) })))}><Ico n={i} t={28} />{n}</button>))}</div>
+      <label className="etq-temporada">Ambiente <small>(opcional: solo cambia el fondo)</small></label>
+      <div className="tipos temporadas">{[['', 'nada', 'Ninguno'], ['navidad', 'arbol', 'Navidad'], ['verano', 'sol', 'Verano']].map(([k, i, n]) => (
+        <button type="button" key={k || 'nada'} className={'tipo' + ((D.temporada || '') === k ? ' on' : '')} onClick={() => cambiarPerfil(() => setD(d => ({ ...d, temporada: k })))}><Ico n={i} t={24} />{n}</button>))}</div>
       {D.tipo === 'familia' && <div className="fila2">
         <Campo label="Se lo regalas a tu…"><select value={D.rolPara || 'madre'} onChange={e => { const p = e.target.value; setD(d => ({ ...d, rolPara: p, rolDe: HIJOS.includes(p) ? (HIJOS.includes(d.rolDe) ? 'padre' : d.rolDe || 'padre') : (HIJOS.includes(d.rolDe) ? d.rolDe : 'hijo') })); }}>{Object.entries(ROLES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
         <Campo label="Y tú eres su…"><select value={D.rolDe || 'hijo'} onChange={e => cambiar('rolDe', e.target.value)}>{Object.entries(ROLES).filter(([k]) => HIJOS.includes(D.rolPara) ? !HIJOS.includes(k) : HIJOS.includes(k)).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
@@ -287,7 +317,8 @@ function Editor({ ses }) {
   ];
 
   return (
-    <div className={'editor laminas p-' + (D.tipo || 'amor') + (ancha ? ' ancha' : '')}>
+    <div className={'editor laminas' + (D.tipo ? ' p-' + D.tipo : '') + (D.temporada ? ' t-' + D.temporada : '') + (ancha ? ' ancha' : '')}>
+      <Figuras tipo={D.tipo} temporada={D.temporada} />
       <span className="destellos-fondo" aria-hidden="true">{DESTELLOS.map((d, i) => <i key={i} style={d} />)}</span>
       <header className="barra">
         <a className="logo" href="/">Con significado</a>
