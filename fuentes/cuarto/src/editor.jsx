@@ -118,8 +118,10 @@ function Vista({ datos, base, slug, visible }) {
 }
 
 /* ---------- entrar (sin sesión) ---------- */
+// Acceso admin solo con su enlace propio: consignificado.cl/admin (→ /amor/crear/?admin=1)
+const ES_ADMIN = new URLSearchParams(location.search).has('admin');
 function Entrar() {
-  const [cod, setCod] = useState(''), [pass, setPass] = useState(''), [msg, setMsg] = useState(''), [env, setEnv] = useState(false);
+  const [cod, setCod] = useState(ES_ADMIN ? 'demo-admin' : ''), [pass, setPass] = useState(''), [msg, setMsg] = useState(''), [env, setEnv] = useState(false);
   const enviar = async e => {
     e.preventDefault(); setMsg(''); setEnv(true);
     try { const j = await api({ accion: 'entrar', r: cod.trim().toLowerCase(), pass }); store.set({ id: j.id, token: j.token, slug: j.slug }); location.reload(); }
@@ -133,13 +135,13 @@ function Entrar() {
         <p>Si tienes una tarjeta, acércala a tu celular para registrarla. Si ya la registraste, entra con el código y tu contraseña.</p>
         <form onSubmit={enviar}>
           <Campo label="Código de la tarjeta"><input value={cod} onChange={e => setCod(e.target.value)} placeholder="k7f3-q9x2-m4p8" autoCapitalize="none" required /></Campo>
-          <Campo label="Contraseña"><Clave value={pass} onChange={e => setPass(e.target.value)} autoComplete="current-password" required /></Campo>
+          <Campo label="Contraseña"><Clave value={pass} onChange={e => setPass(e.target.value)} autoComplete="current-password" required autoFocus={ES_ADMIN} /></Campo>
           <button className="boton" disabled={env}>{env ? 'Entrando…' : 'Entrar'}</button>
           {msg && <p className="error">{msg}</p>}
         </form>
         <div className="o"><span>o</span></div>
         <a className="boton claro" href="/amor/?gratis=1"><Ico n="regalo" t={20} />Crear mi regalo gratis</a>
-        <button type="button" className="enlace admin" onClick={() => { setCod('demo-admin'); setTimeout(() => { const i = document.querySelector('.clave input'); i && i.focus(); }, 50); }}><Ico n="llave" t={16} />Acceso admin (regalo de demostración)</button>
+        {ES_ADMIN && <p className="enlace admin"><Ico n="llave" t={16} />Acceso admin · regalo de demostración</p>}
       </motion.div>
     </main>
   );

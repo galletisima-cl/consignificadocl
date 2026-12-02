@@ -651,10 +651,11 @@ body[data-tema=navidad] h1,body[data-tema=navidad] h2{color:#ffe7a8}
   <section class="sec" data-sec="juegos">
     <h2>Juegos</h2>
     <div class="sw"><input type="checkbox" id="fWrapped"><label for="fWrapped" id="lWrapped">Wrapped: resumen animado de su relación</label></div>
-    <div class="sw" style="margin-top:16px"><input type="checkbox" id="fRuletaOn"><label for="fRuletaOn">Rueda de la fortuna con premios</label></div>
-    <p class="note">La rueda también trae el modo <b id="nProx">Nuestra próxima cita</b>: gira entre <span id="nPend">las citas pendientes</span> del cuaderno y elige la siguiente. Premios (hasta 8):</p>
+    <!-- Rueda de la fortuna retirada (1 dic 2026): controles ocultos para que el código siga funcionando -->
+    <div hidden>    <div class="sw" style="margin-top:16px"><input type="checkbox" id="fRuletaOn"><label for="fRuletaOn">Premios</label></div>
+    <p class="note">También trae el modo <b id="nProx">Nuestra próxima cita</b>: gira entre <span id="nPend">las citas pendientes</span> del cuaderno y elige la siguiente. Premios (hasta 8):</p>
     <div id="listRuleta"></div>
-    <button class="ghost" id="addPremio">Agregar premio</button>
+    <button class="ghost" id="addPremio">Agregar premio</button></div>
   </section>
 
   <section class="sec" data-sec="citas">
@@ -1447,8 +1448,10 @@ function initCuaderno(premios){
   $('#btnGirar').onclick=girar;
 }
 /* Rueda con 2 modos: premios y "Nuestra próxima cita" (gira entre las pendientes) */
+const RUEDA_ON=false; // rueda de la fortuna retirada de la web (1 dic 2026)
 function modosRueda(){
   const sec=$('#secRueda');if(!sec)return;
+  if(!RUEDA_ON){sec.style.display='none';return}
   const pend=S.cuaderno.filter(c=>c.e==='p'),m=[];
   if(S.ruleta.on&&vis('juegos')&&premiosR.length>1)m.push(['premios','🎁 Premios']);
   if(vis('citas')&&!P().cupones&&pend.length>1)m.push(['cita',P().icoProx+' '+P().proxima]);
@@ -1565,7 +1568,7 @@ function renderRegalo(){
     <div id="cuadLista" class="citas cuad"></div>
     <form class="cuad-add" id="cuadForm"><input type="text" id="cuadNueva" maxlength="80" placeholder="${esc(TX.anotar)}" aria-label="Anotar"><button class="pri">${TX.cupones?'Agregar':'Anotar'}</button></form>
     <p class="note" id="cuadMsg" aria-live="polite"></p></div></section>
-  <section class="scene" id="secRueda"><div><h2>Rueda de la fortuna</h2><div class="seg" id="ruedaModos"></div><p style="color:var(--mute)" id="ruedaTxt"></p><div class="wheel-wrap"><div class="pointer"></div><div id="ruedaSvg"></div></div><button id="btnGirar" class="pri">Girar</button><div class="premio" id="premio" aria-live="polite"></div></div></section>
+  <section class="scene" id="secRueda" style="display:none"><div><h2>Sorteo</h2><div class="seg" id="ruedaModos"></div><p style="color:var(--mute)" id="ruedaTxt"></p><div class="wheel-wrap"><div class="pointer"></div><div id="ruedaSvg"></div></div><button id="btnGirar" class="pri">Girar</button><div class="premio" id="premio" aria-live="polite"></div></div></section>
   <section class="scene s-env${vis('sorpresa')?'':' hide'}"><div id="quiz"></div></section>
   ${S.telDe||hayMenu()?`<div class="foot">${S.telDe?`<a class="btn wa" target="_blank" rel="noopener" href="${wa(S.telDe,TX.waResp)}">Responder a ${esc(S.de)} por WhatsApp</a>`:''}${hayMenu()?'<button class="ghost vmenu" data-menu>🏠 Volver a nuestro rincón</button>':''}</div>`:''}
   <p class="note legal"><a href="/amor/terminos.html" target="_blank" rel="noopener">Términos y privacidad</a></p>
