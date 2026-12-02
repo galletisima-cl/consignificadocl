@@ -118,7 +118,10 @@ function Corazon({ G, desbloqueado, onListo }) {
     {msg && <p className="error">{msg}</p>}
   </>);
 }
-const AUTO = new URLSearchParams(location.search).has('auto');
+/* ?fondo=1: el cuarto como fondo de la portada (recorrido automático, sin textos ni botones encima) */
+const FONDO = new URLSearchParams(location.search).has('fondo');
+if (FONDO) document.documentElement.classList.add('fondo');
+const AUTO = FONDO || new URLSearchParams(location.search).has('auto');
 const SIN_INTRO = AUTO || new URLSearchParams(location.search).has('vista');
 /* ---------- llegada: una llave abre el candado y entramos por la cerradura al cuarto ---------- */
 function Llegada({ para, de, listo, onFin }) {
