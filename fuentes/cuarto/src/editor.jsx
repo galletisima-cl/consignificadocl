@@ -11,7 +11,7 @@ const API = '/api/regalo';
 /* cambio de perfil con fundido de colores (View Transitions, si el navegador lo tiene y no se pidió reducir movimiento) */
 const cambiarPerfil = fn => { if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(() => { flushSync(fn); }); else fn(); };
 /* color de la barra del navegador y del fondo del documento según el perfil */
-const BASE_PERFIL = { '': '#2B1B36', amor: '#14040C', familia: '#1A2540', amistad: '#0F2F2E' };
+const BASE_PERFIL = { '': '#2B1B36', amor: '#14040C', familia: '#F1E8D9', amistad: '#FFF8FB' };
 /* Figuras que flotan en el fondo: por perfil (Amor corazones, Familia coronas, Amistad copas) o por temporada (Navidad arbolitos, Verano soles).
    Formas en un cuadro de -10 a 10 (las mismas del regalo anterior). */
 const circ = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
@@ -317,7 +317,7 @@ function Editor({ ses }) {
   ];
 
   return (
-    <div className={'editor laminas' + (D.tipo ? ' p-' + D.tipo : '') + (D.temporada ? ' t-' + D.temporada : '') + (ancha ? ' ancha' : '')}>
+    <div className={'editor laminas' + (D.tipo ? ' p-' + D.tipo : '') + (D.tipo === 'familia' || D.tipo === 'amistad' ? ' claro' : '') + (D.temporada ? ' t-' + D.temporada : '') + (ancha ? ' ancha' : '')}>
       <Figuras tipo={D.tipo} temporada={D.temporada} />
       <span className="destellos-fondo" aria-hidden="true">{DESTELLOS.map((d, i) => <i key={i} style={d} />)}</span>
       <header className="barra">

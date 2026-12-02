@@ -126,10 +126,9 @@ textarea{resize:vertical;line-height:1.5}
   --acento:var(--a);--acento-suave:rgba(var(--aR),.18)}
 /* Amor: los colores de siempre del regalo (tema Pasión): casi negro + rojo pasión + aurora violeta */
 .editor.laminas.p-amor{--b:#14040C;--b1:#2A0818;--b2:#3D0C24;--b3:#0D0208;--bR:20,4,12;--a:#FF2E5B;--a1:#FF6F8E;--a2:#E0102F;--aR:255,46,91;--sR:120,0,30;--u:#8A2BE2;--uR:138,43,226}
-/* Familia: azul noche (hogar, confianza) + amarillo miel (calidez) + aurora celeste */
-.editor.laminas.p-familia{--b:#1A2540;--b1:#25335A;--b2:#33456F;--b3:#121A30;--bR:26,37,64;--a:#FFC93C;--a1:#FFE08A;--a2:#F2AE00;--aR:255,201,60;--sR:140,100,0;--u:#7FB3FF;--uR:90,140,230}
-/* Amistad: verde azulado profundo + lima (energía, juego) + aurora turquesa */
-.editor.laminas.p-amistad{--b:#0F2F2E;--b1:#164240;--b2:#1F5552;--b3:#0A2221;--bR:15,47,46;--a:#B6F03C;--a1:#D8FF8A;--a2:#8FD016;--aR:182,240,60;--sR:70,110,0;--u:#4FD6C8;--uR:60,200,185}
+/* Familia: tema Vintage de siempre (crema, vino, salvia) · Amistad: tema Pastel de siempre (rosado claro). Son claros: ver bloque ".claro" */
+.editor.laminas.p-familia{--b:#F1E8D9;--b1:#F6EFE2;--b2:#E8DCCB;--b3:#E7C9BD;--bR:241,232,217;--a:#7D2E3A;--a1:#A8606A;--a2:#5E1F2A;--aR:125,46,58;--sR:60,20,25;--u:#9CAF88;--uR:156,175,136;--ink:#3D2418;--mute:#7A5A4E;--inkR:61,36,24}
+.editor.laminas.p-amistad{--b:#FFF8FB;--b1:#FFF0F5;--b2:#FFE3EC;--b3:#FBC4D6;--bR:255,248,251;--a:#D24F78;--a1:#F28FB0;--a2:#B8406A;--aR:210,79,120;--sR:120,30,60;--u:#FBC4D6;--uR:251,196,214;--ink:#5A2A3A;--mute:#99606F;--inkR:90,42,58}
 /* al cambiar de perfil, los colores se funden (view transition) */
 ::view-transition-old(root),::view-transition-new(root){animation-duration:450ms;animation-timing-function:cubic-bezier(.23,1,.32,1)}
 .editor.laminas{--lw:min(82vw,440px);--ease-out:cubic-bezier(.23,1,.32,1);
@@ -315,14 +314,49 @@ textarea{resize:vertical;line-height:1.5}
 .figuras.f-verano svg:nth-child(3n){fill:#FF9E3D}
 @media (prefers-reduced-motion:reduce){.figuras svg{animation:none;bottom:auto;top:calc(var(--d) * 4%);opacity:.6}}
 /* ===== Perfiles transversales: solo cambian el fondo y las figuras (los botones siguen el perfil) ===== */
-.editor.laminas.t-navidad{background:radial-gradient(70vmax 50vmax at 100% 0%,rgba(216,58,74,.45),transparent 60%),radial-gradient(60vmax 45vmax at 0% 100%,rgba(228,180,58,.25),transparent 60%),linear-gradient(165deg,#17432F 0%,#0F2E21 55%,#0A2017 100%)}
+.editor.laminas.t-navidad.t-navidad{background:radial-gradient(70vmax 50vmax at 100% 0%,rgba(216,58,74,.45),transparent 60%),radial-gradient(60vmax 45vmax at 0% 100%,rgba(228,180,58,.25),transparent 60%),linear-gradient(165deg,#17432F 0%,#0F2E21 55%,#0A2017 100%)}
 .editor.laminas.t-navidad::before{background:radial-gradient(circle at 40% 40%,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 60%)}
-.editor.laminas.t-verano{background:radial-gradient(circle at 86% 34%,rgba(255,222,120,.95) 0 7%,rgba(255,180,70,.45) 20%,transparent 42%),linear-gradient(175deg,#0B6E86 0%,#0E8BA0 45%,#0A5566 100%)}
+.editor.laminas.t-verano.t-verano{background:radial-gradient(circle at 86% 34%,rgba(255,222,120,.95) 0 7%,rgba(255,180,70,.45) 20%,transparent 42%),linear-gradient(175deg,#0B6E86 0%,#0E8BA0 45%,#0A5566 100%)}
 .editor.laminas.t-verano::before{background:radial-gradient(circle at 40% 40%,rgba(255,200,90,.35) 0%,rgba(255,200,90,0) 65%)}
 .editor.laminas.t-navidad::after,.editor.laminas.t-verano::after{display:none}
+.editor.laminas.claro.t-navidad::before,.editor.laminas.claro.t-verano::before{opacity:1}
 .etq-temporada{display:block;margin-top:18px}
 .etq-temporada small{font-weight:600;opacity:.7}
 .tipos.temporadas .tipo{min-height:0;padding:10px 6px;font-size:14px}
+/* ===== Perfiles claros (Familia = Vintage, Amistad = Pastel): vidrio claro con texto oscuro ===== */
+.editor.laminas.p-familia{background:radial-gradient(60vmax 45vmax at 0% 0%,rgba(216,167,167,.7),transparent 60%),radial-gradient(55vmax 45vmax at 100% 100%,rgba(156,175,136,.6),transparent 60%),linear-gradient(160deg,#F6EFE2 0%,#F1E8D9 55%,#E8DCCB 100%)}
+.editor.laminas.p-amistad{background:radial-gradient(60vmax 45vmax at 0% 0%,rgba(255,209,225,.9),transparent 60%),radial-gradient(55vmax 45vmax at 100% 100%,rgba(251,196,214,.8),transparent 60%),linear-gradient(160deg,#FFF8FB 0%,#FFF0F5 55%,#FFE3EC 100%)}
+.editor.laminas.claro::before,.editor.laminas.claro::after{opacity:.35}
+.editor.laminas.claro .lamina,.editor.laminas.claro .hoja-cuenta{--vino:var(--ink);--tinta:var(--mute);--lacre:var(--a);--borde:rgba(var(--inkR),.16);color:var(--ink);color-scheme:light}
+.editor.laminas.claro .lamina{background:linear-gradient(150deg,rgba(255,255,255,.82) 0%,rgba(255,255,255,.55) 100%);background-color:transparent;border-color:rgba(255,255,255,.9);
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 30px 60px -30px rgba(var(--inkR),.35)}
+.editor.laminas.claro .hoja-cuenta{background:rgba(var(--bR),.95);border-color:rgba(var(--inkR),.1)}
+.editor.laminas.claro input,.editor.laminas.claro select,.editor.laminas.claro textarea{background:rgba(255,255,255,.75);border-color:rgba(var(--inkR),.18);color:var(--ink)}
+.editor.laminas.claro input::placeholder,.editor.laminas.claro textarea::placeholder{color:rgba(var(--inkR),.45)}
+.editor.laminas.claro input:focus,.editor.laminas.claro select:focus,.editor.laminas.claro textarea:focus{background:#fff;border-color:var(--a)}
+.editor.laminas.claro select option{background:#fff;color:var(--ink)}
+.editor.laminas.claro .tipo,.editor.laminas.claro .chip,.editor.laminas.claro .item,.editor.laminas.claro .mas-item,.editor.laminas.claro .pregunta,.editor.laminas.claro .aviso{background:rgba(255,255,255,.6);border-color:rgba(var(--inkR),.14);color:var(--ink)}
+.editor.laminas.claro .tipo .ico{color:var(--ink)}
+.editor.laminas.claro .tipo.on{background:rgba(var(--aR),.12);border-color:var(--a)}
+.editor.laminas.claro .tipo.on .ico{color:var(--a)}
+.editor.laminas.claro .quitar{background:rgba(var(--inkR),.08);color:var(--ink)}
+.editor.laminas.claro .perilla,.editor.laminas.claro .mini-sw{background:rgba(var(--inkR),.18)}
+.editor.laminas.claro .lam-num{color:rgba(var(--inkR),.55)}
+.editor.laminas.claro .lado .mano,.editor.laminas.claro .lam-top h1{color:var(--ink)}
+.editor.laminas.claro .lam-top .estado,.editor.laminas.claro .cuenta-listos{color:var(--mute)}
+.editor.laminas.claro .barra{background:rgba(var(--bR),.75);border-bottom-color:rgba(var(--inkR),.1)}
+.editor.laminas.claro .logo{color:var(--ink)}
+.editor.laminas.claro .boton{color:#fff}
+.editor.laminas.claro .barra .boton.claro,.editor.laminas.claro .lam-nav .boton.claro,.editor.laminas.claro .lamina .boton.claro{background:rgba(255,255,255,.65);color:var(--ink);border-color:rgba(var(--inkR),.2)}
+.editor.laminas.claro .puntos button{background:rgba(var(--inkR),.22)}
+.editor.laminas.claro .vidrio{background:linear-gradient(140deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,.2) 100%)}
+.editor.laminas.claro .destellos-fondo i{background:var(--a)}
+/* con ambiente Navidad o Verano el fondo es oscuro: los textos fuera de las láminas vuelven a ser claros */
+.editor.laminas.claro.t-navidad .lam-top h1,.editor.laminas.claro.t-verano .lam-top h1,.editor.laminas.claro.t-navidad .lado .mano,.editor.laminas.claro.t-verano .lado .mano{color:#fff}
+.editor.laminas.claro.t-navidad .lam-top .estado,.editor.laminas.claro.t-verano .lam-top .estado,.editor.laminas.claro.t-navidad .cuenta-listos,.editor.laminas.claro.t-verano .cuenta-listos{color:rgba(255,255,255,.85)}
+.editor.laminas.claro.t-navidad .puntos button,.editor.laminas.claro.t-verano .puntos button{background:rgba(255,255,255,.35)}
+.editor.laminas.claro.t-navidad .lamina,.editor.laminas.claro.t-verano .lamina{background:linear-gradient(150deg,rgba(255,255,255,.93),rgba(255,255,255,.82))}
+
 
 
 
