@@ -118,8 +118,8 @@ function Vista({ datos, base, slug, visible }) {
 }
 
 /* ---------- entrar (sin sesión) ---------- */
-// Acceso admin solo con su enlace propio: consignificado.cl/admin (→ /amor/crear/?admin=1)
-const ES_ADMIN = new URLSearchParams(location.search).has('admin');
+// Acceso admin solo con su enlace propio (secreto, ver vercel.json); la contraseña sigue siendo la protección real
+const ES_ADMIN = new URLSearchParams(location.search).get('acceso') === '7iajst3kif59';
 function Entrar() {
   const [cod, setCod] = useState(ES_ADMIN ? 'demo-admin' : ''), [pass, setPass] = useState(''), [msg, setMsg] = useState(''), [env, setEnv] = useState(false);
   const enviar = async e => {

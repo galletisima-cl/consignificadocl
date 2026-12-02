@@ -1,7 +1,7 @@
 {
   "redirects": [
     { "source": "/", "has": [{ "type": "host", "value": "www.consignificado.cl" }], "destination": "https://consignificado.cl/", "permanent": false },
-    { "source": "/admin", "destination": "/amor/crear/?admin=1", "permanent": false },
+    { "source": "/llave-7h5opa2bzx", "destination": "/amor/crear/?acceso=7iajst3kif59", "permanent": false },
     { "source": "/inicio", "destination": "/", "permanent": false },
     { "source": "/amor/inicio.html", "destination": "/", "permanent": false },
     { "source": "/terminos", "destination": "/amor/terminos.html", "permanent": false },
