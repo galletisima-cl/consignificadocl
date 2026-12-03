@@ -565,6 +565,9 @@ function Video({ D, setD, base, subir, borrar, hay }) {
   const vivo = useRef(null), rec = useRef(null), reloj = useRef(null);
   useEffect(() => { if (vivo.current && cam) vivo.current.srcObject = cam; }, [cam]);
   useEffect(() => () => { clearInterval(reloj.current); cam && cam.getTracks().forEach(t => t.stop()); }, [cam]);
+  /* si se cambia de app o se apaga la pantalla con la cámara abierta, se apaga (una cámara olvidada calienta mucho el celular) */
+  useEffect(() => { if (!cam) return; const f = () => { if (document.hidden) { if (rec.current && rec.current.state !== 'inactive') rec.current.stop(); else cerrarCam(); } };
+    document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, [cam]);
   const guardarVideo = async (blob, orig) => {
     if (!hay(blob.size - ((D.video && D.video.peso) || 0))) { setMsg('El video no cabe en el espacio que queda. Prueba uno más corto.'); return; }
     try { setMsg('Subiendo…'); const ruta = await subir(blob, 'video'); if (D.video) borrar(D.video.ruta); setLocal(URL.createObjectURL(blob)); setD(d => ({ ...d, video: { ruta, peso: blob.size, orig: orig || blob.size } })); setMsg('Video listo ✓ Se verá en el televisor.'); }

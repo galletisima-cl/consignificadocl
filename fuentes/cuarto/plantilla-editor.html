@@ -443,6 +443,13 @@ body.teclado .lam-barra{top:12px}
 .lam-campos input[type=time],.lam-campos input[type=datetime-local],.lam-campos input[type=month]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}
 .lam-campos input[type=time]::-webkit-date-and-time-value,.lam-campos input[type=datetime-local]::-webkit-date-and-time-value{text-align:left}
 .lam-campos input[type=date],.lam-campos input[type=time]{min-height:48px;line-height:1.2}
+/* celular (3 dic, 21 h): el editor se seguía calentando. En pantallas táctiles el fondo queda QUIETO:
+   figuras, destellos y el objeto de la lámina se congelan en su lugar (siguen viéndose, ya no se mueven),
+   así el vidrio desenfocado no se recalcula en cada cuadro. */
+@media (pointer:coarse){
+  .figuras svg,.destellos-fondo i,.lamina.activa .lam-obj,.lamina.activa .lam-trio img,.lamina.activa .lam-ico{animation-play-state:paused!important}
+  .destellos-fondo i{opacity:.55}
+}
 </style>
 </head>
 <body>
