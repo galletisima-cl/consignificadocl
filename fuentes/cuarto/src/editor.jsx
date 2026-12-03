@@ -3,6 +3,7 @@ import './prueba.js'; /* modo prueba: el regalo «modo-prueba» vive solo en est
 // Cada sección es un objeto del cuarto 3D. A la derecha (o en "Vista previa" en el celular) el cuarto real con marca de agua.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { createPortal } from 'react-dom';
 import { MotionConfig, motion, AnimatePresence } from 'motion/react';
 import qrcode from 'qrcode-generator';
 import { PLANTILLAS_CARTA, armarPlantilla } from './plantillas-carta.js';
@@ -560,6 +561,7 @@ function Voz({ D, setD, base, subir, borrar, hay }) {
 
 function Video({ D, setD, base, subir, borrar, hay }) {
   const [msg, setMsg] = useState(''), [cam, setCam] = useState(null), [seg, setSeg] = useState(0), [grab, setGrab] = useState(false), [local, setLocal] = useState(null);
+  const [frente, setFrente] = useState(true), [variasCam, setVariasCam] = useState(true);
   const vivo = useRef(null), rec = useRef(null), reloj = useRef(null);
   useEffect(() => { if (vivo.current && cam) vivo.current.srcObject = cam; }, [cam]);
   useEffect(() => () => { clearInterval(reloj.current); cam && cam.getTracks().forEach(t => t.stop()); }, [cam]);
@@ -568,10 +570,19 @@ function Video({ D, setD, base, subir, borrar, hay }) {
     try { setMsg('Subiendo…'); const ruta = await subir(blob, 'video'); if (D.video) borrar(D.video.ruta); setLocal(URL.createObjectURL(blob)); setD(d => ({ ...d, video: { ruta, peso: blob.size, orig: orig || blob.size } })); setMsg('Video listo ✓ Se verá en el televisor.'); }
     catch (err) { setMsg(err.message); }
   };
+  /* la cámara se abre a pantalla completa (antes era un recuadro chico dentro de la lámina) y se puede cambiar entre la de adelante y la de atrás */
+  const pedirCam = conFrente => navigator.mediaDevices.getUserMedia({ video: { facingMode: conFrente ? 'user' : { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true });
   const abrirCam = async () => {
     setMsg('');
-    try { const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } }, audio: true }); setCam(st); }
+    try { const st = await pedirCam(frente); setCam(st);
+      try { const ds = await navigator.mediaDevices.enumerateDevices(); setVariasCam(ds.filter(d => d.kind === 'videoinput').length > 1 || matchMedia('(pointer:coarse)').matches); } catch (e) {} }
     catch (e) { setMsg('No se pudo usar la cámara. Revisa los permisos o sube un video.'); }
+  };
+  const girarCam = async () => {
+    if (grab || !cam) return; const otra = !frente;
+    cam.getTracks().forEach(t => t.stop());
+    try { setCam(await pedirCam(otra)); setFrente(otra); }
+    catch (e) { try { setCam(await pedirCam(frente)); } catch (x) { setCam(null); } setMsg('No se pudo cambiar de cámara.'); }
   };
   const cerrarCam = () => { clearInterval(reloj.current); if (cam) cam.getTracks().forEach(t => t.stop()); setCam(null); setGrab(false); };
   const grabar = () => {
@@ -592,9 +603,20 @@ function Video({ D, setD, base, subir, borrar, hay }) {
     guardarVideo(blob, f.size);
   };
   return (<div className="voz">
-    {cam && <div className="camara"><video ref={vivo} autoPlay muted playsInline />
-      <div className="fila-acc">{grab ? <motion.button type="button" className="boton grabando" onClick={() => rec.current && rec.current.stop()} animate={{ scale: [1, 1.04, 1] }} transition={{ repeat: Infinity, duration: 1.2 }}><span className="punto" /> Detener · 0:{String(seg).padStart(2, '0')} / 0:30</motion.button>
-        : <button type="button" className="boton" onClick={grabar}>⏺ Empezar a grabar</button>}<button type="button" className="enlace" onClick={cerrarCam}>Cancelar</button></div></div>}
+    {cam && createPortal(<div className="cam-full" role="dialog" aria-label="Grabar video">
+      <video ref={vivo} autoPlay muted playsInline className={frente ? 'espejo' : ''} />
+      <div className="cam-arriba">
+        <button type="button" className="cam-x" onClick={cerrarCam} aria-label="Cerrar cámara">✕</button>
+        <span className="cam-tiempo">{grab ? <><span className="punto" /> 0:{String(seg).padStart(2, '0')} / 0:30</> : 'Hasta 30 segundos'}</span>
+        <span className="cam-x" style={{ visibility: 'hidden' }} />
+      </div>
+      <p className="cam-tip">Tip: pon el celular horizontal, así se ve mejor en el televisor.</p>
+      <div className="cam-abajo">
+        <span className="cam-lado" />
+        <button type="button" className={'cam-grabar' + (grab ? ' on' : '')} onClick={grab ? () => rec.current && rec.current.stop() : grabar} aria-label={grab ? 'Detener' : 'Empezar a grabar'}><i /></button>
+        {variasCam ? <button type="button" className="cam-lado cam-girar" onClick={girarCam} disabled={grab} aria-label="Cambiar de cámara"><Ico n="girar" t={26} /></button> : <span className="cam-lado" />}
+      </div>
+    </div>, document.body)}
     <div className="fila-acc">{!cam && <button type="button" className="boton" onClick={abrirCam}><Ico n="camara" t={18} />{D.video ? 'Grabar otro video' : 'Grabar video'}</button>}<label className="boton claro"><Ico n="subir" t={18} />{D.video ? 'Cambiar video' : 'Subir video'}<input type="file" accept="video/*" hidden onChange={elegir} /></label>
       {D.video && <button type="button" className="enlace" onClick={() => { borrar(D.video.ruta); setD(d => ({ ...d, video: null })); }}>Quitar video</button>}</div>
     {D.video && !cam && <video className="mini-video" src={local || base + D.video.ruta} controls playsInline />}
