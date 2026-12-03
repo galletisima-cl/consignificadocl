@@ -184,8 +184,9 @@ export function crearEscena(canvas, avisar, opts = {}) {
   /* modo estudio (?estudio=tv): saca una foto con fondo transparente de un solo objeto, para las láminas del editor */
   const EST = (() => { const t = new URLSearchParams(location.search).get('estudio'); return t ? { tag: t, n: 0, giro: +(new URLSearchParams(location.search).get('giro') || 0.45) } : null; })();
   const ren = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: !!EST, preserveDrawingBuffer: !!EST });
-  ren.setPixelRatio(Math.min(window.devicePixelRatio, movil ? 1.6 : 2));
-  ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
+  /* en el celular: menos píxeles (1,3× se ve igual de nítido en una pantalla chica) y sombras más simples, para que no se caliente */
+  ren.setPixelRatio(Math.min(window.devicePixelRatio, movil ? 1.3 : 2));
+  ren.shadowMap.enabled = true; ren.shadowMap.type = movil ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.05; ren.outputColorSpace = THREE.SRGBColorSpace;
   const esc = new THREE.Scene(); esc.background = new THREE.Color('#f6e6d6'); esc.fog = new THREE.Fog('#f6e6d6', 18, 36);
   /* cada objeto queda marcado con su estación (userData.est) para poder apagarlo desde el editor */
@@ -897,8 +898,11 @@ export function crearEscena(canvas, avisar, opts = {}) {
   };
 
   let ultimo = performance.now(), vivo = true, listo = false;
+  /* en el celular se dibuja a ~30 cuadros por segundo (no 60 ni 120): todo se mueve con dt, así que solo baja el gasto de batería y calor */
+  const CUADRO_MIN = movil && !EST ? 30 : 0;
   const loop = ahora => {
     if (!vivo) return;
+    if (CUADRO_MIN && ahora - ultimo < CUADRO_MIN) { requestAnimationFrame(loop); return; }
     const dt = Math.min(0.05, (ahora - ultimo) / 1000); ultimo = ahora; const t = ahora / 1000;
     /* cámara por recorrido */
     const n = VISTAS.length - 1, seg = st.prog * n, i0 = Math.min(n - 1, Math.floor(seg)), f = seg - i0;

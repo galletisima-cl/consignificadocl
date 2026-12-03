@@ -360,6 +360,30 @@ textarea{resize:vertical;line-height:1.5}
 
 
 
+/* ===== 3 dic: la lámina no se corre hacia los lados =====
+   El cuerpo de la lámina tenía overflow-y:auto (que deja también scroll horizontal) y algún campo más ancho que ella
+   (en iPhone el campo de fecha es más ancho de lo que se le pide). Se corta el scroll lateral y los campos no pasan del ancho. */
+.lam-cuerpo{overflow-x:hidden}
+.lam-campos,.lam-campos>*{min-width:0;max-width:100%}
+.lam-campos input,.lam-campos select,.lam-campos textarea{min-width:0;max-width:100%;box-sizing:border-box}
+.lam-campos input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;text-align:left}
+.lam-campos input[type=date]::-webkit-date-and-time-value{text-align:left}
+.tipos,.laminas .tipos{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tipo{min-width:0;overflow-wrap:anywhere}
+.etq-temporada small{white-space:normal}
+/* ===== 3 dic: menos trabajo para la tarjeta gráfica en el celular (se calentaba) =====
+   Lo caro era: figuras y destellos que se mueven siempre detrás de vidrio desenfocado (cada cuadro hay que volver a desenfocar),
+   cada figura con su propia sombra (filter), y el borde iridiscente que gira repintándose. En pantallas táctiles:
+   la mitad de las figuras y destellos, sin sombras, borde quieto y desenfoque solo en la lámina actual. */
+@media (pointer:coarse){
+  .figuras svg{filter:none}
+  .figuras svg:nth-child(2n),.destellos-fondo i:nth-child(2n){display:none}
+  .destellos-fondo i{filter:none}
+  .editor.laminas .lamina.activa::before{animation:none;--ang:40deg}
+  .editor.laminas .lamina.cerca{-webkit-backdrop-filter:none;backdrop-filter:none}
+  .editor.laminas .lamina.activa{-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%)}
+  .editor.laminas .lam-nav .boton.claro,.editor.laminas .barra .boton.claro{-webkit-backdrop-filter:none;backdrop-filter:none}
+}
 </style>
 </head>
 <body>

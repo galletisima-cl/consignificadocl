@@ -3,14 +3,37 @@ import './prueba.js'; /* modo prueba: el regalo «modo-prueba» vive solo en est
 // Cada sección es un objeto del cuarto 3D. A la derecha (o en "Vista previa" en el celular) el cuarto real con marca de agua.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { flushSync } from 'react-dom';
 import { MotionConfig, motion, AnimatePresence } from 'motion/react';
 import qrcode from 'qrcode-generator';
 import { Ico } from './iconos.jsx';
 
 const API = '/api/regalo';
-/* cambio de perfil con fundido de colores (View Transitions, si el navegador lo tiene y no se pidió reducir movimiento) */
-const cambiarPerfil = fn => { if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(() => { flushSync(fn); }); else fn(); };
+/* cambio de perfil o ambiente: inmediato. Antes usaba View Transitions (foto de toda la página + fundido de 450 ms),
+   pero con tanto vidrio desenfocado el celular tardaba en sacar la foto y el cambio se sentía con retraso. */
+const cambiarPerfil = fn => fn();
+/* El tipo ya no se elige al registrar (parte como Amor): al cambiarlo aquí se ajustan el fondo, el tema y los textos de partida
+   que nadie ha tocado (mensaje final, preguntas y premios de la ruleta). Lo que quien regala ya escribió no se cambia. */
+const FINALES = { amor: 'Estos juegos son para los dos y muy pronto vamos a poder jugarlos juntos. Te amo.', familia: 'Estos juegos son para los dos y muy pronto vamos a poder jugarlos juntos.', amistad: 'Estos juegos son para los dos y muy pronto los vamos a jugar en equipo. ¡Cuento contigo!' };
+const PREG0 = {
+  amor: [],
+  familia: [{ q: '¿Cuál es mi comida favorita?', ops: ['', '', '', ''], ok: 0 }, { q: '¿A dónde fue nuestro viaje familiar favorito?', ops: ['', '', '', ''], ok: 0 }],
+  amistad: [{ q: '¿Quién llega siempre tarde?', ops: ['Yo', 'Tú', 'Los dos', 'Nadie (mentira)'], ok: 0 }, { q: 'Si nos perdemos en el bosque, ¿quién sobrevive?', ops: ['Yo', 'Tú', 'Ninguno', 'El que tenga batería'], ok: 0 }],
+};
+const PREMIOS = {
+  amor: ['Un masaje de 15 minutos', 'Desayuno en la cama', 'Tú eliges la película', 'Cena que tú elijas', 'Un día sin lavar la loza', 'Salida sorpresa'],
+  familia: ['Un abrazo de un minuto', 'Tú eliges el almuerzo del domingo', 'Te libro de una tarea de la casa', 'Helado a elección', 'Tú eliges la película', 'Una tarde solo para los dos'],
+  amistad: ['Te invito un café', 'Tú eliges el panorama', 'Te debo un favor gigante', 'Yo pago las papas fritas', 'Tú eliges la serie', 'Una salida sorpresa'],
+};
+const igual = (a, b) => JSON.stringify(a || []) === JSON.stringify(b || []);
+function conTipo(d, k) {
+  const antes = d.tipo || 'amor', n = { ...d, tipo: k, fondo: { amor: 'corazones', familia: 'coronas', amistad: 'copas' }[k], tema: { amor: 'pasion', familia: 'vintage', amistad: 'pastel' }[k] };
+  if (k === 'familia') { n.rolDe = d.rolDe || 'hijo'; n.rolPara = d.rolPara || 'madre'; }
+  if (k === antes) return n;
+  if (!(d.final || '').trim() || Object.values(FINALES).includes(d.final)) n.final = FINALES[k];
+  if (!(d.qs || []).length || igual((d.qs || []).map(x => x.q), PREG0[antes].map(x => x.q))) n.qs = PREG0[k].map(x => ({ ...x, ops: [...x.ops] }));
+  if (d.ruleta && igual(d.ruleta.items, PREMIOS[antes])) n.ruleta = { ...d.ruleta, items: [...PREMIOS[k]], on: k === 'amor' };
+  return n;
+}
 /* color de la barra del navegador y del fondo del documento según el perfil */
 const BASE_PERFIL = { '': '#2B1B36', amor: '#14040C', familia: '#F1E8D9', amistad: '#FFF8FB' };
 /* Figuras que flotan en el fondo: por perfil (Amor corazones, Familia coronas, Amistad copas) o por temporada (Navidad arbolitos, Verano soles).
@@ -227,7 +250,7 @@ function Editor({ ses }) {
   const hay = b => usado + b <= CUOTA;
   const qsOk = (D.qs || []).filter(q => q.q && q.ops.filter(o => o.trim()).length > 1 && (q.ops[q.ok] || '').trim()).length;
   const SECS = [
-    ['para', 'reloj', 'Para quién es', 'El reloj cuenta el tiempo juntos', !!(D.de && D.para && D.fecha)],
+    ['para', 'reloj', 'Para quién es', 'El reloj cuenta el tiempo juntos', !!D.fecha],
     ['carta', 'carta', 'La carta', 'Sobre lacrado en la mesita', !!(D.carta || '').trim(), 'carta'],
     ['fotos', 'cuadro', 'El cuadro', 'Marco dorado que pasa sus fotos', (D.fotos || []).length > 0, 'cuadro'],
     ['librero', 'libros', 'El librero', 'Un libro dorado por mensaje (5 a 20)', (D.mensajes || []).length >= 5, 'librero'],
@@ -249,7 +272,7 @@ function Editor({ ses }) {
   const C = {
     para: <>
       <div className="tipos">{[['amor', 'amor', 'Amor'], ['familia', 'casa', 'Familia'], ['amistad', 'amistad', 'Amistad']].map(([k, i, n]) => (
-        <button type="button" key={k} className={'tipo' + (D.tipo === k ? ' on' : '')} onClick={() => cambiarPerfil(() => setD(d => ({ ...d, tipo: k, fondo: { amor: 'corazones', familia: 'coronas', amistad: 'copas' }[k], ...(k === 'familia' ? { rolDe: d.rolDe || 'hijo', rolPara: d.rolPara || 'madre' } : {}) })))}><Ico n={i} t={28} />{n}</button>))}</div>
+        <button type="button" key={k} className={'tipo' + (D.tipo === k ? ' on' : '')} onClick={() => cambiarPerfil(() => setD(d => conTipo(d, k)))}><Ico n={i} t={28} />{n}</button>))}</div>
       <label className="etq-temporada">Ambiente <small>(opcional: solo cambia el fondo)</small></label>
       <div className="tipos temporadas">{[['', 'nada', 'Ninguno'], ['navidad', 'arbol', 'Navidad'], ['verano', 'sol', 'Verano']].map(([k, i, n]) => (
         <button type="button" key={k || 'nada'} className={'tipo' + ((D.temporada || '') === k ? ' on' : '')} onClick={() => cambiarPerfil(() => setD(d => ({ ...d, temporada: k })))}><Ico n={i} t={24} />{n}</button>))}</div>
@@ -257,15 +280,8 @@ function Editor({ ses }) {
         <Campo label="Se lo regalas a tu…"><select value={D.rolPara || 'madre'} onChange={e => { const p = e.target.value; setD(d => ({ ...d, rolPara: p, rolDe: HIJOS.includes(p) ? (HIJOS.includes(d.rolDe) ? 'padre' : d.rolDe || 'padre') : (HIJOS.includes(d.rolDe) ? d.rolDe : 'hijo') })); }}>{Object.entries(ROLES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
         <Campo label="Y tú eres su…"><select value={D.rolDe || 'hijo'} onChange={e => cambiar('rolDe', e.target.value)}>{Object.entries(ROLES).filter(([k]) => HIJOS.includes(D.rolPara) ? !HIJOS.includes(k) : HIJOS.includes(k)).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
       </div>}
-      <div className="fila2">
-        <Campo label="Tu nombre"><input value={D.de || ''} maxLength={40} onChange={e => cambiar('de', e.target.value)} /></Campo>
-        <Campo label="Su nombre"><input value={D.para || ''} maxLength={40} onChange={e => cambiar('para', e.target.value)} /></Campo>
-      </div>
+      {/* nombres y WhatsApp ya se piden en el registro: aquí solo el diseño y la fecha */}
       <Campo label={tx.fecha} hint="Desde esta fecha cuenta el reloj y el Wrapped."><input type="date" value={D.fecha || ''} onChange={e => cambiar('fecha', e.target.value)} /></Campo>
-      <div className="fila2">
-        <Campo label="Tu WhatsApp (opcional)" hint="Para que te responda desde el cuarto."><input inputMode="tel" value={D.telDe || ''} onChange={e => cambiar('telDe', e.target.value)} placeholder="+56 9…" /></Campo>
-        <Campo label="Su WhatsApp (opcional)"><input inputMode="tel" value={D.telPara || ''} onChange={e => cambiar('telPara', e.target.value)} placeholder="+56 9…" /></Campo>
-      </div>
     </>,
     carta: <>
       <div className="chips">{tx.ideas.map(i => <button type="button" key={i} className="chip" onClick={() => cambiar('carta', c => (c ? c + '\n\n' : '') + i)}><Ico n="idea" t={14} />{i.slice(0, 34)}…</button>)}</div>

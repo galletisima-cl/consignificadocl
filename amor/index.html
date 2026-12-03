@@ -1636,8 +1636,7 @@ function vistaRegistro(codigo){
     ?`<h1 style="margin:.1em 0">Crea tu regalo gratis</h1><p class="hint">Arma tu regalo y compártelo con un código QR o un link. No necesitas tarjeta.</p>`
     :`<h1 style="margin:.1em 0">Esta tarjeta todavía no tiene regalo</h1><p class="hint">Si tú la vas a regalar, regístrala y arma tu regalo. Quien la reciba verá el regalo al acercar su celular.</p><p class="note">Tarjeta <b>${esc(codigo)}</b></p>`}</div>
   <form id="regForm">
-  <section class="sec"><h2>¿Qué tipo de regalo es?</h2><p class="hint">Según la relación, el regalo trae sus propios textos, ideas de carta, panoramas y premios.</p>
-    ${tipoHtml('r')}<p class="note" id="rTipoMsg"></p></section>
+  <section class="sec para-quien"><h2>¿Para quién puede ser?</h2><p class="hint">Tu regalo puede ser para <b>tu pareja</b>, para <b>alguien de tu familia</b> (mamá, papá, hijo o hija) o para <b>un amigo o amiga</b>. No tienes que elegirlo ahora: lo escoges después en el editor, y el regalo se adapta con sus propios colores, textos e ideas.</p></section>
   <section class="sec"><h2 id="rHDe">Tus datos (quien regala)</h2>
     <label for="rDe">Tu nombre</label><input id="rDe" type="text" required maxlength="40" autocomplete="given-name">
     <div class="row"><div><label for="rEmail">Tu correo</label><input id="rEmail" type="email" required autocomplete="email"></div>
@@ -1651,14 +1650,9 @@ function vistaRegistro(codigo){
     <div class="sw acepto"><input type="checkbox" id="rAcepto" required><label for="rAcepto">Leí y acepto los <a href="/amor/terminos.html" target="_blank" rel="noopener">Términos y la Política de privacidad</a></label></div>
     <button class="pri" style="margin-top:16px;width:100%">${gratis?'Crear mi regalo gratis':'Registrar tarjeta y armar mi regalo'}</button><p class="note" id="regMsg" aria-live="polite"></p></section>
   </form></main>`;
-  const RT={tipo:'',rolDe:'',rolPara:''};
-  const regTxt=()=>{const tm={amor:'tu pareja',amistad:'tu amigo o amiga'}[RT.tipo]||(RT.rolPara?'tu '+TRATO[RT.rolPara]:'');
-    $('#rHDe').textContent='Tus datos (quien regala'+(RT.tipo==='familia'&&RT.rolDe?' · '+ROLES[RT.rolDe]:'')+')';
-    $('#rHPara').textContent='Quien recibe'+(tm?' · '+tm:'');document.body.dataset.tema={amor:'pasion',familia:'vintage',amistad:'pastel'}[RT.tipo]||'portada';if(RT.tipo){S.fondo={amor:'corazones',familia:'coronas',amistad:'copas'}[RT.tipo];document.body.classList.remove('sin-figs');pintarFondo()}else document.body.classList.add('sin-figs');$('#marca').textContent={amor:'Con amor',familia:'Con cariño',amistad:'Entre amigos'}[RT.tipo]||'ConSignificado';$('#rTipoMsg').textContent=''};
-  tipoWire('r',RT,regTxt);
+  /* 3 dic: el tipo ya no se elige aquí (solo se explica para quién puede ser); parte como Amor y se cambia en el editor (lámina "Para quién es") */
+  const RT={tipo:'amor',rolDe:'',rolPara:''};
   $('#regForm').onsubmit=async e=>{e.preventDefault();const m=$('#regMsg'),v=id=>$('#'+id).value.trim();
-    if(!RT.tipo){$('#rTipoMsg').textContent='Elige el tipo de regalo.';$('#rTipos').scrollIntoView({behavior:'smooth',block:'center'});return}
-    if(RT.tipo==='familia'&&!rolesOk(RT.rolDe,RT.rolPara)){$('#rTipoMsg').textContent='Elige a quién se lo regalas y quién eres tú.';$('#rFam').scrollIntoView({behavior:'smooth',block:'center'});return}
     if($('#rPass').value!==$('#rPass2').value){m.textContent='Las contraseñas no coinciden.';return}
     if(!$('#rAcepto').checked){m.textContent='Para seguir, acepta los Términos y la Política de privacidad.';return}
     m.textContent=gratis?'Creando tu regalo…':'Registrando…';
