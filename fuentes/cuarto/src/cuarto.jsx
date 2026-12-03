@@ -524,10 +524,9 @@ function App({ G }) {
                   <p className="nota-chica">La cabina roja está en el rincón, junto a la ventana del mar.</p>
                   <div className="fila-sec centro"><button className="boton" onClick={irCabina}>Ir a la cabina</button><button className="boton claro" onClick={() => setModal(null)}>Más tarde</button></div></>}
                 {modal.tipo === 'cabinaCerrada' && <><p className="saludo">La cabina está cerrada</p>
-                  <p>Se abre cuando termines la estación del corazón. Después podrás responderle a {G.de || 'quien te regaló'} desde aquí.</p>
-                  <div className="fila-sec centro"><button className="boton" onClick={() => { setModal(null); if (esc.current) { esc.current.enfocar('corazon'); setFoco('corazon'); } }}>Ir al corazón</button></div></>}
+                  <p>Se abre cuando termines la estación del corazón. Después podrás responderle a {G.de || 'quien te regaló'} desde aquí.</p></>}
                 {modal.tipo === 'voz' && <Grabadora onListo={url => { setVoz(url); setModal(null); tocarVoz(url); }} onEjemplo={tocarEjemplo} />}
-                {!['avisoCabina', 'cabinaCerrada'].includes(modal.tipo) && <button className="boton" onClick={cerrar}>Cerrar</button>}
+                {modal.tipo !== 'avisoCabina' && <button className="boton" onClick={cerrar}>Cerrar</button>}
               </motion.div>
             )}
           </motion.div>
