@@ -669,6 +669,81 @@ export function crearEscena(canvas, avisar, opts = {}) {
     };
   }
 
+
+  tag = 'cabina'; /* cabina telefónica roja en el rincón junto a la ventana del mar. No es parte del recorrido:
+     queda con candado hasta terminar el corazón; abierta, la puerta queda entreabierta y se enciende la luz de adentro */
+  const CAB = (() => {
+    const g = new THREE.Group(); g.position.set(6.55, 0, 15.45); g.rotation.y = Math.PI; esc.add(g); /* la puerta (+z local) mira al cuarto */
+    const rojo = new THREE.MeshStandardMaterial({ color: '#b3122b', roughness: 0.42, metalness: 0.05 }), rojoO = mat('#7e0c1f', 0.5);
+    const pon = (geo, mt, p, padre = g, sombra = true) => { const o = new THREE.Mesh(geo, mt); o.position.set(...p); o.castShadow = sombra; o.receiveShadow = true; padre.add(o); return o; };
+    const clicC = [];
+    pon(R(1.46, 0.14, 1.46, 0.03), rojoO, [0, 0.07, 0]);
+    [[-0.62, -0.62], [0.62, -0.62], [-0.62, 0.62], [0.62, 0.62]].forEach(([x, z]) => pon(R(0.13, 2.82, 0.13, 0.03), rojo, [x, 1.55, z]));
+    /* vidrio con su reja de ventanitas (3 columnas × 7 filas), pintado en un lienzo con los vidrios semitransparentes */
+    const vidrioT = lienzo(192, 448, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = 'rgba(205,232,240,0.22)'; x.fillRect(0, 0, w, h); x.fillStyle = '#b3122b';
+      x.fillRect(0, 0, w, 10); x.fillRect(0, h - 10, w, 10); x.fillRect(0, 0, 10, h); x.fillRect(w - 10, 0, 10, h);
+      for (let i = 1; i < 3; i++) x.fillRect(i * w / 3 - 5, 0, 10, h); for (let j = 1; j < 7; j++) x.fillRect(0, j * h / 7 - 4, w, 8); });
+    const vidrioM = new THREE.MeshStandardMaterial({ map: vidrioT, transparent: true, roughness: 0.15, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false });
+    const panel = (padre, conVidrio) => { /* zócalo macizo abajo, vidrio arriba */
+      const z0 = pon(R(1.12, 0.5, 0.06, 0.02), rojo, [0, 0.4, 0], padre); clicC.push(z0);
+      if (conVidrio) { const v = pon(new THREE.PlaneGeometry(1.12, 2.1), vidrioM, [0, 1.71, 0], padre, false); v.userData.sinDorado = true; clicC.push(v); }
+      else { const m = pon(R(1.12, 2.1, 0.05, 0.02), rojo, [0, 1.71, 0], padre); clicC.push(m); }
+    };
+    const lado = (x, ry) => { const p = new THREE.Group(); p.position.set(x, 0, 0); p.rotation.y = ry; g.add(p); panel(p, true); };
+    lado(-0.62, Math.PI / 2); lado(0.62, Math.PI / 2);
+    const fondo = new THREE.Group(); fondo.position.set(0, 0, -0.62); g.add(fondo); panel(fondo, false);
+    /* puerta con bisagra a un lado: se entreabre al desbloquearse */
+    const bisagra = new THREE.Group(); bisagra.position.set(-0.56, 0, 0.64); g.add(bisagra);
+    const hoja = new THREE.Group(); hoja.position.set(0.56, 0, 0); bisagra.add(hoja); panel(hoja, true);
+    const oro = new THREE.MeshStandardMaterial({ color: '#e2b356', roughness: 0.3, metalness: 0.8 });
+    const manilla = pon(new THREE.BoxGeometry(0.035, 0.36, 0.05), oro, [0.42, 1.25, 0.06], hoja); clicC.push(manilla);
+    /* candado colgando de la manilla */
+    const candado = new THREE.Group(); candado.position.set(0.42, 1.03, 0.1); hoja.add(candado);
+    pon(R(0.17, 0.15, 0.07, 0.025), oro, [0, -0.06, 0], candado).userData.accion = 'cabina';
+    const arco = pon(new THREE.TorusGeometry(0.055, 0.014, 8, 20, Math.PI), new THREE.MeshStandardMaterial({ color: '#c9c9cf', roughness: 0.3, metalness: 0.9 }), [0, 0.02, 0], candado);
+    pon(new THREE.CylinderGeometry(0.014, 0.014, 0.03, 10), mat('#3b1a10', 0.6), [0, -0.07, 0.036], candado, false).rotation.x = Math.PI / 2;
+    candado.children.forEach(o => { o.userData.accion = 'cabina'; clic.push(o); });
+    /* cabecera con el letrero TELÉFONO (se ilumina al abrirse) y techo escalonado */
+    pon(R(1.46, 0.36, 1.46, 0.03), rojo, [0, 3.13, 0]);
+    const letreroT = lienzo(512, 96, (x, w, h) => { x.fillStyle = '#16121a'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff7e6'; x.font = '700 58px Mulish, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('TELÉFONO', w / 2, h / 2 + 3); });
+    const letreroM = new THREE.MeshStandardMaterial({ map: letreroT, emissive: '#ffffff', emissiveMap: letreroT, emissiveIntensity: 0.05, roughness: 0.5 });
+    [[0, 0.735, 0], [0, -0.735, Math.PI], [0.735, 0, Math.PI / 2], [-0.735, 0, -Math.PI / 2]].forEach(([x, z, ry]) => { const l = pon(new THREE.PlaneGeometry(1.1, 0.2), letreroM, [x, 3.13, z], g, false); l.rotation.y = ry; l.userData.sinDorado = true; clicC.push(l); });
+    pon(R(1.56, 0.08, 1.56, 0.03), rojoO, [0, 3.35, 0]);
+    pon(R(1.3, 0.2, 1.3, 0.09), rojo, [0, 3.48, 0]);
+    pon(R(0.46, 0.13, 0.46, 0.05), rojo, [0, 3.64, 0]);
+    /* adentro: teléfono negro con su auricular y cable, y una lámpara chica en el techo */
+    const negro = mat('#1c1a1f', 0.35), cromo = new THREE.MeshStandardMaterial({ color: '#d8d8de', roughness: 0.25, metalness: 0.9 });
+    const tel = new THREE.Group(); tel.position.set(0, 1.55, -0.52); g.add(tel);
+    pon(R(0.32, 0.42, 0.13, 0.04), negro, [0, 0, 0], tel);
+    pon(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 24), cromo, [0, 0.06, 0.07], tel).rotation.x = Math.PI / 2;
+    pon(R(0.16, 0.08, 0.03, 0.01), cromo, [0, -0.12, 0.07], tel);
+    const auricular = new THREE.Group(); auricular.position.set(0.2, 0.02, 0.05); tel.add(auricular);
+    pon(new THREE.CapsuleGeometry(0.032, 0.2, 6, 12), negro, [0, 0, 0], auricular);
+    [-0.13, 0.13].forEach(y => pon(new THREE.SphereGeometry(0.045, 14, 10), negro, [0, y, 0.015], auricular));
+    const cable = new THREE.CatmullRomCurve3([new THREE.Vector3(0.21, -0.12, 0.05), new THREE.Vector3(0.24, -0.3, 0.1), new THREE.Vector3(0.12, -0.38, 0.12), new THREE.Vector3(0.05, -0.22, 0.07)]);
+    tel.add(new THREE.Mesh(new THREE.TubeGeometry(cable, 24, 0.008, 5), negro));
+    const repisa = pon(R(0.5, 0.04, 0.24, 0.01), mat('#5a3b28', 0.7), [0, 1.05, -0.47]);
+    pon(R(0.3, 0.05, 0.2, 0.01), mat('#d8c9a8', 0.8), [0.02, 1.1, -0.47]); /* guía telefónica */
+    const lamparaM = new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffd89a', emissiveIntensity: 0 });
+    pon(new THREE.CylinderGeometry(0.12, 0.14, 0.05, 20), lamparaM, [0, 2.92, 0], g, false);
+    const luz = new THREE.PointLight('#ffcf8a', 0, 4.5, 1.6); luz.position.set(0, 2.6, 0); g.add(luz);
+    clicC.forEach(o => { o.userData.accion = 'cabina'; clic.push(o); });
+    const S = { abierta: false, puerta: 0, meta: 0, timbre: 0 };
+    return {
+      poner(abierta) { S.abierta = abierta; S.meta = abierta ? -0.55 : 0; candado.visible = !abierta; },
+      abrirPuerta(on) { S.meta = on ? -1.25 : S.abierta ? -0.55 : 0; },
+      sonar() { S.timbre = 3.2; },
+      cuadro(t, dt) {
+        S.puerta += (S.meta - S.puerta) * Math.min(1, dt * 3); bisagra.rotation.y = S.puerta;
+        const on = S.abierta ? 1 : 0; luz.intensity += (on * (2.4 + Math.sin(t * 2) * 0.15) - luz.intensity) * Math.min(1, dt * 2.5);
+        lamparaM.emissiveIntensity = luz.intensity * 0.55; letreroM.emissiveIntensity = 0.05 + luz.intensity * 0.3;
+        if (S.timbre > 0) { S.timbre -= dt; const r = Math.sin(t * 7) > 0 ? 1 : 0; auricular.rotation.z = r * Math.sin(t * 60) * 0.12; auricular.position.y = 0.02 + r * Math.abs(Math.sin(t * 60)) * 0.012; }
+        else { auricular.rotation.z = 0; auricular.position.y = 0.02; }
+      },
+    };
+  })();
+  tag = null;
+
   /* aura dorada y enfoque */
   const FOCOS = {
     corazon: { c: [0, 1.8, 5.0], p: [0, 2.15, 7.3], e: 1.9 },
@@ -683,6 +758,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   FOCOS.librero = { c: [7.4, 1.25, -1.7], p: [4.0, 1.55, -1.7], e: 2.8 };
   FOCOS.ventana = { c: [0, 3.3, 16.3], p: [0, 3.0, 8.4], e: 2.2 };
   FOCOS.cuadro = { c: [-7.8, 2.75, 0.4], p: [-4.0, 2.7, 0.4], e: 2.3 };
+  FOCOS.cabina = { c: [6.55, 1.7, 15.4], p: [4.75, 2.1, 12.25], e: 2.6 }; /* fuera del recorrido (ESTACIONES de cuarto.jsx no la incluye) */
   { const v = new THREE.Vector3(0, 0.52, -0.47).applyAxisAngle(new THREE.Vector3(0, 1, 0), 1.06).add(new THREE.Vector3(5.7, 0.75, 3.2)); const f = new THREE.Vector3(0, 0, -3.0).applyAxisAngle(new THREE.Vector3(0, 1, 0), 1.06).add(v); FOCOS.tv = { c: v.toArray(), p: [f.x, f.y + 0.35, f.z], e: 1.9 }; }
   const auraT = lienzo(128, 128, x => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,226,140,.55)'); g.addColorStop(0.45, 'rgba(255,196,80,.28)'); g.addColorStop(1, 'rgba(255,180,60,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
   const destelloT = lienzo(64, 64, x => { x.translate(32, 32); const g = x.createRadialGradient(0, 0, 0, 0, 0, 30); g.addColorStop(0, 'rgba(255,250,220,1)'); g.addColorStop(1, 'rgba(255,210,110,0)'); x.fillStyle = g; x.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 6 : 30, a = i * Math.PI / 4; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.fill(); });
@@ -715,7 +791,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const CIRCULOS = [[0, 5.0, 0.7], [-1.8, 0.6, 1.05], [1.55, 14.4, 0.5], [-4.8, 11.2, 0.85], [-6.6, 12.6, 0.35], [-6.9, 7.3, 0.45], [5.7, 3.2, 0.95], [-6.3, 3.4, 0.45],
     [-7, 11, 0.7], [7, 12, 0.6], [-6.6, -4.2, 0.75], [6.7, -4.0, 0.65], [-6.8, 3.6, 0.5]];
   if (AMB) CIRCULOS.push(...AMB.circulos);
-  const RECTS = [[3.05, 5.55, -0.95, -0.05], [7.05, 8, -2.85, -0.55], [-8, -6.2, 3.6, 6.4], [6.6, 8, 6.75, 9.25], [6.9, 8, 10.35, 12.05], [-0.98, 0.98, 9.85, 10.95], [-2, 2, 15.3, 16.3]];
+  const RECTS = [[3.05, 5.55, -0.95, -0.05], [7.05, 8, -2.85, -0.55], [-8, -6.2, 3.6, 6.4], [6.6, 8, 6.75, 9.25], [6.9, 8, 10.35, 12.05], [-0.98, 0.98, 9.85, 10.95], [-2, 2, 15.3, 16.3], [5.8, 8, 14.7, 16.3]]; /* el último es la cabina */
   const resolver = (x, z) => {
     for (let k = 0; k < 2; k++) {
       x = Math.max(LIM.x1, Math.min(LIM.x2, x)); z = Math.max(LIM.z1, Math.min(LIM.z2, z));
@@ -842,6 +918,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     if (solFondo.visible) solFondo.position.y = -0.6 + avanceSol(4, 8) * 8.6;
     if (momentoActual === 'tarde' && Date.now() - (st.marHora || 0) > 60000) { marMat.map.dispose(); marMat.map = texMar(MOMENTOS.tarde, avanceSol(16, 20)); marMat.needsUpdate = true; st.marHora = Date.now(); }
     if (AMB) AMB.cuadro(t, dt);
+    CAB.cuadro(t, dt);
     olasT.offset.x = (t * 0.008) % 1; olasT.offset.y = Math.sin(t * 0.6) * 0.004;
     const enfocado = st.foco && FOCOS[st.foco];
     if (st.libre && !enfocado) {
@@ -955,6 +1032,9 @@ export function crearEscena(canvas, avisar, opts = {}) {
     latir,
     enfocar(a) { st.foco = a; if (!st.libre) st.yaw = 0; st.yawVel = 0; },
     soltarFoco() { st.foco = null; },
+    cabina(abierta) { CAB.poner(abierta); },
+    cabinaPuerta(on) { CAB.abrirPuerta(on); },
+    timbre() { CAB.sonar(); },
     auto(on) { st.auto = on; },
     momento(m) { aplicarMomento(m); },
     momentoActual() { return momentoActual; },

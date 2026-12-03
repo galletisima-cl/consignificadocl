@@ -21,6 +21,8 @@
 //   POST {accion:"entrarPara", r, pass} → sesión de quien recibe (si le puso contraseña a su regalo)
 //   POST {accion:"clavePara", r, s?, passActual?, passNueva?, email?, quitar?} → quien recibe pone, cambia o quita su contraseña
 //   POST {accion:"push", r, s?, op:"alta", sub, quien} | {op:"baja", ep} → avisos (notificaciones) en este celular
+//   POST {accion:"cabina", r, s?, op:"subir"|"enviar"|"leer"|"visto", ...} → cabina telefónica del cuarto: quien recibe le manda a quien regala
+//        una carta, un mensaje de voz o una foto (datos._cabina; archivos en resp/ID/ del bucket, fuera de la cuota del regalo)
 //   GET  /api/regalo?vapid=1 → llave pública para las notificaciones · GET ?manifest=CODIGO → manifest de la app de ese regalo
 // Avisos: inmediatos (mensaje de la mascota, lista para evolucionar, idea nueva en el cuaderno) y programados
 // (la mascota calcula cuándo va a tener hambre, caca, etc. y los manda en "avisos"; /api/avisos los envía cada 10 min).
@@ -38,6 +40,8 @@ const BUCKET = "amor";
 const CUOTA = 15 * 1048576;       // 15 MB por regalo
 const MAX_ARCHIVO = 8 * 1048576;  // igual al límite del bucket
 const MAX_ARCHIVOS = 45;          // 20 fotos + 20 miniaturas + voz + video + margen
+const CAB_MAX = 30;               // cabina telefónica: mensajes que puede mandar quien recibe
+const CAB_MAX_ARCHIVO = 6 * 1048576, CAB_CUOTA = 60 * 1048576; // por archivo y en total (resp/ID/)
 const TIPOS = {
   "image/webp": "webp", "image/jpeg": "jpg",
   "audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/mpeg": "mp3",
@@ -351,7 +355,8 @@ module.exports = async (req, res) => {
           return;
         }
         const ab = d._abierto || null;
-        res.status(200).json({ slug: row.slug, datos: publico(d), base, soy, protegido: protegido(d), abierto: !!ab, juegos: !!(ab && ab.juegos) });
+        res.status(200).json({ slug: row.slug, datos: publico(d), base, soy, protegido: protegido(d), abierto: !!ab, juegos: !!(ab && ab.juegos), cabina: !!(ab && ab.cabina),
+          nuevas: soy === "de" ? (d._cabina || []).filter(x => !x.visto).length : undefined });
         return;
       }
       const row = await duenio(q.id, q.k);
@@ -665,13 +670,92 @@ module.exports = async (req, res) => {
       const out = await cambiar("slug=eq." + slug, fila => {
         const rv = revisar(fila, b.s); if (rv.status) return rv;
         const ab = fila.datos._abierto || null;
-        if (rv.soy === "de") return { status: 200, j: { abierto: !!ab, juegos: !!(ab && ab.juegos) } };
-        if (ab && (ab.juegos || !b.juegos)) return { status: 200, j: { abierto: true, juegos: !!ab.juegos } }; // nada nuevo: no escribe
+        if (rv.soy === "de") return { status: 200, j: { abierto: !!ab, juegos: !!(ab && ab.juegos), cabina: !!(ab && ab.cabina) } };
         const nuevo = Object.assign({ at: Date.now() }, ab || {});
-        if (b.juegos) { nuevo.juegos = true; nuevo.atJuegos = Date.now(); }
-        return { cambio: { datos: Object.assign({}, fila.datos, { _abierto: nuevo }) }, ok: { abierto: true, juegos: !!nuevo.juegos } };
+        let hay = !ab;
+        if (b.juegos && !nuevo.juegos) { nuevo.juegos = true; nuevo.atJuegos = Date.now(); hay = true; }
+        if (b.cabina && !nuevo.cabina) { nuevo.cabina = true; nuevo.atCabina = Date.now(); hay = true; } // la cabina se desbloquea al terminar el corazón
+        if (!hay) return { status: 200, j: { abierto: true, juegos: !!nuevo.juegos, cabina: !!nuevo.cabina } }; // nada nuevo: no escribe
+        return { cambio: { datos: Object.assign({}, fila.datos, { _abierto: nuevo }) }, ok: { abierto: true, juegos: !!nuevo.juegos, cabina: !!nuevo.cabina } };
       }, "No se pudo guardar");
       res.status(out.status).json(out.j);
+      return;
+    }
+
+    /* Cabina telefónica del cuarto: quien recibe le responde a quien regala con una carta, un mensaje de voz o una foto.
+       datos._cabina = [{id, k:"carta"|"voz"|"foto", t (carta o pie de foto), pl (plantilla), ruta, at, visto}] (privado: nunca sale en la vista pública).
+       Los archivos van en resp/ID/ del bucket: no gastan la cuota de 15 MB de quien regala. Solo quien regala lee el contenido. */
+    if (b.accion === "cabina") {
+      const slug = slugOk(b.r), op = String(b.op || "");
+      const CAB_TIPOS = { voz: ["audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/x-m4a", "audio/aac"], foto: ["image/webp", "image/jpeg"] };
+      if (op === "subir") {
+        const r0 = await db("amor_regalos?select=id,token_hash,datos&slug=eq." + slug);
+        const fila = r0.ok && Array.isArray(r0.j) && r0.j[0];
+        const rv = revisar(fila, b.s); if (rv.status) { res.status(rv.status).json(rv.j); return; }
+        if (rv.soy === "de") { res.status(403).json({ error: "La cabina es para quien recibe el regalo" }); return; }
+        const clase = b.clase === "voz" ? "voz" : b.clase === "foto" ? "foto" : "";
+        const tipo = String(b.tipo || "").split(";")[0];
+        if (!clase || !CAB_TIPOS[clase].includes(tipo)) { res.status(415).json({ error: "Ese tipo de archivo no se puede enviar" }); return; }
+        const bytes = Math.round(+b.bytes || 0);
+        if (bytes <= 0 || bytes > CAB_MAX_ARCHIVO) { res.status(413).json({ error: "El archivo puede pesar hasta 6 MB" }); return; }
+        const r1 = await st("object/list/" + BUCKET, { method: "POST", body: JSON.stringify({ prefix: "resp/" + fila.id, limit: 100, offset: 0 }) });
+        const fs = r1.ok && Array.isArray(r1.j) ? r1.j.filter(f => f.id) : [];
+        if (fs.length >= CAB_MAX || pesoDe(fs) + bytes > CAB_CUOTA) { res.status(413).json({ error: "La cabina ya está llena de mensajes" }); return; }
+        const ruta = "resp/" + fila.id + "/" + clase + "-" + rand(6) + "." + TIPOS[tipo];
+        const r = await st("object/upload/sign/" + BUCKET + "/" + ruta, { method: "POST", body: "{}" });
+        if (!r.ok || !r.j || !r.j.url) { res.status(502).json({ error: "No se pudo preparar el envío" }); return; }
+        res.status(200).json({ ruta, subida: URL_ + "/storage/v1" + r.j.url });
+        return;
+      }
+      if (op === "enviar") {
+        const k = ["carta", "voz", "foto"].includes(b.k) ? b.k : "";
+        if (!k) { res.status(400).json({ error: "¿Qué quieres enviar?" }); return; }
+        let filaOk = null, item = null;
+        const out = await cambiar("slug=eq." + slug, fila => {
+          const rv = revisar(fila, b.s); if (rv.status) return rv;
+          if (rv.soy === "de") return corta(403, "La cabina es para quien recibe el regalo");
+          const lista = fila.datos._cabina || [];
+          if (lista.length >= CAB_MAX) return corta(413, "La cabina ya está llena de mensajes");
+          const t = String(b.t == null ? "" : b.t).slice(0, k === "carta" ? 3000 : 160).trim();
+          if (k === "carta" && !t) return corta(400, "Escribe tu carta antes de enviarla");
+          const ruta = String(b.ruta || "");
+          const rutaOk = new RegExp("^resp/" + fila.id + "/" + k + "-[0-9a-f]{12}\\.[a-z0-9]{2,4}$").test(ruta);
+          if (k !== "carta" && !rutaOk) return corta(400, "Falta el archivo");
+          item = { id: rand(4), k, t, pl: String(b.pl || "").replace(/[^a-z0-9-]/g, "").slice(0, 20), ruta: k === "carta" ? "" : ruta, at: Date.now(), visto: false };
+          filaOk = fila;
+          return { cambio: { datos: Object.assign({}, fila.datos, { _cabina: [...lista, item] }) }, ok: { ok: true, n: lista.length + 1 } };
+        }, "No se pudo enviar");
+        if (out.status === 200 && filaOk) {
+          const quien = txtAviso(filaOk.datos.para || "Alguien", 30);
+          const que = { carta: "una carta ✉️", voz: "un mensaje de voz 🎙️", foto: "una foto 📷" }[k];
+          await avisar(filaOk, [{ para: "", aviso: { title: "📞 " + quien + " te respondió", body: "Te mandó " + que + " desde la cabina telefónica.",
+            url: "/amor/cuarto/?r=" + slug + "#cabina", tag: "cabina-" + slug } }], String(b.ep || ""));
+        }
+        res.status(out.status).json(out.j);
+        return;
+      }
+      if (op === "leer" || op === "visto") {
+        if (op === "visto") {
+          const out = await cambiar("slug=eq." + slug, fila => {
+            const rv = revisar(fila, b.s); if (rv.status) return rv;
+            if (rv.soy !== "de") return corta(403, "Solo quien regala puede leer la cabina");
+            const lista = fila.datos._cabina || [];
+            if (!lista.some(x => !x.visto)) return { status: 200, j: { ok: true } };
+            return { cambio: { datos: Object.assign({}, fila.datos, { _cabina: lista.map(x => Object.assign({}, x, { visto: true })) }) }, ok: { ok: true } };
+          }, "No se pudo guardar");
+          res.status(out.status).json(out.j);
+          return;
+        }
+        const r0 = await db("amor_regalos?select=id,token_hash,datos&slug=eq." + slug);
+        const fila = r0.ok && Array.isArray(r0.j) && r0.j[0];
+        const rv = revisar(fila, b.s); if (rv.status) { res.status(rv.status).json(rv.j); return; }
+        const lista = fila.datos._cabina || [];
+        // quien recibe solo ve cuántos mensajes y de qué tipo mandó (sin el contenido: el link del regalo puede tenerlo alguien más)
+        if (rv.soy !== "de") { res.status(200).json({ n: lista.length, enviados: lista.map(x => ({ k: x.k, at: x.at })), max: CAB_MAX }); return; }
+        res.status(200).json({ n: lista.length, max: CAB_MAX, items: lista.slice().reverse().map(x => ({ id: x.id, k: x.k, t: x.t, at: x.at, visto: !!x.visto, url: x.ruta ? base + x.ruta : "" })) });
+        return;
+      }
+      res.status(400).json({ error: "Acción desconocida" });
       return;
     }
 

@@ -202,6 +202,35 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .foto{aspect-ratio:4/3;border:8px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.15);margin-bottom:12px}
 .hoja .boton{margin-top:18px}
 .fondo .marca,.fondo .herramientas,.fondo .pista,.fondo .flecha,.fondo .burbuja-play{display:none!important}
+/* cabina telefónica: hoja con marco rojo de cabina y letrero negro iluminado */
+.cabina-hoja{width:min(94vw,440px);max-height:90vh;display:flex;flex-direction:column;border-radius:18px 18px 10px 10px;background:#b3122b;padding:0 10px 10px;box-shadow:0 26px 60px rgba(60,0,10,.45),inset 0 0 0 2px rgba(255,255,255,.08);color:#3b1a1a;text-align:left}
+.cabina-letrero{margin:10px 6px 8px;padding:7px 0;border-radius:6px;background:#16121a;text-align:center;box-shadow:inset 0 0 0 2px #7e0c1f}
+.cabina-letrero span{font:800 15px/1 Mulish,sans-serif;letter-spacing:.32em;color:#fff7e6;text-shadow:0 0 10px rgba(255,214,150,.85),0 0 22px rgba(255,190,110,.5)}
+.cabina-cuerpo{overflow:auto;padding:20px 18px 18px;border-radius:8px;background:radial-gradient(ellipse at 20% 0%,rgba(255,214,170,.5),transparent 60%),linear-gradient(#fffaf2,#f3e3cc)}
+.cabina-cuerpo p{margin:0 0 10px}
+.cabina-opciones{display:grid;gap:10px;margin:12px 0 6px}
+.cabina-op{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:10px;padding:12px 14px;border:1px solid rgba(179,18,43,.25);border-radius:14px;background:#fff;color:#3b1a1a;text-align:left;cursor:pointer;box-shadow:0 4px 10px rgba(90,20,20,.08);transition:transform .15s}
+.cabina-op:active{transform:scale(.97)}
+.cabina-op span{grid-row:span 2;font-size:28px;text-align:center}.cabina-op b{font:700 16px Mulish,sans-serif}.cabina-op small{font-size:12px;color:#7a5560}
+.cabina-plantillas{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.chip-pl{min-height:34px;padding:0 12px;border-radius:999px;border:1.5px dashed rgba(179,18,43,.45);background:transparent;color:#8e0e22;font:700 13px Mulish,sans-serif;cursor:pointer}
+.chip-pl.on{border-style:solid;background:#b3122b;color:#fff}
+.cabina-carta{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid rgba(138,67,6,.25);border-radius:10px;background:#fffdf8 repeating-linear-gradient(transparent 0 29px,rgba(179,18,43,.12) 29px 30px);font:500 22px/30px Caveat,cursive;color:#3b1a1a;resize:vertical}
+.contador-chico{font-size:11px;color:#7a5560;text-align:right;margin:2px 0 0!important}
+.cabina-voz{display:flex;flex-direction:column;align-items:center;gap:10px;margin:8px 0}
+.cabina-audio{width:100%;margin:6px 0}
+.cabina-foto{display:grid;place-items:center;min-height:180px;margin:6px 0 10px;border:2px dashed rgba(179,18,43,.4);border-radius:14px;background:rgba(255,255,255,.6);color:#8e0e22;font:700 15px/1.5 Mulish,sans-serif;text-align:center;cursor:pointer}
+.cabina-foto span{font-size:15px}.cabina-foto.con{border:0;background:none}
+.cabina-foto img{max-width:100%;max-height:42vh;border:8px solid #fff;box-shadow:0 8px 18px rgba(0,0,0,.18)}
+.cabina-pie{width:100%;box-sizing:border-box;min-height:44px;padding:0 12px;border:1px solid rgba(138,67,6,.25);border-radius:10px;background:#fff;font:15px Mulish,sans-serif}
+.cabina-hoja .boton{width:100%;margin-top:12px}.cabina-hoja .boton:disabled{opacity:.45;cursor:default}
+.cabina-hoja .fila-sec .boton{width:auto;flex:1}
+.cabina-hoja .enlace{display:block;margin:8px auto 0}
+.cabina-listo{text-align:center}.cabina-sello{display:inline-grid;place-items:center;width:84px;height:84px;margin:4px auto 8px;border-radius:50%;border:3px dashed #b3122b;font-size:40px}
+.cabina-lista{display:grid;gap:8px;margin:8px 0}.cabina-lista .item-mas b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item-mas small.gris{background:none;color:#7a5560;font-weight:600}
+.cabina-leer{white-space:pre-wrap;max-height:46vh;overflow:auto}
+.cabina-foto-ver{display:block;max-width:100%;max-height:50vh;margin:0 auto 10px;border:8px solid #fff;box-shadow:0 8px 18px rgba(0,0,0,.18)}
+.aviso-tel{font-size:46px;line-height:1;margin-bottom:6px;transform-origin:50% 80%;display:inline-block}
 </style>
 </head>
 <body>

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { MotionConfig, motion, AnimatePresence } from 'motion/react';
 import { RECUERDOS, NOTAS, MENSAJES, cajaDeMusica, crearEscena } from './rincon3d.js';
 import { TiempoJuntos, Telescopio, Planner, Consola } from './extras4.jsx';
+import { Cabina } from './cabina.jsx';
 
 /* ---------- datos del regalo ---------- */
 const CIUDADES = { arica: 'Arica', antofagasta: 'Antofagasta', laserena: 'La Serena', valparaiso: 'Valparaíso', santiago: 'Santiago', concepcion: 'Concepción', temuco: 'Temuco', puertomontt: 'Puerto Montt', puntaarenas: 'Punta Arenas' };
@@ -25,7 +26,7 @@ function armarDatos(j) {
     qs: (d.qs || []).map(q => ({ q: q.q, ops: (q.ops || []).map((o, i) => ({ o, ok: i === q.ok })).filter(x => String(x.o || '').trim()) })).filter(q => q.q && q.ops.length > 1 && q.ops.some(x => x.ok)),
     tl: (d.tl || []).filter(x => x.t && x.f).sort((a, b) => a.f < b.f ? -1 : 1), fecha: d.fecha || '', rolPara: d.rolPara || '',
     wrapped: !!d.wrapped && !(d.ocultas || []).includes('juegos'), ocultas: d.ocultas || [], telDe: d.telDe || '',
-    soy: j.soy || null, protegido: !!j.protegido, abierto: !!j.abierto,
+    soy: j.soy || null, protegido: !!j.protegido, abierto: !!j.abierto, cabina: !!j.cabina, nuevas: +j.nuevas || 0,
   };
 }
 
@@ -280,6 +281,17 @@ function App({ G }) {
   const [tour, setTour] = useState(-1);
   const [wrap, setWrap] = useState(false);
   const [desb, setDesb] = useState(() => !G.slug || G.juegos || G.soy === 'de' || !G.qs.length || G.ocultas.includes('sorpresa') || !!leer('amor-ok-' + G.slug));
+  /* cabina telefónica: queda con candado hasta cerrar la estación del corazón ya resuelta (quien regala la ve siempre abierta, con sus mensajes) */
+  const [cabOk, setCabOk] = useState(() => G.soy === 'de' || G.cabina || !!leer('amor-cabina-' + (G.slug || 'muestra')));
+  const cabOkRef = useRef(cabOk); cabOkRef.current = cabOk;
+  const desbloquearCabina = () => {
+    if (cabOkRef.current) return; cabOkRef.current = true; setCabOk(true);
+    if (!G.vista) guardar('amor-cabina-' + (G.slug || 'muestra'), '1');
+    if (G.slug && !G.vista && G.soy !== 'de') fetch('/api/regalo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'abierto', r: G.slug, s: G.ses, cabina: true }) }).catch(() => {});
+    if (esc.current) { esc.current.cabina(true); esc.current.timbre(); }
+    setTimeout(() => setModal({ tipo: 'avisoCabina' }), 700);
+  };
+  const irCabina = () => { setModal(null); setMas(false); detenerTour(); if (!esc.current) return; esc.current.enfocar('cabina'); setFoco('cabina'); setTimeout(() => accionRef.current('cabina'), 1800); };
   const ESTS = ESTACIONES.filter(e => !G.apagadas.includes(e[0]) && (e[0] !== 'librero' || G.mensajes.length));
   const iniciarTour = () => { setMas(false); setModal(null); setFoco(null); esc.current.rapido(AUTO); esc.current.recorrido(ESTS.map(e => e[0]), AUTO ? 2.2 : 1.2); setTour(0); };
   const iniciarTourRef = useRef(null); iniciarTourRef.current = iniciarTour;
@@ -365,6 +377,7 @@ function App({ G }) {
     if (a === 'sinfoco') return setFoco(null);
     if (a === 'corazon') { esc.current.latir(); setTimeout(() => setModal({ tipo: 'corazon' }), 1100); return; }
     if (a === 'carta') return setModal({ tipo: 'carta' });
+    if (a === 'cabina') { if (!cabOkRef.current) return setModal({ tipo: 'cabinaCerrada' }); esc.current.cabinaPuerta(true); return setModal({ tipo: 'cabina' }); }
     if (a === 'radio') {
       if (suena) return pararTodo();
       if (voz || G.voz) return tocarVoz(voz || G.voz);
@@ -387,6 +400,7 @@ function App({ G }) {
   useEffect(() => {
     esc.current = crearEscena(lienzoRef.current, a => accionRef.current(a), { nLibros: G.mensajes.length, apagadas: G.apagadas, temporada: G.temporada });
     if (G.fotos.length) esc.current.cargarFotos(G.fotos.map(f => f.url));
+    esc.current.cabina(cabOkRef.current);
     esc.current.progreso(0); esc.current.libre(true); if (!SIN_INTRO) esc.current.entrada();
     if (G.wrapped && G.fecha) { const pinta = () => esc.current && esc.current.persianaTexto(infoPersiana(G)); (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(pinta); }
     if (G.slug && !G.vista && G.soy !== 'de') { guardar('amor-abierto-' + G.slug, '1'); if (!G.abierto) fetch('/api/regalo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'abierto', r: G.slug, s: G.ses }) }).catch(() => {}); } if (location.hash === '#prueba') { window.__rincon = esc.current; window.__accion = a => accionRef.current(a); }
@@ -394,7 +408,10 @@ function App({ G }) {
   }, []);
 
   const [leidos, setLeidos] = useState(0);
-  const cerrar = () => { limpiarT(); if (esc.current) { esc.current.pausarRecorrido(false); if (modal && modal.tipo === 'lista') esc.current.musica(false); } if (modal && modal.tipo === 'tv') esc.current.tv(false); if (modal && modal.tipo === 'libro') setLeidos(esc.current.guardarLibro() || 0); setModal(null); };
+  /* el aviso de la cabina abre /amor/cuarto/?r=…#cabina: al terminar la llegada va directo a la cabina */
+  useEffect(() => { if (listo && !intro && location.hash === '#cabina') { history.replaceState(null, '', location.pathname + location.search); setTimeout(irCabina, 600); } }, [listo, intro]);
+  const cerrar = () => { if (modal && modal.tipo === 'corazon' && desb && !cabOkRef.current) setTimeout(desbloquearCabina, 400); if (modal && modal.tipo === 'cabina' && esc.current) esc.current.cabinaPuerta(false);
+    limpiarT(); if (esc.current) { esc.current.pausarRecorrido(false); if (modal && modal.tipo === 'lista') esc.current.musica(false); } if (modal && modal.tipo === 'tv') esc.current.tv(false); if (modal && modal.tipo === 'libro') setLeidos(esc.current.guardarLibro() || 0); setModal(null); };
   const cerrarRef = useRef(null); cerrarRef.current = cerrar;
   const id = idYoutube(video);
   const FOTOS = G.fotos.length ? G.fotos : null, NF = FOTOS ? FOTOS.length : RECUERDOS.length;
@@ -416,6 +433,7 @@ function App({ G }) {
             <button className="item-mas" onClick={() => ir('minijuegos')}><span>🕹️</span><b>Minijuegos</b></button>
             <div className="item-mas off"><span>🥚</span><b>VirPet Monster</b><small>Próximamente</small></div>
             <div className="item-mas off"><span>🗝️</span><b>Escape Room</b><small>Próximamente</small></div>
+            {(G.soy === 'de' || cabOk) && <button className="item-mas" onClick={irCabina}><span>📞</span><b>{G.soy === 'de' ? 'Mensajes de ' + (G.para || 'quien recibe') : 'Responder desde la cabina'}</b>{G.soy === 'de' && G.nuevas > 0 && <small>{G.nuevas} {G.nuevas === 1 ? 'nuevo' : 'nuevos'}</small>}</button>}
             {G.telDe && G.soy !== 'de' && <a className="item-mas" target="_blank" rel="noopener" href={'https://wa.me/' + G.telDe.replace(/\D/g, '') + '?text=' + encodeURIComponent('¡Me encantó nuestro rincón! ' + (G.tipo === 'amistad' ? '🙌' : '❤️'))}><span>💌</span><b>Responder a {G.de} por WhatsApp</b></a>}
             {G.soy !== 'de' && <button className="item-mas" onClick={() => ir('proteger')}><span>🔒</span><b>{G.protegido ? 'Mi contraseña' : 'Proteger con mi contraseña'}</b></button>}
             <button className="item-mas" onClick={() => G.soy === 'de' ? (location.href = '/amor/') : ir('quien')}><span>{G.soy === 'de' ? '✏️' : '👤'}</span><b>{G.soy === 'de' ? 'Editar mi regalo' : 'Quien regala'}</b></button>
@@ -460,6 +478,10 @@ function App({ G }) {
               <motion.div onClick={e => e.stopPropagation()} initial={{ y: 120, rotate: 8, opacity: 0 }} animate={{ y: 0, rotate: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 15 }}>
                 <Consola demo={!!modal.demo} conectada={!!G.slug} onAbrir={([, h]) => { if (G.slug && !G.vista) setTimeout(() => { location.href = '/amor/?r=' + encodeURIComponent(G.slug) + '#' + h; }, 500); }} /><div className="fila-sec centro"><button className="boton" onClick={cerrar}>Guardar la consola</button></div>
               </motion.div>
+            ) : modal.tipo === 'cabina' ? (
+              <motion.div onClick={e => e.stopPropagation()} initial={{ y: 90, opacity: 0, rotate: 3 }} animate={{ y: 0, opacity: 1, rotate: 0 }} exit={{ y: 50, opacity: 0 }} transition={{ type: 'spring', stiffness: 150, damping: 17 }}>
+                <Cabina G={G} onCerrar={cerrar} />
+              </motion.div>
             ) : modal.tipo === 'cuadro' ? (
               <Abanico fotos={FOTOS ? FOTOS.map(f => ({ img: f.url })) : RECUERDOS.map(r => ({ c: r.c }))} inicio={modal.auto ? 0 : modal.i % NF} auto={!!modal.auto} onCerrar={cerrar} />
             ) : modal.tipo === 'tv' ? (
@@ -496,8 +518,16 @@ function App({ G }) {
                 {modal.tipo === 'calendario' && <Planner slug={G.slug} ses={G.ses} lista={!!modal.lista} />}
                 {modal.tipo === 'persiana' && <><p className="saludo">La persiana</p><p>Detrás está la vista al mar.</p><div className="fila-sec centro"><button className="boton" onClick={() => { setModal(null); setWrap(true); }}>Ver nuestro Wrapped</button><button className="boton claro" onClick={() => { esc.current.persiana(false); cerrar(); }}>Subir la persiana</button></div></>}
                 {modal.tipo === 'nota' && <p className="manuscrita grande">{modal.t}</p>}
+                {modal.tipo === 'avisoCabina' && <><motion.div className="aviso-tel" animate={{ rotate: [0, -14, 14, -10, 10, 0] }} transition={{ duration: 0.7, repeat: 2, repeatDelay: 0.5 }}>📞</motion.div>
+                  <p className="saludo">¡Se abrió la cabina telefónica!</p>
+                  <p>Terminaste el corazón, así que ahora puedes responderle a {G.de || 'quien te regaló'}: escríbele una carta, mándale un mensaje de voz o regálale una foto.</p>
+                  <p className="nota-chica">La cabina roja está en el rincón, junto a la ventana del mar.</p>
+                  <div className="fila-sec centro"><button className="boton" onClick={irCabina}>Ir a la cabina</button><button className="boton claro" onClick={() => setModal(null)}>Más tarde</button></div></>}
+                {modal.tipo === 'cabinaCerrada' && <><p className="saludo">La cabina está cerrada</p>
+                  <p>Se abre cuando termines la estación del corazón. Después podrás responderle a {G.de || 'quien te regaló'} desde aquí.</p>
+                  <div className="fila-sec centro"><button className="boton" onClick={() => { setModal(null); if (esc.current) { esc.current.enfocar('corazon'); setFoco('corazon'); } }}>Ir al corazón</button></div></>}
                 {modal.tipo === 'voz' && <Grabadora onListo={url => { setVoz(url); setModal(null); tocarVoz(url); }} onEjemplo={tocarEjemplo} />}
-                <button className="boton" onClick={cerrar}>Cerrar</button>
+                {!['avisoCabina', 'cabinaCerrada'].includes(modal.tipo) && <button className="boton" onClick={cerrar}>Cerrar</button>}
               </motion.div>
             )}
           </motion.div>
