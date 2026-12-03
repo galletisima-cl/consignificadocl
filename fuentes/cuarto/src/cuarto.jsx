@@ -213,7 +213,7 @@ const Chevron = ({ d }) => <svg viewBox="0 0 24 24" aria-hidden><path d={d} fill
 function Flechas({ esc, oculto }) {
   const f = (cls, label, d, dy, dav, mov) => (
     <motion.button key={cls} className={'flecha ' + cls} aria-label={label} onClick={() => esc.current && esc.current.empujar(dy, dav)}
-      animate={oculto ? { opacity: 0 } : { opacity: [0.35, 0.7, 0.35], ...mov }} transition={{ duration: 2.4, repeat: oculto ? 0 : Infinity, ease: 'easeInOut' }}
+      animate={oculto ? { opacity: 0 } : { opacity: [0.8, 1, 0.8], ...mov }} transition={{ duration: 2.4, repeat: oculto ? 0 : Infinity, ease: 'easeInOut' }}
       style={{ pointerEvents: oculto ? 'none' : 'auto' }}>
       <Chevron d={d} />
     </motion.button>

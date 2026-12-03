@@ -398,11 +398,12 @@ function Editor({ ses }) {
           {aviso && <motion.p className="aviso" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>{aviso} <button className="enlace" onClick={() => setAviso('')}>Cerrar</button></motion.p>}
           <Laminas lams={LAMS} contenido={C} apagadas={apagadas} onEst={onEst} />
         </main>
-        {ancha && <aside className="lado"><p className="mano centro">Así lo verá {D.para || 'quien recibe'}</p><Vista datos={D} base={base} slug={slug} visible /></aside>}
+        {ancha && <aside className="lado"><p className="mano centro">Así lo verá {D.para || 'quien recibe'}</p><p className="vista-nota">Quien recibe lo verá en toda la pantalla de su celular.</p><Vista datos={D} base={base} slug={slug} visible /></aside>}
       </div>
       <AnimatePresence>{!ancha && vistaMovil && (
         <motion.div className="vista-movil" initial={{ transform: 'translateY(100%)' }} animate={{ transform: 'translateY(0%)', transition: { duration: 0.5, ease: [0.32, 0.72, 0, 1] } }} exit={{ transform: 'translateY(100%)', transition: { duration: 0.25, ease: [0.23, 1, 0.32, 1] } }}>
           <div className="vista-cab"><span className="mano">Vista previa</span><button className="boton chico claro" onClick={() => setVistaMovil(false)}>Volver a editar</button></div>
+          <p className="vista-nota"><Ico n="movil" t={15} /> Así se ve achicado. Quien recibe lo verá en toda la pantalla de su celular.</p>
           <Vista datos={D} base={base} slug={slug} visible />
         </motion.div>
       )}</AnimatePresence>
