@@ -419,6 +419,32 @@ module.exports = async (req, res) => {
         if (!r.ok) { res.status(502).json({ error: "No se pudo cambiar el estado" }); return; }
         res.status(200).json({ tarjetas: r.j || [] }); return;
       }
+      /* Usuario admin (regalo de demostración): crea uno nuevo con el código y la contraseña que escribe el administrador,
+         o le cambia la contraseña si ese código ya es un usuario admin. Nunca toca el regalo de un cliente. */
+      if (b.op === "usuario") {
+        const cod = slugOk(b.codigo), pass = String(b.pass || "");
+        if (!CODIGO.test(cod)) { res.status(400).json({ error: "El código debe tener al menos 8 letras, números o guiones" }); return; }
+        if (pass.length < 8) { res.status(400).json({ error: "La contraseña debe tener al menos 8 caracteres" }); return; }
+        const r0 = await db("amor_regalos?select=id,datos&slug=eq." + cod);
+        if (!r0.ok) { res.status(502).json({ error: "No se pudo leer la base de datos" }); return; }
+        const fila = Array.isArray(r0.j) && r0.j[0];
+        if (fila) {
+          const esAdmin = cod === "demo-admin" || privDe(fila.datos).plan === "admin";
+          if (!esAdmin) { res.status(409).json({ error: "Ese código es el regalo de un cliente: elige otro" }); return; }
+          const r = await db("amor_regalos?id=eq." + fila.id, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ token_hash: passHash(pass), updated_at: marca() }) });
+          if (!r.ok) { res.status(502).json({ error: "No se pudo cambiar la contraseña" }); return; }
+          res.status(200).json({ ok: true, codigo: cod, nuevo: false }); return;
+        }
+        const tj = await db("amor_tarjetas?select=codigo&codigo=eq." + encodeURIComponent(cod));
+        if (tj.ok && Array.isArray(tj.j) && tj.j.length) { res.status(409).json({ error: "Ese código ya es una tarjeta: elige otro" }); return; }
+        const id = crypto.randomUUID();
+        const datos = limpiar({ tema: "pasion", wrapped: true, tipo: "amor", de: String(b.de || "Matías").slice(0, 40), para: String(b.para || "Sofía").slice(0, 40), fecha: "2024-02-14" }, id);
+        datos.cuaderno = semilla(datos.citas);
+        datos._priv = { email: "", registrado: new Date().toISOString(), plan: "admin", terminos: TERMINOS_V };
+        const r = await db("amor_regalos", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ id, slug: cod, token_hash: passHash(pass), datos }) });
+        if (!r.ok) { res.status(502).json({ error: "No se pudo crear el usuario" }); return; }
+        res.status(200).json({ ok: true, codigo: cod, nuevo: true }); return;
+      }
       res.status(400).json({ error: "Acción no válida" }); return;
     }
 

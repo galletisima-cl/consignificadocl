@@ -154,11 +154,13 @@ function Vista({ datos, base, slug, visible }) {
 /* ---------- entrar (sin sesión) ---------- */
 // Acceso admin solo con su enlace propio (secreto, ver vercel.json); la contraseña sigue siendo la protección real
 const ES_ADMIN = new URLSearchParams(location.search).get('acceso') === '7iajst3kif59';
+/* código del usuario admin: el último creado en el panel de tarjetas (/amor/tarjetas.html) o el que entró con el enlace admin en este navegador */
+const ADMIN_COD = (() => { try { return localStorage.getItem('cs-admin-codigo') || 'demo-admin'; } catch (e) { return 'demo-admin'; } })();
 function Entrar() {
-  const [cod, setCod] = useState(ES_ADMIN ? 'demo-admin' : ''), [pass, setPass] = useState(''), [msg, setMsg] = useState(''), [env, setEnv] = useState(false);
+  const [cod, setCod] = useState(ES_ADMIN ? ADMIN_COD : ''), [pass, setPass] = useState(''), [msg, setMsg] = useState(''), [env, setEnv] = useState(false);
   const enviar = async e => {
     e.preventDefault(); setMsg(''); setEnv(true);
-    try { const j = await api({ accion: 'entrar', r: cod.trim().toLowerCase(), pass }); store.set({ id: j.id, token: j.token, slug: j.slug }); location.reload(); }
+    try { const j = await api({ accion: 'entrar', r: cod.trim().toLowerCase(), pass }); store.set({ id: j.id, token: j.token, slug: j.slug }); if (ES_ADMIN) try { localStorage.setItem('cs-admin-codigo', j.slug); } catch (e) {} location.reload(); }
     catch (err) { setMsg(err.message); setEnv(false); }
   };
   return (
@@ -593,7 +595,7 @@ function Cuenta({ ses, slug, perfil, setPerfil, tx }) {
     <Interruptor on={!p.off} onChange={v => mandar({ off: !v }, v ? 'Regalo habilitado ✓' : 'Regalo deshabilitado')}>{p.off ? 'Regalo deshabilitado' : 'Regalo habilitado'}</Interruptor>
     <p className="hint">{tx.off}</p>
     <div className="fila-acc"><a className="boton chico claro" href={'/amor/cuarto/?r=' + encodeURIComponent(slug)}>Abrir el cuarto real</a>
-      {slug === 'demo-admin' && <a className="boton chico claro" href={'/amor/cuarto/?r=demo-admin&recibe=1'}>Ver como quien recibe</a>}
+      {(slug === 'demo-admin' || slug === ADMIN_COD) && <a className="boton chico claro" href={'/amor/cuarto/?r=' + encodeURIComponent(slug) + '&recibe=1'}>Ver como quien recibe</a>}
       <button type="button" className="enlace" onClick={() => { store.set(null); location.reload(); }}>Cerrar sesión</button></div>
     {msg && <p className="hint">{msg}</p>}
   </div>);

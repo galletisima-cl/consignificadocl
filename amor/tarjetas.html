@@ -74,6 +74,16 @@
     </section>
 
     <section class="panel">
+      <h2>👤 Usuario admin</h2>
+      <p class="hint">Crea un regalo de demostración para entrar al editor con el enlace de admin, o cámbiale la contraseña a uno que ya exista (también sirve para <b>demo-admin</b>). Nunca toca el regalo de un cliente. Anota la contraseña en tu gestor de contraseñas: no se puede ver después.</p>
+      <div class="fila"><div style="flex:1;min-width:180px"><label for="uCod">Código</label><input id="uCod" style="width:100%" value="admin-consignificado" autocomplete="off" autocapitalize="none"></div>
+        <div style="flex:1;min-width:180px"><label for="uPass">Contraseña nueva</label><input id="uPass" type="password" style="width:100%" autocomplete="new-password"></div>
+        <div style="flex:1;min-width:180px"><label for="uPass2">Repítela</label><input id="uPass2" type="password" style="width:100%" autocomplete="new-password"></div>
+        <button id="uCrear">Guardar</button></div>
+      <p class="msg" id="uMsg" aria-live="polite"></p>
+    </section>
+
+    <section class="panel">
       <h2>📋 Tarjetas</h2>
       <div class="fila" style="margin-bottom:12px"><div><label for="fLote">Lote</label><select id="fLote"><option value="">Todos</option></select></div>
         <div><label for="fEst">Estado</label><select id="fEst"><option value="">Todos</option><option>fabricada</option><option>activa</option><option>registrada</option><option>anulada</option></select></div>
@@ -98,6 +108,12 @@ async function entrar(){const m=$('#loginMsg');m.className='msg';m.textContent='
   try{await api({op:'entrar'});try{sessionStorage.setItem('tarjetas-key',KEY)}catch(e){}$('#login').classList.add('hide');$('#app').classList.remove('hide');cargar()}
   catch(e){m.className='msg err';m.textContent=e.message;KEY=''}}
 $('#entrar').onclick=()=>{KEY=$('#clave').value;entrar()};
+$('#uCrear').onclick=async()=>{const m=$('#uMsg');m.className='msg';const cod=$('#uCod').value.trim().toLowerCase(),p1=$('#uPass').value;
+  if(p1!==$('#uPass2').value){m.className='msg err';m.textContent='Las contraseñas no coinciden';return}
+  m.textContent='Guardando…';
+  try{const j=await api({op:'usuario',codigo:cod,pass:p1});$('#uPass').value=$('#uPass2').value='';try{localStorage.setItem('cs-admin-codigo',j.codigo)}catch(e){}
+    m.textContent=(j.nuevo?'✓ Usuario admin creado: ':'✓ Contraseña cambiada para ')+j.codigo+'. Entra con el enlace de admin y esa contraseña.'}
+  catch(e){m.className='msg err';m.textContent=e.message}};
 $('#clave').onkeydown=e=>{if(e.key==='Enter')$('#entrar').click()};
 if(KEY)entrar();
 const codigoDe=t=>{t=String(t||'').trim().toLowerCase();const m=t.match(/[?&]r=([a-z0-9-]+)/);return (m?m[1]:t).replace(/[^a-z0-9-]/g,'')};
