@@ -15,7 +15,7 @@ function armarDatos(j) {
   const mensajes = (d.mensajes && d.mensajes.length ? d.mensajes : razones).slice(0, 20);
   const c = d.cielo || {};
   return {
-    slug: j.slug, ses: '', de: d.de || '', para: d.para || '', tipo: d.tipo || 'amor',
+    slug: j.slug, ses: '', de: d.de || '', para: d.para || '', tipo: d.tipo || 'amor', temporada: d.temporada || '',
     desde: fechaLocal(d.fecha) || new Date(), carta: d.carta || '', mensajes,
     fotos: (d.fotos || []).map(f => ({ url: base + f.ruta, cap: f.cap || '' })),
     voz: d.voz ? base + d.voz.ruta : null, cancion: d.cancion || '', canciones: (d.canciones && d.canciones.length ? d.canciones : d.cancion ? [d.cancion] : []).filter(u => spotify(u) || idYoutube(u)), apagadas: d.apagadas || [], yt: d.yt || '', video: d.video ? base + d.video.ruta : null,
@@ -385,7 +385,7 @@ function App({ G }) {
   const accionRef = useRef(accion); accionRef.current = accion;
 
   useEffect(() => {
-    esc.current = crearEscena(lienzoRef.current, a => accionRef.current(a), { nLibros: G.mensajes.length, apagadas: G.apagadas });
+    esc.current = crearEscena(lienzoRef.current, a => accionRef.current(a), { nLibros: G.mensajes.length, apagadas: G.apagadas, temporada: G.temporada });
     if (G.fotos.length) esc.current.cargarFotos(G.fotos.map(f => f.url));
     esc.current.progreso(0); esc.current.libre(true); if (!SIN_INTRO) esc.current.entrada();
     if (G.wrapped && G.fecha) { const pinta = () => esc.current && esc.current.persianaTexto(infoPersiana(G)); (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(pinta); }

@@ -179,6 +179,8 @@ const texPersiana = (info) => lienzo(512, 656, (x, w, h) => {
 });
 export function crearEscena(canvas, avisar, opts = {}) {
   const movil = Math.min(window.innerWidth, window.innerHeight) < 700;
+  /* ambiente de temporada del regalo (datos.temporada): navidad o verano. ?temporada=navidad|verano lo fuerza para probar */
+  const TEMP = (() => { try { const q = new URLSearchParams(location.search).get('temporada'); if (q === 'navidad' || q === 'verano') return q; } catch (e) {} return ['navidad', 'verano'].includes(opts.temporada) ? opts.temporada : ''; })();
   /* modo estudio (?estudio=tv): saca una foto con fondo transparente de un solo objeto, para las láminas del editor */
   const EST = (() => { const t = new URLSearchParams(location.search).get('estudio'); return t ? { tag: t, n: 0, giro: +(new URLSearchParams(location.search).get('giro') || 0.45) } : null; })();
   const ren = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: !!EST, preserveDrawingBuffer: !!EST });
@@ -265,7 +267,8 @@ export function crearEscena(canvas, avisar, opts = {}) {
 
   /* alfombra y plantas */
   add(new THREE.CylinderGeometry(2.3, 2.3, 0.03, 48), mat('#f2bcc3', 1), [-1.6, 0.015, 0.7], { cast: false });
-  planta(-6.6, -4.2, 1.6); planta(6.7, -4.0, 1.3); planta(-6.8, 3.6, 1.1);
+  if (!TEMP) planta(-6.6, -4.2, 1.6); /* con ambiente, ese rincón lo ocupa el arbolito o la tabla de surf */
+  planta(6.7, -4.0, 1.3); planta(-6.8, 3.6, 1.1);
 
   const clic = []; const st0 = {};
   /* afuera de la ventana nueva: el mar */
@@ -563,6 +566,109 @@ export function crearEscena(canvas, avisar, opts = {}) {
   { const pts = Array.from({ length: 25 }, (_, i) => { const u = i / 24; return new THREE.Vector3(-3.4 + u * 6.8, 6.25 - Math.sin(u * Math.PI) * 0.55, 16.21); });
     const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.008, 4), mat('#3b2a22')); esc.add(cable); }
 
+  /* ===== Ambiente de temporada (datos.temporada): solo aparece si quien regala lo eligió en el editor =====
+     Navidad: arbolito con luces que titilan y estrella, regalos, guirnalda de luces en el muro del fondo y nieve cayendo tras las ventanas.
+     Verano: tabla de surf, pelota de playa, gaviotas volando afuera y cáusticas (reflejos del agua) moviéndose en el techo. */
+  let AMB = null;
+  if (TEMP === 'navidad') {
+    const g = new THREE.Group(); g.position.set(-6.55, 0, -3.95); esc.add(g);
+    const pon = (geo, mt, p, r, sombra = true) => { const o = new THREE.Mesh(geo, mt); o.position.set(...p); if (r) o.rotation.set(...r); o.castShadow = sombra; o.receiveShadow = true; g.add(o); return o; };
+    /* arbolito: macetero, tronco y cuatro conos de pino */
+    pon(new THREE.CylinderGeometry(0.42, 0.34, 0.44, 24), mat('#9e1f33', 0.55), [0, 0.22, 0]);
+    pon(new THREE.CylinderGeometry(0.43, 0.43, 0.05, 24), mat('#d8b25a', 0.4), [0, 0.42, 0]);
+    pon(new THREE.CylinderGeometry(0.13, 0.17, 0.5, 12), mat('#6b4428', 0.9), [0, 0.65, 0]);
+    const pino = mat('#245c3d', 0.85), CAPAS = [[1.04, 1.25, 0.78], [0.88, 1.1, 1.42], [0.68, 0.95, 2.02], [0.45, 0.8, 2.55]];
+    CAPAS.forEach(([r, h, y]) => pon(new THREE.ConeGeometry(r, h, 30), pino, [0, y + h / 2, 0]));
+    const radioEn = y => { let r = 0; CAPAS.forEach(([cr, h, yb]) => { if (y >= yb && y <= yb + h) r = Math.max(r, cr * (1 - (y - yb) / h)); }); return r; };
+    /* bolitas de colores repartidas sobre las capas */
+    const bolasM = ['#c8243b', '#d8b25a', '#f2efe6', '#2e6fb5'].map(c => { const m = mat(c, 0.25); m.metalness = 0.45; return m; });
+    let sem = 7; const rnd = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
+    CAPAS.forEach(([, h, yb], ci) => { for (let k = 0; k < 9 - ci * 2; k++) { const a = rnd() * 6.28, y = yb + h * (0.08 + rnd() * 0.3), r = radioEn(y) + 0.05; pon(new THREE.SphereGeometry(0.075, 14, 10), bolasM[(k + ci) % 4], [Math.cos(a) * r, y, Math.sin(a) * r], null, false); } });
+    /* luces en espiral: cuatro grupos que titilan alternados (cada grupo con su propio material) */
+    const lucesM = ['#ffd58a', '#ff5a6e', '#ffe08a', '#7fb8ff'].map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1 }));
+    for (let i = 0; i < 64; i++) { const u = i / 63, y = 0.9 + u * 2.35, a = u * Math.PI * 2 * 4.5, r = radioEn(y) * 0.92 + 0.06; pon(new THREE.SphereGeometry(0.038, 10, 8), lucesM[i % 4], [Math.cos(a) * r, y, Math.sin(a) * r], null, false); }
+    /* estrella de la punta con halo */
+    const es = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.1 : 0.24, a = Math.PI / 2 + i * Math.PI / 5; es[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+    const estrellaM = new THREE.MeshStandardMaterial({ color: '#ffd86b', emissive: '#ffbf3a', emissiveIntensity: 1.2, roughness: 0.3, metalness: 0.4 });
+    const estrella = pon(new THREE.ExtrudeGeometry(es, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }).center(), estrellaM, [0, 3.52, 0], null, false);
+    const haloE = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBrillo(), color: '#ffd27a', transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); haloE.scale.setScalar(1.1); haloE.position.set(0, 3.52, 0); g.add(haloE);
+    /* regalos al pie del árbol */
+    [[0.95, 0.55, 0.42, 0.38, '#c8243b', '#f2efe6', 0.3], [-0.15, 1.1, 0.34, 0.3, '#2e6b4a', '#d8b25a', -0.4], [1.05, -0.45, 0.3, 0.26, '#f2efe6', '#c8243b', 0.8]].forEach(([x, z, w, h, c, cinta, ry]) => {
+      const caja = new THREE.Group(); caja.position.set(x, 0, z); caja.rotation.y = ry; g.add(caja);
+      const b = new THREE.Mesh(R(w, h, w, 0.025), mat(c, 0.6)); b.position.y = h / 2; b.castShadow = true; b.receiveShadow = true; caja.add(b);
+      const cm = mat(cinta, 0.45); [[w + 0.01, 0.06], [0.06, w + 0.01]].forEach(([a, d]) => { const c2 = new THREE.Mesh(new THREE.BoxGeometry(a, h + 0.01, d), cm); c2.position.y = h / 2; caja.add(c2); });
+      [-0.6, 0.6].forEach(rz => { const l = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.018, 8, 18), cm); l.position.set(0, h + 0.05, 0); l.rotation.set(0, 0, rz); l.scale.set(1.3, 1, 1); caja.add(l); });
+    });
+    const luzArbol = new THREE.PointLight('#ffb870', 1, 6, 1.6); luzArbol.position.set(0, 1.9, 0.9); g.add(luzArbol);
+    /* guirnalda de luces de colores colgando en ondas sobre las ventanas del fondo */
+    const AN = [-7.7, -4.3, 0, 4.3, 7.7], ptsG = [], focosG = [];
+    for (let k = 0; k < AN.length - 1; k++) for (let j = 0; j <= 20; j++) { if (k && !j) continue; const u = j / 20; ptsG.push(new THREE.Vector3(AN[k] + (AN[k + 1] - AN[k]) * u, 6.5 - Math.sin(u * Math.PI) * 0.4, -4.9)); }
+    esc.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ptsG), 160, 0.01, 4), mat('#2a3a2a')));
+    ptsG.forEach((p, i) => { if (i % 2) return; const f = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), lucesM[(i / 2) % 4]); f.position.set(p.x, p.y - 0.06, p.z + 0.02); esc.add(f); focosG.push(f); });
+    /* nieve que cae afuera, detrás de las ventanas del fondo */
+    const nN = movil ? 420 : 800, posN = new Float32Array(nN * 3), velN = new Float32Array(nN);
+    for (let i = 0; i < nN; i++) { posN[i * 3] = (Math.random() - 0.5) * 20; posN[i * 3 + 1] = Math.random() * 10 - 1; posN[i * 3 + 2] = -6 - Math.random() * 11; velN[i] = 0.35 + Math.random() * 0.45; }
+    const gN = new THREE.BufferGeometry(); gN.setAttribute('position', new THREE.BufferAttribute(posN, 3));
+    const copoT = lienzo(32, 32, (x) => { const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); });
+    const nieveM = new THREE.PointsMaterial({ map: copoT, size: 0.13, transparent: true, opacity: 0.95, depthWrite: false, fog: false });
+    esc.add(new THREE.Points(gN, nieveM));
+    let lamp = 0;
+    AMB = {
+      circulos: [[-6.55, -3.95, 0.95], [-5.6, -2.85, 0.3], [-6.7, -2.85, 0.25]],
+      momento(M) { lamp = M.lamp; luzArbol.intensity = 1.2 + M.lamp * 7; nieveM.color.set(M.estrellas ? '#c9d2ff' : '#ffffff'); },
+      cuadro(t, dt) {
+        /* titileo alternado: cada grupo de luces sube y baja con su propio desfase */
+        lucesM.forEach((m, i) => { m.emissiveIntensity = (0.5 + lamp * 1.2) * (0.35 + 0.65 * Math.max(0, Math.sin(t * 1.7 + i * 1.57))) + 0.15; });
+        estrellaM.emissiveIntensity = 1 + lamp * 0.8 + Math.sin(t * 2.2) * 0.25; estrella.rotation.y = Math.sin(t * 0.7) * 0.5;
+        haloE.material.opacity = 0.55 + lamp * 0.3 + Math.sin(t * 2.2) * 0.12;
+        const a = gN.attributes.position.array;
+        for (let i = 0; i < nN; i++) { a[i * 3 + 1] -= velN[i] * dt; a[i * 3] += Math.sin(t * 0.8 + i) * 0.12 * dt; if (a[i * 3 + 1] < -1.2) { a[i * 3 + 1] = 9; a[i * 3] = (Math.random() - 0.5) * 20; } }
+        gN.attributes.position.needsUpdate = true;
+      },
+    };
+  } else if (TEMP === 'verano') {
+    /* tabla de surf apoyada en el rincón del fondo */
+    const tablaT = lienzo(256, 512, (x, w, h) => {
+      x.fillStyle = '#2fb3c0'; x.fillRect(0, 0, w, h);
+      [[0.3, '#ff7a59', 0.035], [0.345, '#ffd166', 0.018], [0.37, '#ffffff', 0.012], [0.66, '#ffffff', 0.012], [0.685, '#ffd166', 0.018], [0.73, '#ff7a59', 0.035]].forEach(([v, c, a]) => { x.fillStyle = c; x.fillRect(0, h * v, w, h * a); });
+      for (let i = 0; i < 1400; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * 0.06})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    });
+    const tabla = new THREE.Group(); tabla.position.set(-6.55, 1.62, -4.7); tabla.rotation.set(-0.13, 0.25, 0.1); esc.add(tabla);
+    const tb = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), new THREE.MeshStandardMaterial({ map: tablaT, roughness: 0.35 })); tb.scale.set(0.4, 1.62, 0.065); tb.castShadow = true; tb.receiveShadow = true; tabla.add(tb);
+    const quilla = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.22, 0.14), mat('#1d6e78', 0.4)); quilla.position.set(0, -1.25, -0.09); tabla.add(quilla);
+    /* pelota de playa (gajos de colores) junto a la alfombra */
+    const pelotaT = lienzo(512, 256, (x, w, h) => { ['#ff5a5f', '#ffffff', '#ffd166', '#ffffff', '#2fb3c0', '#ffffff'].forEach((c, i) => { x.fillStyle = c; x.fillRect(i * w / 6, 0, w / 6 + 1, h); }); x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h * 0.07); x.fillRect(0, h * 0.93, w, h * 0.07); });
+    const pelota = new THREE.Mesh(new THREE.SphereGeometry(0.36, 36, 24), new THREE.MeshStandardMaterial({ map: pelotaT, roughness: 0.4 })); pelota.position.set(1.75, 0.36, 2.7); pelota.castShadow = true; pelota.receiveShadow = true; esc.add(pelota);
+    /* gaviotas: cuerpo y dos alas que aletean; dos sobre la cordillera y dos sobre el mar */
+    const gavM = new THREE.MeshBasicMaterial({ color: '#343a4a', fog: false }); /* silueta oscura: se lee contra el cielo claro */
+    const gaviotas = [[-3, 5.6, -13, 4.5, 0.16, 0], [3.5, 6.6, -15, 5.5, 0.12, 2], [-0.4, 4.9, 20, 1.7, 0.2, 1], [0.6, 4.4, 19.5, 1.4, 0.24, 3.5]].map(([cx, cy, cz, rx, sp, ph]) => { const mar = cz > 0;
+      const gv = new THREE.Group(); gv.position.set(cx, cy, cz); gv.scale.setScalar(mar ? 0.85 : 1.4); esc.add(gv);
+      /* silueta de frente (la clásica gaviota en "M"): cuerpo chico y dos alas abiertas hacia los lados que aletean */
+      const cu = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), gavM); cu.scale.set(0.9, 0.8, 1.8); gv.add(cu);
+      const alas = [-1, 1].map(lado => { const piv = new THREE.Group(); piv.position.x = lado * 0.05; gv.add(piv); const ala = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.02, 0.16), gavM); ala.position.x = lado * 0.27; piv.add(ala);
+        const punta = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.02, 0.1), gavM); punta.position.x = lado * 0.16; const pp = new THREE.Group(); pp.position.x = lado * 0.27; pp.add(punta); ala.add(pp); return { piv, lado, pp }; });
+      return { gv, alas, cx, cy, rx, sp, ph, mar };
+    });
+    /* cáusticas: la luz que rebota en el agua y se mueve en el techo, cerca de la ventana del mar */
+    const causT = (() => { const N = 256, P = Array.from({ length: 26 }, () => [Math.random() * N, Math.random() * N]), c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), img = x.createImageData(N, N);
+      for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) { let d1 = 1e9, d2 = 1e9; P.forEach(([qx, qy]) => { let dx = Math.abs(px - qx), dy = Math.abs(py - qy); dx = Math.min(dx, N - dx); dy = Math.min(dy, N - dy); const d = dx * dx + dy * dy; if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; });
+        const v = Math.exp(-(Math.sqrt(d2) - Math.sqrt(d1)) * 0.22) * 255, k = (py * N + px) * 4; img.data[k] = v; img.data[k + 1] = v; img.data[k + 2] = v; img.data[k + 3] = 255; }
+      x.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2.4); return t; })();
+    const caus = [0, 1].map(k => { const t = k ? causT.clone() : causT; if (k) { t.needsUpdate = true; t.repeat.set(2.3, 1.9); } const m = new THREE.Mesh(new THREE.PlaneGeometry(13, 9), new THREE.MeshBasicMaterial({ map: t, color: '#bff4ff', transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending })); m.rotation.x = Math.PI / 2; m.position.set(0, 7.43, 11.5); esc.add(m); return m; });
+    AMB = {
+      circulos: [[-6.5, -4.55, 0.45], [1.75, 2.7, 0.4]],
+      momento(M, m) { /* el mar muestra la hora contraria (OPUESTO): las gaviotas y las cáusticas siguen a la luz que hay en cada ventana */
+        const Mm = MOMENTOS[OPUESTO[m] || 'noche'], nocheF = !!M.estrellas, nocheM = !!Mm.estrellas;
+        gaviotas.forEach(g => { g.gv.visible = !(g.mar ? nocheM : nocheF); }); caus.forEach(c => { c.material.opacity = nocheM ? 0.04 : Mm.lamp ? 0.13 : 0.22; }); },
+      cuadro(t) {
+        gaviotas.forEach(g => { const a = t * g.sp + g.ph, dir = Math.cos(a); g.gv.position.x = g.cx + Math.sin(a) * g.rx; g.gv.position.y = g.cy + Math.sin(a * 2.3) * 0.35; g.gv.rotation.z = -dir * 0.12;
+          const al = 0.2 + Math.sin(t * 6 + g.ph * 3) * 0.45; g.alas.forEach(w => { w.piv.rotation.z = w.lado * al; w.pp.rotation.z = -w.lado * (0.55 + al * 0.5); }); });
+        caus[0].material.map.offset.set(t * 0.012, t * 0.007); caus[1].material.map.offset.set(-t * 0.009, t * 0.011);
+        pelota.rotation.y = Math.sin(t * 0.5) * 0.4; pelota.rotation.z = Math.sin(t * 0.8) * 0.05;
+      },
+    };
+  }
+
   /* aura dorada y enfoque */
   const FOCOS = {
     corazon: { c: [0, 1.8, 5.0], p: [0, 2.15, 7.3], e: 1.9 },
@@ -608,6 +714,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const OJOS = 2.35, CUERPO = 0.35, LIM = { x1: -6.7, x2: 6.7, z1: -3.9, z2: 15.2 };
   const CIRCULOS = [[0, 5.0, 0.7], [-1.8, 0.6, 1.05], [1.55, 14.4, 0.5], [-4.8, 11.2, 0.85], [-6.6, 12.6, 0.35], [-6.9, 7.3, 0.45], [5.7, 3.2, 0.95], [-6.3, 3.4, 0.45],
     [-7, 11, 0.7], [7, 12, 0.6], [-6.6, -4.2, 0.75], [6.7, -4.0, 0.65], [-6.8, 3.6, 0.5]];
+  if (AMB) CIRCULOS.push(...AMB.circulos);
   const RECTS = [[3.05, 5.55, -0.95, -0.05], [7.05, 8, -2.85, -0.55], [-8, -6.2, 3.6, 6.4], [6.6, 8, 6.75, 9.25], [6.9, 8, 10.35, 12.05], [-0.98, 0.98, 9.85, 10.95], [-2, 2, 15.3, 16.3]];
   const resolver = (x, z) => {
     for (let k = 0; k < 2; k++) {
@@ -645,6 +752,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     nubesMat.emissiveIntensity = M.nube; nubesMat.color.set(M.estrellas ? '#4a4f78' : '#ffffff');
     pantallaPie.emissiveIntensity = M.lamp * 1.2; focoM.emissiveIntensity = 0.4 + M.lamp * 1.6; llamaM.emissiveIntensity = 1.2 + M.lamp;
     lamparas.forEach(l => { l.luz.intensity = M.lamp * 9; l.pantallaM.emissiveIntensity = M.lamp * 1.3; });
+    if (AMB) AMB.momento(M, m);
   };
   aplicarMomento((() => { try { const q = new URLSearchParams(location.search).get('hora'); if (q && MOMENTOS[q]) return q; } catch (e) {} return momentoDeHora(); })());
   const tamano = () => { const w = canvas.clientWidth, h = canvas.clientHeight; ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 62 : 42; cam.updateProjectionMatrix(); };
@@ -733,6 +841,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     teleGuia.position.set(1.55, 1.3, 14.4); teleGuia.lookAt(teleMeta); teleGuia.rotateY(Math.PI); cabeza.quaternion.slerp(teleGuia.quaternion, 1 - Math.pow(0.35, dt));
     if (solFondo.visible) solFondo.position.y = -0.6 + avanceSol(4, 8) * 8.6;
     if (momentoActual === 'tarde' && Date.now() - (st.marHora || 0) > 60000) { marMat.map.dispose(); marMat.map = texMar(MOMENTOS.tarde, avanceSol(16, 20)); marMat.needsUpdate = true; st.marHora = Date.now(); }
+    if (AMB) AMB.cuadro(t, dt);
     olasT.offset.x = (t * 0.008) % 1; olasT.offset.y = Math.sin(t * 0.6) * 0.004;
     const enfocado = st.foco && FOCOS[st.foco];
     if (st.libre && !enfocado) {
