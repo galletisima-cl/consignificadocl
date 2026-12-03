@@ -1,3 +1,4 @@
+import './prueba.js'; /* modo prueba: el regalo «modo-prueba» vive solo en este navegador (ver /amor/prueba/) */
 // Editor del regalo (quien regala) en React: /amor/crear/
 // Cada sección es un objeto del cuarto 3D. A la derecha (o en "Vista previa" en el celular) el cuarto real con marca de agua.
 import React, { useEffect, useMemo, useRef, useState } from 'react';

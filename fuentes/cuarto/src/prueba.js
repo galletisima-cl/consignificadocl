@@ -1,0 +1,114 @@
+/* ---------- Modo prueba: un regalo que vive solo en este navegador (sin registrarse y sin servidor) ----------
+   Se entra desde /amor/prueba/. Todo lo que el editor y el cuarto le piden a /api/regalo para el código PRUEBA
+   se contesta aquí: los datos van en localStorage y las fotos, videos y audios en IndexedDB.
+   Los regalos reales no pasan por aquí (solo se intercepta el código "modo-prueba"). */
+export const PRUEBA = 'modo-prueba', PRUEBA_ID = 'prueba-local', PRUEBA_TOKEN = 's.prueba';
+const LS = 'cs-prueba';
+
+export const SEMILLA = () => ({
+  tipo: 'amor', de: 'Pedro', para: 'Ana', fecha: '2024-02-14', tema: 'pasion', wrapped: true, temporada: '',
+  carta: 'Ana:\n\nEste es un regalo de prueba. Cambia esta carta desde el editor y mira cómo queda en el cuarto.\n\nCon cariño,\nPedro',
+  mensajes: ['Me encanta cómo te ríes.', 'Gracias por acompañarme siempre.', 'Eres mi persona favorita.', 'Contigo todo es más fácil.', 'Quiero muchos años más contigo.'],
+  qs: [{ q: '¿Dónde fue nuestra primera cita?', ops: ['En la playa', 'En el cine', 'En un café', 'En un parque'], ok: 2 }],
+  final: 'Gracias por probar el regalo. Ahora se abre la cabina telefónica: desde ahí quien recibe le responde a quien regala.',
+  citas: ['Picnic en el parque', 'Ver el atardecer en la playa', 'Cocinar juntos'],
+  fotos: [], razones: [], canciones: [], apagadas: [], ocultas: [], tl: [],
+  cielo: { on: true, ciudad: 'santiago', f: '2024-02-14', h: '22:00' },
+});
+const leer = () => { try { return JSON.parse(localStorage.getItem(LS)) || null; } catch (e) { return null; } };
+const escribir = e => { try { localStorage.setItem(LS, JSON.stringify(e)); } catch (err) { throw new Error('El navegador no tiene espacio para guardar la prueba'); } };
+const estado = () => { let e = leer(); if (!e) { e = { datos: SEMILLA(), cabina: [], abierto: null }; escribir(e); } return e; };
+const rand = () => Math.random().toString(16).slice(2, 14).padEnd(12, '0');
+
+/* archivos en IndexedDB; en pantalla se usan como blob: URLs y se guardan con su ruta */
+const db = () => new Promise((ok, mal) => { const r = indexedDB.open(LS, 1); r.onupgradeneeded = () => r.result.createObjectStore('archivos'); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); });
+const idb = async (modo, fn) => { const d = await db(); return new Promise((ok, mal) => { const t = d.transaction('archivos', modo), s = t.objectStore('archivos'), r = fn(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => mal(t.error); }); };
+const URLS = new Map(), RUTAS = new Map(); /* ruta → blob: URL y al revés */
+const aUrl = async ruta => {
+  if (!ruta || URLS.has(ruta)) return URLS.get(ruta) || ruta;
+  const b = await idb('readonly', s => s.get(ruta)).catch(() => null);
+  if (!b) return ruta;
+  const u = URL.createObjectURL(b); URLS.set(ruta, u); RUTAS.set(u, ruta); return u;
+};
+/* recorre los datos y cambia ruta/mini (fotos, voz, video, razones) entre ruta guardada y URL de pantalla */
+const recorrer = async (v, f) => {
+  if (Array.isArray(v)) return Promise.all(v.map(x => recorrer(x, f)));
+  if (!v || typeof v !== 'object') return v;
+  const o = {};
+  for (const [k, x] of Object.entries(v)) o[k] = (k === 'ruta' || k === 'mini') && typeof x === 'string' ? await f(x) : await recorrer(x, f);
+  return o;
+};
+const conUrls = d => recorrer(d, aUrl);
+const sinUrls = d => recorrer(d, async x => RUTAS.get(x) || x);
+
+const resp = (j, status = 200) => new Response(JSON.stringify(j), { status, headers: { 'Content-Type': 'application/json' } });
+const publico = d => Object.fromEntries(Object.entries(d).filter(([k]) => k[0] !== '_'));
+
+async function atender(url, opt) {
+  const u = new URL(url, location.href), metodo = (opt && opt.method || 'GET').toUpperCase();
+  if (u.protocol === 'prueba-subida:') { await idb('readwrite', s => s.put(opt.body, decodeURIComponent(u.pathname))); return resp({ ok: true }); }
+  const e = estado();
+  if (metodo === 'GET') {
+    const de = !!(opt && opt.headers && (opt.headers['X-Sesion'] || opt.headers['x-sesion']));
+    if (u.searchParams.get('id')) return resp({ id: PRUEBA_ID, slug: PRUEBA, datos: await conUrls(publico(e.datos)), base: '', perfil: { email: '', off: false, conClave: true, paraClave: false } });
+    const ab = e.abierto;
+    return resp({ slug: PRUEBA, datos: await conUrls(publico(e.datos)), base: '', soy: de ? 'de' : null, protegido: false, abierto: !!ab, juegos: !!(ab && ab.juegos), cabina: !!(ab && ab.cabina), nuevas: de ? e.cabina.filter(x => !x.visto).length : undefined });
+  }
+  const b = JSON.parse(opt.body || '{}'), de = b.s === PRUEBA_TOKEN || b.token === PRUEBA_TOKEN;
+  switch (b.accion) {
+    case 'entrar': return resp({ id: PRUEBA_ID, slug: PRUEBA, token: PRUEBA_TOKEN });
+    case 'guardar': { const priv = Object.fromEntries(Object.entries(e.datos).filter(([k]) => k[0] === '_')); e.datos = Object.assign(await sinUrls(b.datos), priv, { cuaderno: e.datos.cuaderno }); escribir(e); return resp({ ok: true, peso: 0 }); }
+    case 'subir': { const ruta = 'prueba/' + String(b.clase || 'archivo').replace(/[^a-z]/g, '') + '-' + rand(); return resp({ ruta, subida: 'prueba-subida:' + encodeURIComponent(ruta) }); }
+    case 'borrar': { for (const r of b.rutas || []) await idb('readwrite', s => s.delete(r)).catch(() => {}); return resp({ ok: true }); }
+    case 'perfil': return resp({ error: 'En el modo prueba no hay cuenta que cambiar' }, 400);
+    case 'abierto': { if (de) return resp({ abierto: !!e.abierto }); e.abierto = Object.assign({ at: Date.now() }, e.abierto || {}, b.juegos ? { juegos: true } : {}, b.cabina ? { cabina: true } : {}); escribir(e); return resp({ abierto: true, juegos: !!e.abierto.juegos, cabina: !!e.abierto.cabina }); }
+    case 'cuaderno': {
+      const op = b.op || {}; let cu = Array.isArray(e.datos.cuaderno) ? e.datos.cuaderno : (e.datos.citas || []).map(t => ({ id: rand().slice(0, 8), t, e: 'p', f: '', n: '' }));
+      const i = cu.findIndex(c => c.id === op.id);
+      if (op.tipo === 'agregar') { if (!String(op.t || '').trim()) return resp({ error: 'Escribe la cita' }, 400); cu.push({ id: rand().slice(0, 8), t: String(op.t).trim().slice(0, 80), e: 'p', f: op.f || '', n: '' }); }
+      else if (op.tipo === 'editar' && i >= 0) { const c = op.cambios || {}; cu[i] = Object.assign({}, cu[i], ['e', 'f', 'n'].reduce((o, k) => (k in c ? (o[k] = c[k], o) : o), {})); }
+      else if (op.tipo === 'borrar' && i >= 0) cu.splice(i, 1);
+      else if (op.tipo !== 'leer') return resp({ error: 'Esa cita ya no existe' }, 400);
+      e.datos.cuaderno = cu; escribir(e); return resp({ cuaderno: cu });
+    }
+    case 'cabina': {
+      if (b.op === 'subir') { if (de) return resp({ error: 'La cabina es para quien recibe el regalo' }, 403); const ruta = 'prueba/' + (b.clase === 'voz' ? 'voz' : 'foto') + '-' + rand(); return resp({ ruta, subida: 'prueba-subida:' + encodeURIComponent(ruta) }); }
+      if (b.op === 'enviar') { if (de) return resp({ error: 'La cabina es para quien recibe el regalo' }, 403); e.cabina.push({ id: rand().slice(0, 8), k: b.k, t: String(b.t || ''), ruta: b.ruta || '', at: Date.now(), visto: false }); escribir(e); return resp({ ok: true, n: e.cabina.length }); }
+      if (b.op === 'visto') { e.cabina = e.cabina.map(x => Object.assign({}, x, { visto: true })); escribir(e); return resp({ ok: true }); }
+      if (!de) return resp({ n: e.cabina.length, max: 30, enviados: e.cabina.map(x => ({ k: x.k, at: x.at })) });
+      const items = []; for (const x of e.cabina.slice().reverse()) items.push({ id: x.id, k: x.k, t: x.t, at: x.at, visto: x.visto, url: x.ruta ? await aUrl(x.ruta) : '' });
+      return resp({ n: e.cabina.length, max: 30, items });
+    }
+    default: return resp({ ok: true });
+  }
+}
+
+/* ¿esta petición es del regalo de prueba? */
+const esPrueba = (url, opt) => {
+  const s = String(url && url.url || url);
+  if (s.startsWith('prueba-subida:')) return true;
+  if (!/\/api\/regalo(\?|$)/.test(s.replace(location.origin, ''))) return false;
+  const u = new URL(s, location.href);
+  if (u.searchParams.get('r') === PRUEBA || u.searchParams.get('id') === PRUEBA_ID) return true;
+  try { const b = JSON.parse(opt && opt.body || '{}'); return b.r === PRUEBA || b.id === PRUEBA_ID; } catch (e) { return false; }
+};
+const fetchReal = window.fetch.bind(window);
+window.fetch = (url, opt) => esPrueba(url, opt) ? atender(String(url && url.url || url), opt).catch(e => resp({ error: e.message || 'Error en el modo prueba' }, 500)) : fetchReal(url, opt);
+
+/* cinta "Modo prueba" arriba, con salida a /amor/prueba/ */
+export const enPrueba = () => {
+  const p = new URLSearchParams(location.search);
+  if (p.get('r') === PRUEBA) return true;
+  if (location.pathname.startsWith('/amor/crear')) { try { const s = JSON.parse(localStorage.getItem('amor_ed')); return !!s && s.slug === PRUEBA; } catch (e) { return false; } }
+  return false;
+};
+if (enPrueba() && !p0()) {
+  const pon = () => {
+    const a = document.createElement('a'); a.href = '/amor/prueba/'; a.className = 'cinta-prueba';
+    a.textContent = 'MODO PRUEBA · solo en este celular · cambiar de rol';
+    a.setAttribute('style', 'position:fixed;left:50%;bottom:'+(location.pathname.startsWith('/amor/crear') ? 'calc(86px + env(safe-area-inset-bottom))' : 'max(10px,env(safe-area-inset-bottom))')+';transform:translateX(-50%);z-index:9999;padding:7px 14px;border-radius:999px;background:#2B1B36;color:#FFD9A8;font:800 11px/1.2 Mulish,system-ui,sans-serif;letter-spacing:.06em;text-decoration:none;box-shadow:0 6px 16px rgba(0,0,0,.25);white-space:nowrap');
+    document.body.appendChild(a);
+  };
+  document.readyState === 'loading' ? addEventListener('DOMContentLoaded', pon) : pon();
+}
+function p0() { return new URLSearchParams(location.search).has('vista') || new URLSearchParams(location.search).has('fondo'); }

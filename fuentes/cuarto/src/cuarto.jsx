@@ -1,3 +1,4 @@
+import './prueba.js'; /* modo prueba: el regalo «modo-prueba» vive solo en este navegador (ver /amor/prueba/) */
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig, motion, AnimatePresence } from 'motion/react';
@@ -26,7 +27,7 @@ function armarDatos(j) {
     qs: (d.qs || []).map(q => ({ q: q.q, ops: (q.ops || []).map((o, i) => ({ o, ok: i === q.ok })).filter(x => String(x.o || '').trim()) })).filter(q => q.q && q.ops.length > 1 && q.ops.some(x => x.ok)),
     tl: (d.tl || []).filter(x => x.t && x.f).sort((a, b) => a.f < b.f ? -1 : 1), fecha: d.fecha || '', rolPara: d.rolPara || '',
     wrapped: !!d.wrapped && !(d.ocultas || []).includes('juegos'), ocultas: d.ocultas || [], telDe: d.telDe || '',
-    soy: j.soy || null, protegido: !!j.protegido, abierto: !!j.abierto, cabina: !!j.cabina, nuevas: +j.nuevas || 0,
+    prueba: j.slug === 'modo-prueba', soy: j.soy || null, protegido: !!j.protegido, abierto: !!j.abierto, cabina: !!j.cabina, nuevas: +j.nuevas || 0,
   };
 }
 
@@ -428,15 +429,15 @@ function App({ G }) {
           <motion.div className="hoja menu-mas" onClick={e => e.stopPropagation()} initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 18 }}>
             <p className="saludo">Nuestro rincón</p>
             <button className="item-mas" onClick={iniciarTour}><span>🚶</span><b>Recorrido automático</b></button>
-            <button className="item-mas" onClick={() => ir('preguntas')}><span>💬</span><b>¿Qué tanto nos conocemos?</b></button>
+            {!G.prueba && <><button className="item-mas" onClick={() => ir('preguntas')}><span>💬</span><b>¿Qué tanto nos conocemos?</b></button>
             <button className="item-mas" onClick={() => ir('prefieres')}><span>🤔</span><b>¿Qué preferirías?</b></button>
-            <button className="item-mas" onClick={() => ir('minijuegos')}><span>🕹️</span><b>Minijuegos</b></button>
+            <button className="item-mas" onClick={() => ir('minijuegos')}><span>🕹️</span><b>Minijuegos</b></button></>}
             <div className="item-mas off"><span>🥚</span><b>VirPet Monster</b><small>Próximamente</small></div>
             <div className="item-mas off"><span>🗝️</span><b>Escape Room</b><small>Próximamente</small></div>
             {(G.soy === 'de' || cabOk) && <button className="item-mas" onClick={irCabina}><span>📞</span><b>{G.soy === 'de' ? 'Mensajes de ' + (G.para || 'quien recibe') : 'Responder desde la cabina'}</b>{G.soy === 'de' && G.nuevas > 0 && <small>{G.nuevas} {G.nuevas === 1 ? 'nuevo' : 'nuevos'}</small>}</button>}
             {G.telDe && G.soy !== 'de' && <a className="item-mas" target="_blank" rel="noopener" href={'https://wa.me/' + G.telDe.replace(/\D/g, '') + '?text=' + encodeURIComponent('¡Me encantó nuestro rincón! ' + (G.tipo === 'amistad' ? '🙌' : '❤️'))}><span>💌</span><b>Responder a {G.de} por WhatsApp</b></a>}
-            {G.soy !== 'de' && <button className="item-mas" onClick={() => ir('proteger')}><span>🔒</span><b>{G.protegido ? 'Mi contraseña' : 'Proteger con mi contraseña'}</b></button>}
-            <button className="item-mas" onClick={() => G.soy === 'de' ? (location.href = '/amor/') : ir('quien')}><span>{G.soy === 'de' ? '✏️' : '👤'}</span><b>{G.soy === 'de' ? 'Editar mi regalo' : 'Quien regala'}</b></button>
+            {G.soy !== 'de' && !G.prueba && <button className="item-mas" onClick={() => ir('proteger')}><span>🔒</span><b>{G.protegido ? 'Mi contraseña' : 'Proteger con mi contraseña'}</b></button>}
+            {G.prueba ? <a className="item-mas" href="/amor/prueba/"><span>🔁</span><b>Cambiar de rol (modo prueba)</b></a> : <button className="item-mas" onClick={() => G.soy === 'de' ? (location.href = '/amor/') : ir('quien')}><span>{G.soy === 'de' ? '✏️' : '👤'}</span><b>{G.soy === 'de' ? 'Editar mi regalo' : 'Quien regala'}</b></button>}
             <button className="boton" onClick={() => setMas(false)}>Seguir en el cuarto</button>
           </motion.div>
         </motion.div>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Modo prueba · ConSignificado</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2B1B36">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Arima:wght@600;700&family=Mulish:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#2B1B36;color:#F4F1EC;font:16px/1.5 Mulish,system-ui,sans-serif}
+main{max-width:460px;margin:0 auto;padding:40px 20px 60px}
+.sello{display:inline-block;padding:5px 12px;border-radius:999px;background:rgba(255,140,18,.14);color:#FFB45C;font:800 11px/1.4 Mulish,sans-serif;letter-spacing:.12em}
+h1{font:700 38px/1.05 Arima,serif;margin:14px 0 10px;color:#fff}
+p{margin:0 0 14px;color:#D8D2CA}
+.rol{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:4px 14px;width:100%;margin:12px 0 0;padding:16px 18px;border:1px solid rgba(201,196,189,.22);border-radius:18px;background:rgba(255,255,255,.05);color:#fff;text-align:left;font:inherit;cursor:pointer;text-decoration:none;transition:transform .15s,background .15s}
+.rol:active{transform:scale(.98)}
+@media (hover:hover){.rol:hover{background:rgba(255,255,255,.09)}}
+.rol .i{grid-row:span 2;display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:#FF8C12;font-size:26px}
+.rol.b .i{background:#C9C4BD}
+.rol b{font:800 17px/1.2 Mulish,sans-serif}.rol small{color:#C9C4BD;font-size:13px}
+.sub{margin:6px 0 0 66px;font-size:13px}
+.sub a{color:#FFB45C;font-weight:700}
+.nota{margin-top:26px;padding:14px 16px;border-radius:14px;background:rgba(0,0,0,.18);font-size:13px;color:#C9C4BD}
+.nota b{color:#F4F1EC}
+.acc{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.acc button{min-height:42px;padding:0 16px;border-radius:999px;border:1.5px solid rgba(201,196,189,.4);background:none;color:#F4F1EC;font:700 14px Mulish,sans-serif;cursor:pointer}
+#msg{min-height:20px;margin-top:10px;font-size:13px;color:#FFB45C}
+</style>
+</head>
+<body>
+<main>
+  <span class="sello">MODO PRUEBA</span>
+  <h1>Prueba el regalo sin registrarte</h1>
+  <p>Arma un regalo de prueba y míralo desde los dos lados. Todo queda <b>solo en este navegador</b>: no se guarda en el servidor ni le llega a nadie.</p>
+
+  <a class="rol" id="regala" href="/amor/crear/"><span class="i">🎁</span><b>Ser quien regala</b><small>Arma el regalo en el editor</small></a>
+  <p class="sub">O mira <a id="cuartoDe" href="/amor/cuarto/?r=modo-prueba">el cuarto como quien regala</a> (con los mensajes de la cabina).</p>
+
+  <a class="rol b" id="recibe" href="/amor/cuarto/?r=modo-prueba&amp;recibe=1"><span class="i">💝</span><b>Ser quien recibe</b><small>Abre el cuarto, resuelve el corazón y responde desde la cabina</small></a>
+
+  <div class="nota"><b>Para probar la cabina telefónica:</b> entra como quien recibe, abre el corazón (la respuesta de prueba es «En un café») y ciérralo. Se abre la cabina. Manda algo y después entra como quien regala para verlo.</div>
+
+  <div class="acc"><button id="reiniciar">Borrar la prueba y empezar de cero</button><button id="salir">Salir del modo prueba</button></div>
+  <p id="msg" aria-live="polite"></p>
+</main>
+<script>
+const PRUEBA = 'modo-prueba', SES = { id: 'prueba-local', token: 's.prueba', slug: PRUEBA };
+const ls = { get: k => { try { return localStorage.getItem(k) } catch (e) { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch (e) {} }, del: k => { try { localStorage.removeItem(k) } catch (e) {} } };
+/* la sesión de prueba ocupa el lugar de la sesión del editor: si había una real, se guarda para devolverla al salir */
+function entrarComoQuienRegala() {
+  const actual = ls.get('amor_ed');
+  try { const s = JSON.parse(actual); if (s && s.slug !== PRUEBA) ls.set('amor_ed_real', actual); } catch (e) {}
+  ls.set('amor_ed', JSON.stringify(SES));
+}
+document.getElementById('regala').onclick = entrarComoQuienRegala;
+document.getElementById('cuartoDe').onclick = entrarComoQuienRegala;
+document.getElementById('reiniciar').onclick = () => {
+  if (!confirm('¿Borrar el regalo de prueba, sus fotos y los mensajes de la cabina?')) return;
+  ['cs-prueba', 'amor-cabina-' + PRUEBA, 'amor-ok-' + PRUEBA, 'amor-abierto-' + PRUEBA].forEach(ls.del);
+  try { indexedDB.deleteDatabase('cs-prueba') } catch (e) {}
+  document.getElementById('msg').textContent = 'Listo: la prueba parte de cero.';
+};
+document.getElementById('salir').onclick = () => {
+  const real = ls.get('amor_ed_real');
+  try { const s = JSON.parse(ls.get('amor_ed')); if (s && s.slug === PRUEBA) real ? ls.set('amor_ed', real) : ls.del('amor_ed'); } catch (e) {}
+  ls.del('amor_ed_real'); location.href = '/';
+};
+</script>
+</body>
+</html>
