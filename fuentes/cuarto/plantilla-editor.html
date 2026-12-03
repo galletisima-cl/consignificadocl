@@ -439,6 +439,10 @@ body.teclado .lam-barra{top:12px}
 .cam-grabar.on i{width:30px;height:30px;border-radius:7px}
 .cam-grabar:active i{transform:scale(.92)}
 @keyframes latido{50%{opacity:.3}}
+/* hora (y otros campos de fecha) en iPhone: Safari los dibuja más anchos que la lámina y con el texto al centro */
+.lam-campos input[type=time],.lam-campos input[type=datetime-local],.lam-campos input[type=month]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}
+.lam-campos input[type=time]::-webkit-date-and-time-value,.lam-campos input[type=datetime-local]::-webkit-date-and-time-value{text-align:left}
+.lam-campos input[type=date],.lam-campos input[type=time]{min-height:48px;line-height:1.2}
 </style>
 </head>
 <body>
