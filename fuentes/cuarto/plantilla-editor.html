@@ -384,6 +384,42 @@ textarea{resize:vertical;line-height:1.5}
   .editor.laminas .lamina.activa{-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%)}
   .editor.laminas .lam-nav .boton.claro,.editor.laminas .barra .boton.claro{-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+/* ===== 3 dic (noche): láminas más compactas, barra de desplazamiento, color en interruptores y campos, teclado ===== */
+/* imagen y títulos más chicos: más espacio para los datos */
+.lamina,.lam-escena{--eh:clamp(112px,21dvh,200px)}
+@media (min-width:960px){.lamina,.lam-escena{--eh:clamp(150px,24dvh,240px)}}
+.lam-cab{margin-bottom:10px}
+.lam-cab h2{font-size:clamp(19px,5vw,23px)}
+.lam-cab p{font-size:13px;margin-top:2px}
+.lam-top{padding-top:8px}
+.lam-top h1{font-size:clamp(18px,4.8vw,24px)}
+.lam-cuerpo{padding:12px 20px 22px 18px}
+/* barra delgada propia (a la derecha del cuerpo) + un degradado abajo que avisa que hay más */
+.lamina{position:relative}
+.lam-barra{position:absolute;right:6px;top:calc(var(--eh,180px) + 12px);bottom:14px;width:3px;border-radius:3px;background:rgba(var(--inkR,237,233,227),.12);pointer-events:none;z-index:3}
+.editor.laminas:not(.claro) .lam-barra{background:rgba(255,255,255,.12)}
+.lam-barra b{position:absolute;left:0;right:0;border-radius:3px;background:var(--grad);min-height:14px;transition:top .08s linear}
+.lam-cuerpo.hay-mas{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
+/* interruptores: el encendido tenía el mismo gris que el apagado (una regla posterior le ganaba) */
+.editor.laminas .sw.on .perilla,.editor.laminas .mini-sw.on,.editor.laminas.claro .sw.on .perilla,.editor.laminas.claro .mini-sw.on{background:var(--grad);box-shadow:0 2px 10px rgba(var(--aR),.35)}
+/* carta y cuadro con el color del perfil */
+.editor.laminas .lamina .polaroid.agregar{border:2px dashed rgba(var(--aR),.55);background:rgba(var(--aR),.08);color:var(--a)}
+.editor.laminas:not(.claro) .lamina .polaroid.agregar{color:var(--a1);border-color:rgba(var(--aR),.7);background:rgba(var(--aR),.14)}
+.editor.laminas .lamina textarea:focus,.editor.laminas .lamina input:focus{border-color:var(--a);box-shadow:0 0 0 3px rgba(var(--aR),.18);outline:none}
+/* plantillas de la carta */
+.plantillas{margin:2px 0 14px;border-radius:16px;border:1px solid rgba(var(--aR),.4);background:rgba(var(--aR),.1);overflow:hidden}
+.plant-abrir{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.plant-abrir svg:first-child{color:var(--a)}.editor.laminas:not(.claro) .plant-abrir svg:first-child{color:var(--a1)}
+.plant-abrir span{flex:1}.plant-abrir small{font-weight:500;opacity:.7}
+.plant-lista{display:grid;gap:8px;padding:0 10px 12px}
+.plant{display:grid;gap:3px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid rgba(var(--aR),.25);background:rgba(255,255,255,.55);color:inherit;font:inherit;cursor:pointer}
+.editor.laminas:not(.claro) .plant{background:rgba(255,255,255,.06)}
+.plant b{font-size:14px;color:var(--a)}.editor.laminas:not(.claro) .plant b{color:var(--a1)}
+.plant span{font-size:12.5px;line-height:1.35;opacity:.8}
+.plant:active{transform:scale(.98)}
+/* teclado abierto: fuera la imagen, el título del rincón, la navegación y la cinta de prueba */
+body.teclado .lam-escena,body.teclado .lam-top,body.teclado .lam-nav,body.teclado .cinta-prueba{display:none!important}
+body.teclado .lam-barra{top:12px}
 </style>
 </head>
 <body>

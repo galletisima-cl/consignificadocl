@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig, motion, AnimatePresence } from 'motion/react';
 import qrcode from 'qrcode-generator';
+import { PLANTILLAS_CARTA, armarPlantilla } from './plantillas-carta.js';
 import { Ico } from './iconos.jsx';
 
 const API = '/api/regalo';
@@ -82,6 +83,49 @@ const spot = u => /open\.spotify\.com\/(?:intl-\w+\/)?(track|album|playlist)\/\w
 const CIUDADES = [['arica', 'Arica'], ['antofagasta', 'Antofagasta'], ['laserena', 'La Serena'], ['valparaiso', 'Valparaíso'], ['santiago', 'Santiago'], ['concepcion', 'Concepción'], ['temuco', 'Temuco'], ['puertomontt', 'Puerto Montt'], ['puntaarenas', 'Punta Arenas']];
 const ROLES = { hijo: 'Hijo', hija: 'Hija', padre: 'Padre', madre: 'Madre' };
 const HIJOS = ['hijo', 'hija'];
+
+/* cuerpo de la lámina con una barra de desplazamiento delgada propia (iPhone esconde la suya):
+   se ve solo si hay más contenido abajo, y muestra cuánto falta. */
+function Cuerpo({ inert, children }) {
+  const ref = useRef(null), [b, setB] = useState(null);
+  const medir = () => { const el = ref.current; if (!el) return; const { scrollTop: t, scrollHeight: h, clientHeight: c } = el;
+    if (h <= c + 4) { setB(null); return; } const alto = Math.max(14, (c / h) * 100); setB({ alto, top: (t / (h - c)) * (100 - alto), fin: t + c >= h - 6 }); };
+  useEffect(() => { medir(); const el = ref.current; if (!el || !window.ResizeObserver) return; const ro = new ResizeObserver(medir); ro.observe(el); [...el.children].forEach(x => ro.observe(x)); return () => ro.disconnect(); }, []);
+  return (<>
+    <div className={'lam-cuerpo' + (b && !b.fin ? ' hay-mas' : '')} ref={ref} onScroll={medir} inert={inert ? '' : undefined}>{children}</div>
+    {b && <span className="lam-barra" aria-hidden="true"><b style={{ height: b.alto + '%', top: b.top + '%' }} /></span>}
+  </>);
+}
+
+/* 10 plantillas de carta según el perfil (Amor, Familia, Amistad): al tocar una, reemplaza el texto y queda para editar */
+function Plantillas({ D, onUsar }) {
+  const [abierta, setAbierta] = useState(false), lista = PLANTILLAS_CARTA[D.tipo] || PLANTILLAS_CARTA.amor;
+  const usar = p => { const nuevo = armarPlantilla(p.x, D), actual = (D.carta || '').trim();
+    const esPlantilla = !actual || Object.values(PLANTILLAS_CARTA).flat().some(q => armarPlantilla(q.x, D) === actual);
+    if (!esPlantilla && !confirm('Esto reemplaza lo que escribiste en la carta. ¿Seguir?')) return;
+    onUsar(nuevo); setAbierta(false);
+    setTimeout(() => { const ta = document.querySelector('.lamina.activa textarea'); if (ta) { ta.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); ta.scrollTop = 0; } }, 60); };
+  return (<div className={'plantillas' + (abierta ? ' abierta' : '')}>
+    <button type="button" className="plant-abrir" aria-expanded={abierta} onClick={() => setAbierta(a => !a)}>
+      <Ico n="idea" t={16} /><span>Usar una plantilla <small>({lista.length} listas para editar)</small></span><Ico n="flecha" t={16} style={{ transform: abierta ? 'rotate(180deg)' : 'none' }} />
+    </button>
+    {abierta && <div className="plant-lista">{lista.map(p => <button type="button" key={p.t} className="plant" onClick={() => usar(p)}>
+      <b>{p.t}</b><span>{armarPlantilla(p.x, D).split('\n').filter(Boolean).slice(1, 2).join(' ').slice(0, 90)}…</span></button>)}</div>}
+  </div>);
+}
+
+/* con el teclado abierto se esconden la imagen, el título del rincón y la navegación, para que se vean los campos */
+function useTeclado() {
+  useEffect(() => {
+    const esTexto = el => el && (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || (el.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'file', 'range'].includes(el.type)));
+    let t = 0;
+    const en = e => { if (!esTexto(e.target)) return; clearTimeout(t); document.body.classList.add('teclado');
+      setTimeout(() => { try { e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) {} }, 320); };
+    const sal = () => { clearTimeout(t); t = setTimeout(() => { if (!esTexto(document.activeElement)) document.body.classList.remove('teclado'); }, 120); };
+    document.addEventListener('focusin', en); document.addEventListener('focusout', sal);
+    return () => { document.removeEventListener('focusin', en); document.removeEventListener('focusout', sal); document.body.classList.remove('teclado'); };
+  }, []);
+}
 
 /* textos según el tipo de regalo */
 function T(d) {
@@ -284,7 +328,7 @@ function Editor({ ses }) {
       <Campo label={tx.fecha} hint="Desde esta fecha cuenta el reloj y el Wrapped."><input type="date" value={D.fecha || ''} onChange={e => cambiar('fecha', e.target.value)} /></Campo>
     </>,
     carta: <>
-      <div className="chips">{tx.ideas.map(i => <button type="button" key={i} className="chip" onClick={() => cambiar('carta', c => (c ? c + '\n\n' : '') + i)}><Ico n="idea" t={14} />{i.slice(0, 34)}…</button>)}</div>
+      <Plantillas D={D} onUsar={t => cambiar('carta', t)} />
       <Campo label="Escríbele algo que no le dices seguido" hint={(D.carta || '').length + ' de 5.000 letras'}><textarea rows={8} maxLength={5000} value={D.carta || ''} onChange={e => cambiar('carta', e.target.value)} /></Campo>
     </>,
     fotos: <Fotos D={D} setD={setD} base={base} subir={subir} borrar={borrar} hay={hay} />,
@@ -376,6 +420,7 @@ function Editor({ ses }) {
 
 /* ---------- láminas: una estación por lámina, se pasan de izquierda a derecha ---------- */
 function Laminas({ lams, contenido, apagadas, onEst }) {
+  useTeclado();
   const pista = useRef(null), [i, setI] = useState(() => Math.min(lams.length - 1, +(sessionStorage.getItem('amor_lam') || 0))), iRef = useRef(i);
   const pintar = () => {
     const t = pista.current; if (!t) return; const c = t.scrollLeft + t.clientWidth / 2; let mejor = 0, md = 1e9;
@@ -413,13 +458,13 @@ function Laminas({ lams, contenido, apagadas, onEst }) {
             {L.trio && <div className="lam-trio">{['reloj', 'calendario', 'consola'].map(x => <img key={x} src={'/amor/crear/estaciones/' + x + '.webp'} alt="" width="120" height="120" draggable="false" />)}</div>}
             {L.ico && <span className="lam-ico"><Ico n={L.ico} t={96} strokeWidth="1.4" /></span>}
           </div>
-          <div className="lam-cuerpo" inert={k !== i ? '' : undefined}>
+          <Cuerpo inert={k !== i}>
             <div className="lam-cab">
               <div><h2>{L.titulo}</h2><p>{off ? 'Oculto en el cuarto' : L.objeto}</p></div>
               {L.est && <Interruptor on={!off} onChange={() => onEst(L.est)}><span className="sr">{(off ? 'Mostrar ' : 'Ocultar ') + L.titulo + ' en el cuarto'}</span></Interruptor>}
             </div>
             <div className="lam-campos">{contenido[L.id]}</div>
-          </div>
+          </Cuerpo>
         </section>); })}
     </div>
     <nav className="lam-nav" aria-label="Pasar de lámina">
