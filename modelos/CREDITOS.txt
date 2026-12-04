@@ -1,0 +1,6 @@
+Modelos 3D usados en el cuarto
+
+- planta.glb: "DiffuseTransmissionPlant", Khronos glTF Sample Assets. Modelo: Eric Chadwick (CC-BY 4.0); textura: Rico Cilliers (CC0). https://github.com/KhronosGroup/glTF-Sample-Assets
+- flores.glb: "GlassVaseFlowers", Khronos glTF Sample Assets (CC0).
+
+Comprimidos con gltf-transform (texturas WebP, meshopt).

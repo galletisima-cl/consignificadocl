@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 /* ---------- datos ---------- */
 export const PASOS = [
   { t: 'Nuestro rincón', x: 'Pasa, este lugar lo armé pensando en ti. Lo que brilla en dorado se puede tocar.', b: null },
@@ -231,11 +233,25 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const relleno = new THREE.DirectionalLight('#ffd9c7', 0.6); relleno.position.set(5, 6, 8); esc.add(relleno);
 
   /* cuarto */
+  /* 4 dic: modelos 3D reales (prueba). Las plantas y el florero se dibujan primero con figuras simples y,
+     cuando llega el modelo (.glb comprimido, en /modelos/), se reemplazan. Si el modelo no carga, quedan las simples. */
+  const PLANTAS = [];
+  const cargador = new GLTFLoader(); cargador.setMeshoptDecoder(MeshoptDecoder);
+  const modelos = {}; const modelo = url => modelos[url] || (modelos[url] = new Promise((ok, mal) => cargador.load(url, g => ok(g.scene), undefined, mal)));
+  const ponerModelo = (m, { alto, x, y, z, giro = 0 }) => {
+    const o = m.clone(true); const b = new THREE.Box3().setFromObject(o), t = new THREE.Vector3(); b.getSize(t);
+    const k = alto / t.y; o.scale.setScalar(k); const c = new THREE.Vector3(); b.getCenter(c);
+    o.position.set(x - c.x * k, y - b.min.y * k, z - c.z * k); o.rotation.y = giro;
+    o.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; const ms = Array.isArray(n.material) ? n.material : [n.material]; ms.forEach(q => { if (ENV) { q.envMap = ENV; q.envMapIntensity = 0.5; } }); } });
+    esc.add(o); return o;
+  };
   const planta = (x, z, s) => {
+    const g0 = esc.children.length; PLANTAS.push({ x, z, s, desde: g0 });
     add(new THREE.CylinderGeometry(0.32 * s, 0.24 * s, 0.6 * s, 24), mat('#d9805b'), [x, 0.3 * s, z]);
     const hoja = mat('#7fae6c');
     for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; add(new THREE.SphereGeometry(0.28 * s, 16, 12), hoja, [x + Math.cos(a) * 0.22 * s, (0.8 + (i % 3) * 0.22) * s, z + Math.sin(a) * 0.22 * s]); }
     add(new THREE.SphereGeometry(0.32 * s, 16, 12), hoja, [x, 1.25 * s, z]);
+    PLANTAS[PLANTAS.length - 1].hasta = esc.children.length;
   };
 
   const crema = mat('#efe2d2'), blanco = mat('#f8f1e8'), madera = mat('#c99a6b', 0.7);
@@ -358,6 +374,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   });
   [[-1.05, -0.82], [1.05, -0.82], [-1.05, -0.2], [1.05, -0.2]].forEach(([dx, z]) => add(new THREE.CylinderGeometry(0.045, 0.028, 0.17, 14), mueM, [4.3 + dx, 0.085, z]));
   const scM = sombraContacto(3.1, 1.6, 0.45); scM.rotation.x = -Math.PI / 2; scM.position.set(4.3, 0.004, -0.48); esc.add(scM);
+  if (!EST) modelo('/modelos/flores.glb').then(m => ponerModelo(m, { alto: 0.62, x: 3.3, y: 0.955, z: -0.62, giro: 0.4 })).catch(() => {});
   tag = 'disco';
   /* tocadiscos: base de nogal con bordes suaves, plato con borde de aluminio, perillas y luz piloto */
   add(R(1.1, 0.16, 0.85, 0.05), mad('#7a4a2c', '#3a2012', [0.8, 0.8], 0.5), [4.2, 1.03, -0.5]);
@@ -614,6 +631,11 @@ export function crearEscena(canvas, avisar, opts = {}) {
   /* mesita con planta junto al sofá */
   add(new THREE.CylinderGeometry(0.38, 0.38, 0.05, 28), madera, [-6.9, 0.7, 7.3]); add(new THREE.CylinderGeometry(0.05, 0.08, 0.68, 12), madera, [-6.9, 0.34, 7.3]);
   { const g0 = esc.children.length; planta(-6.9, 7.3, 0.55); esc.children.slice(g0).forEach(o => { o.position.y += 0.72; }); }
+  /* cambiar las plantas simples por el modelo real cuando llegue */
+  if (!EST) modelo('/modelos/planta.glb').then(m => PLANTAS.forEach((p, i) => {
+    const viejos = esc.children.slice(p.desde, p.hasta); const b = new THREE.Box3(); viejos.forEach(o => b.expandByObject(o));
+    ponerModelo(m, { alto: (b.max.y - b.min.y) * 1.25, x: p.x, y: b.min.y, z: p.z, giro: i * 1.7 }); viejos.forEach(o => { o.visible = false; });
+  })).catch(() => {});
   /* cuadros y guirnalda de luces en el muro del mar */
   [[-4.6, 3.4, 1.4, 1.1, '#a9c7e8'], [-4.3, 1.9, 0.8, 0.8, '#f2bcc3'], [4.5, 3.0, 1.2, 1.5, '#e8c46a'], [5.0, 4.6, 0.7, 0.7, '#3f6b4f']].forEach(([x, y, w, h, c]) => {
     add(new THREE.BoxGeometry(w + 0.12, h + 0.12, 0.05), mat('#c99a6b', 0.5), [x, y, 16.32]); add(new THREE.PlaneGeometry(w, h), mat(c, 0.9), [x, y, 16.29], { cast: false, rot: [0, Math.PI, 0] });
