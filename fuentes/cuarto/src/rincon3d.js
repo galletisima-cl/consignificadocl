@@ -238,12 +238,40 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const PLANTAS = [];
   const cargador = new GLTFLoader(); cargador.setMeshoptDecoder(MeshoptDecoder);
   const modelos = {}; const modelo = url => modelos[url] || (modelos[url] = new Promise((ok, mal) => cargador.load(url, g => ok(g.scene), undefined, mal)));
-  const ponerModelo = (m, { alto, x, y, z, giro = 0 }) => {
+  /* deja un modelo listo: sombras, reflejos y SIN recibir toques (los toques los siguen recibiendo las piezas simples, ahora invisibles) */
+  const prepararModelo = (o, esconder = []) => o.traverse(n => { if (!n.isMesh) return; n.castShadow = true; n.receiveShadow = true; n.raycast = () => {};
+    const ms = Array.isArray(n.material) ? n.material : [n.material];
+    if (ms.some(q => esconder.some(e => (q.name || '').includes(e) || (n.name || '').includes(e)))) { n.visible = false; return; }
+    ms.forEach(q => { if (ENV) { q.envMap = ENV; q.envMapIntensity = 0.5; } }); });
+  /* esconde lo simple sin quitarle los toques: el material queda invisible, pero la pieza sigue ahí para el clic y el brillo */
+  const invisible = x => x.traverse(n => { if (!n.isMesh) return; n.castShadow = false;
+    n.material = Array.isArray(n.material) ? n.material.map(q => { const c = q.clone(); c.visible = false; return c; }) : Object.assign(n.material.clone(), { visible: false }); });
+  /* vestir: pone el modelo real DENTRO de un grupo que ya existe (así hereda su posición, giro y animaciones), con el tamaño de
+     las piezas de "medir", y esconde las de "ocultar". o: giro, rotX, porAncho, estirar, centrar, atras, escala, esconder */
+  const vestir = (raiz, ocultar, url, o = {}) => {
+    if (EST) return Promise.resolve(null);
+    return modelo('/modelos/' + url).then(m => {
+      raiz.updateMatrixWorld(true); const inv = raiz.matrixWorld.clone().invert(), b = new THREE.Box3();
+      (o.medir || ocultar).forEach(x => { x.updateMatrixWorld(true); x.traverse(n => { if (!n.isMesh) return; n.geometry.computeBoundingBox(); b.union(n.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld))); }); });
+      const obj = m.clone(true), rot = new THREE.Group(); rot.add(obj); rot.rotation.set(o.rotX || 0, o.giro || 0, 0); rot.updateMatrixWorld(true);
+      const mb = new THREE.Box3().setFromObject(rot), ms = mb.getSize(new THREE.Vector3()), mc = mb.getCenter(new THREE.Vector3()), bs = b.getSize(new THREE.Vector3()), bc = b.getCenter(new THREE.Vector3());
+      const piv = new THREE.Group(); piv.add(rot);
+      const k = o.porAncho ? bs.x / ms.x : bs.y / ms.y, e = o.escala || 1;
+      const sc = o.estirar ? new THREE.Vector3(bs.x / ms.x, bs.y / ms.y, (bs.x / ms.x + bs.y / ms.y) / 2) : new THREE.Vector3(k * e, k * e, k * e);
+      piv.scale.copy(sc);
+      const y = o.centrar ? bc.y - mc.y * sc.y : b.min.y - mb.min.y * sc.y;
+      const z = o.atras ? b.min.z - mb.min.z * sc.z : bc.z - mc.z * sc.z;
+      piv.position.set(bc.x - mc.x * sc.x, y, z);
+      prepararModelo(obj, o.esconder || []); raiz.add(piv); ocultar.forEach(invisible);
+      piv.updateMatrixWorld(true); const caja = new THREE.Box3(); piv.traverse(n => { if (n.isMesh && n.visible) { n.geometry.computeBoundingBox(); caja.union(n.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld))); } });
+      return { piv, caja };
+    }).catch(e => { console.warn('modelo', url, e); return null; });
+  };
+  const ponerModelo = (m, { alto, x, y, z, giro = 0, sx = 1 }) => {
     const o = m.clone(true); const b = new THREE.Box3().setFromObject(o), t = new THREE.Vector3(); b.getSize(t);
-    const k = alto / t.y; o.scale.setScalar(k); const c = new THREE.Vector3(); b.getCenter(c);
-    o.position.set(x - c.x * k, y - b.min.y * k, z - c.z * k); o.rotation.y = giro;
-    o.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; const ms = Array.isArray(n.material) ? n.material : [n.material]; ms.forEach(q => { if (ENV) { q.envMap = ENV; q.envMapIntensity = 0.5; } }); } });
-    esc.add(o); return o;
+    const k = alto / t.y; const c = new THREE.Vector3(); b.getCenter(c);
+    const piv = new THREE.Group(); o.scale.set(k * sx, k, k); o.position.set(-c.x * k * sx, -b.min.y * k, -c.z * k); piv.add(o); piv.position.set(x, y, z); piv.rotation.y = giro;
+    prepararModelo(o); esc.add(piv); return piv;
   };
   /* reemplazar: dibuja algo simple con fn() y, cuando llega el modelo real, lo esconde y pone el modelo en su lugar
      (mismo centro, apoyado en el mismo piso y con el alto pedido o el del dibujo simple) */
@@ -252,7 +280,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     if (EST) return;
     modelo('/modelos/' + url).then(m => {
       const b = new THREE.Box3(); viejos.forEach(v => b.expandByObject(v)); const c = new THREE.Vector3(); b.getCenter(c);
-      ponerModelo(m, { alto: o.alto || (b.max.y - b.min.y) * (o.escala || 1), x: o.x ?? c.x, y: o.y ?? b.min.y, z: o.z ?? c.z, giro: o.giro || 0 });
+      ponerModelo(m, { alto: o.alto || (b.max.y - b.min.y) * (o.escala || 1), x: o.x ?? c.x, y: o.y ?? b.min.y, z: o.z ?? c.z, giro: o.giro || 0, sx: o.sx || 1 });
       viejos.forEach(v => { v.visible = false; });
     }).catch(() => {});
   };
@@ -267,6 +295,15 @@ export function crearEscena(canvas, avisar, opts = {}) {
 
   const crema = mat('#efe2d2'), blanco = mat('#f8f1e8'), madera = mat('#c99a6b', 0.7);
   const piso = add(new THREE.PlaneGeometry(16.4, 23), new THREE.MeshStandardMaterial({ map: texPiso(), roughness: 0.8 }), [0, 0, 5.2], { cast: false, rot: [-Math.PI / 2, 0, 0] });
+  /* piso y muros reales (texturas de Poly Haven, CC0): parquet en espiga con relieve y brillo, y estuco en los muros.
+     Mientras cargan se ve el piso dibujado; si no cargan, se queda ese. */
+  if (!EST) {
+    const tl = new THREE.TextureLoader(), rep = (t, x, y, srgb) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(x, y); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+    Promise.all(['parquet_diff', 'parquet_nor', 'parquet_rough'].map(n => tl.loadAsync('/modelos/tex/' + n + '.webp'))).then(([d, n, r]) => {
+      const pm = piso.material; pm.map = rep(d, 6.5, 9, true); pm.normalMap = rep(n, 6.5, 9); pm.roughnessMap = rep(r, 6.5, 9); pm.roughness = 1; pm.normalScale.set(0.8, 0.8); pm.needsUpdate = true;
+    }).catch(() => {});
+    tl.loadAsync('/modelos/tex/muro_nor.webp').then(n => { [crema, blanco].forEach(m => { m.normalMap = rep(n.clone(), 0.35, 0.35); m.normalScale.set(0.6, 0.6); m.needsUpdate = true; }); }).catch(() => {});
+  }
   const ventanas = [[-4.3, 2.3, 1.1, 3.9], [0, 2.9, 1.0, 4.3], [4.3, 2.3, 1.1, 3.9]];
   const muro = new THREE.Shape(); muro.moveTo(-8, 0); muro.lineTo(8, 0); muro.lineTo(8, 7.5); muro.lineTo(-8, 7.5); muro.lineTo(-8, 0);
   const arco = (cx, w, yb, yt) => { const p = new THREE.Path(); p.moveTo(cx - w / 2, yb); p.lineTo(cx - w / 2, yt); p.absarc(cx, yt, w / 2, Math.PI, 0, true); p.lineTo(cx + w / 2, yb); p.lineTo(cx - w / 2, yb); return p; };
@@ -293,7 +330,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     add(R(w + 0.6, 0.12, 0.5, 0.04), blanco, [cx, yb - 0.1, 16.15]); }
   for (let i = -3; i <= 3; i++) add(new THREE.BoxGeometry(0.25, 0.3, 22), madera, [i * 2.3, 7.35, 5.7]);
   [[-7.85, -1], [7.85, 1]].forEach(([x, sg]) => { add(R(0.12, 2.6, 1.8, 0.04), blanco, [x, 2.4, 8]); add(new THREE.BoxGeometry(0.05, 2.3, 1.5), mat('#cfe6f5', 0.3), [x - sg * 0.04, 2.4, 8]); add(R(0.2, 0.12, 2, 0.04), blanco, [x - sg * 0.06, 1.05, 8]); });
-  planta(-7, 11, 1.4); planta(7, 12, 1.2); add(R(2.6, 0.9, 1, 0.12), mat('#e8b4bc', 1), [-6.9, 0.45, 5], { rot: [0, Math.PI / 2, 0] }); add(R(2.4, 0.9, 0.3, 0.12), mat('#e8b4bc', 1), [-7.6, 1.1, 5], { rot: [0, Math.PI / 2, 0] });
+  planta(-7, 11, 1.4); planta(7, 12, 1.2); reemplazar('Sofa_01.glb', () => { add(R(2.6, 0.9, 1, 0.12), mat('#e8b4bc', 1), [-6.9, 0.45, 5], { rot: [0, Math.PI / 2, 0] }); add(R(2.4, 0.9, 0.3, 0.12), mat('#e8b4bc', 1), [-7.6, 1.1, 5], { rot: [0, Math.PI / 2, 0] }); }, { alto: 1.35, x: -7.05, z: 5, giro: Math.PI / 2 });
   add(new THREE.BoxGeometry(16, 0.25, 0.08), blanco, [0, 0.12, -5.12]);
 
   /* afuera */
@@ -376,6 +413,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const plataE = new THREE.MeshStandardMaterial({ color: '#e4e4e6', metalness: 0.9, roughness: 0.22, envMap: env, envMapIntensity: 1.2 });
   /* mueble: cubierta que sobresale, cuerpo, dos cajones con panel rehundido, tiradores de latón y patas que se afinan */
   const mueM = mad('#c99a6b', '#6b4426', [1.2, 1]), cajM = mad('#c4925f', '#6b4426', [0.7, 0.6]);
+  reemplazar('vintage_wooden_drawer_01.glb', () => {
   add(R(2.5, 0.06, 0.92, 0.025), mueM, [4.3, 0.925, -0.5]);
   add(R(2.32, 0.72, 0.8, 0.035), mueM, [4.3, 0.53, -0.52]);
   [-0.57, 0.57].forEach(dx => {
@@ -385,6 +423,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     [-0.11, 0.11].forEach(e => add(new THREE.CylinderGeometry(0.012, 0.012, 0.05, 10), laton, [4.3 + dx + e, 0.7, -0.065], { rot: [Math.PI / 2, 0, 0] }));
   });
   [[-1.05, -0.82], [1.05, -0.82], [-1.05, -0.2], [1.05, -0.2]].forEach(([dx, z]) => add(new THREE.CylinderGeometry(0.045, 0.028, 0.17, 14), mueM, [4.3 + dx, 0.085, z]));
+  }, { alto: 0.955, x: 4.3, z: -0.5, sx: 1.55 });
   const scM = sombraContacto(3.1, 1.6, 0.45); scM.rotation.x = -Math.PI / 2; scM.position.set(4.3, 0.004, -0.48); esc.add(scM);
   if (!EST) modelo('/modelos/flores.glb').then(m => ponerModelo(m, { alto: 0.62, x: 3.3, y: 0.955, z: -0.62, giro: 0.4 })).catch(() => {});
   tag = 'disco';
@@ -437,9 +476,10 @@ export function crearEscena(canvas, avisar, opts = {}) {
   add(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 12), marcoM, [-7.84, 3.75, 0.4]);
   [marco, paspartu, fotoA, fotoB].forEach(m => { m.userData.accion = 'cuadro'; clic.push(m); });
   st0.cuadro = { fotoA, fotoB, fotosT, i: 0, t0: 0 };
+  vestir(cuadro, [marco], 'fancy_picture_frame_01.glb', { estirar: true, atras: true, esconder: ['canvas'] });
 
   tag = 'tv'; /* televisor de los 90 */
-  add(R(1.5, 0.75, 0.9, 0.05), madera, [5.7, 0.375, 3.2], { rot: [0, 1.06, 0] });
+  reemplazar('vintage_wooden_drawer_01.glb', () => add(R(1.5, 0.75, 0.9, 0.05), madera, [5.7, 0.375, 3.2], { rot: [0, 1.06, 0] }), { alto: 0.75, x: 5.7, z: 3.2, giro: 1.06 + Math.PI, sx: 1.15 });
   const tv = new THREE.Group(); tv.position.set(5.7, 0.75, 3.2); tv.rotation.y = 1.06; esc.add(tv);
   const plasticoTv = mat('#d9d2c3', 0.55);
   const caja = new THREE.Mesh(R(1.2, 0.95, 0.95, 0.12), plasticoTv); caja.position.set(0, 0.5, 0); caja.castShadow = true; tv.add(caja);
@@ -461,6 +501,12 @@ export function crearEscena(canvas, avisar, opts = {}) {
   [-0.45, 0.5].forEach(a => { const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.75, 8), antenaM); ant.position.set(Math.sin(a) * 0.37, 0.97 + Math.cos(a) * 0.37, 0.1); ant.rotation.z = -a; tv.add(ant); const bola = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), antenaM); bola.position.set(Math.sin(a) * 0.75, 0.97 + Math.cos(a) * 0.75, 0.1); tv.add(bola); });
   [caja, bisel, pantalla].forEach(m => { m.userData.accion = 'tv'; clic.push(m); });
   st0.tv = { pctx, pantT, pantalla, luzTv, pintarApagada, on: false };
+  /* televisor real: el modelo va dentro del grupo; la pantalla (que muestra el video) pasa a ser un plano sobre la pantalla del modelo */
+  vestir(tv, tv.children.filter(c => c !== pantalla && c !== luzTv), 'Television_01.glb', { medir: [caja], porAncho: true, giro: Math.PI, escala: 1.05 }).then(r => {
+    if (!r) return; const c = r.caja, W = c.max.x - c.min.x, H = c.max.y - c.min.y;
+    pantalla.geometry.dispose(); pantalla.geometry = new THREE.PlaneGeometry(W * 0.6, H * 0.62);
+    pantalla.rotation.set(0, Math.PI, 0); pantalla.position.set(c.max.x - W * 0.39, c.min.y + H * 0.52, c.min.z - 0.006); luzTv.visible = false;
+  });
 
   tag = null; /* lámparas (se encienden según la hora) */
   const lamparas = [];
@@ -539,6 +585,12 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const tapon = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 20), laton); tapon.rotation.x = Math.PI / 2; tapon.position.z = 0.09; reloj.add(tapon);
   [cara, aroR, fondoR].forEach(m => { m.userData.accion = 'reloj'; clic.push(m); });
   st0.reloj = { agH, agM, agS };
+  /* reloj real (marco metálico y vidrio del modelo); la esfera "nuestro tiempo" y las agujas propias van delante de la del modelo */
+  vestir(reloj, [aroR, fondoR, aroIn, vidrio], 'wall_clock.glb', { medir: [aroR], porAncho: true, atras: true, escala: 0.95, esconder: ['minute_hand'] }).then(r => {
+    if (!r) return; const F = r.caja.max.z, D = F - r.caja.min.z, R0 = (r.caja.max.x - r.caja.min.x) / 2;
+    cara.position.z = F - D * 0.3; cara.scale.setScalar(R0 * 0.88 / 0.55);
+    [agH, agM, agS].forEach((a, i) => { a.position.z = cara.position.z + 0.006 + i * 0.006; a.scale.setScalar(R0 * 0.88 / 0.55); }); tapon.position.z = cara.position.z + 0.03;
+  });
 
   tag = 'telescopio'; /* telescopio: junto al ventanal, mirando el mar */
   const tele = new THREE.Group(); tele.position.set(1.55, 0, 14.4); esc.add(tele);
@@ -578,14 +630,15 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const cruz = mat('#2a2a2a', 0.4); [[0.045, 0.014], [0.014, 0.045]].forEach(([w, h]) => { const c = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.01), cruz); c.position.set(-0.05, -0.06, 0.02); consola.add(c); });
   [[0.045, -0.05], [0.075, -0.07]].forEach(([x, y]) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.01, 16), mat('#a01a4a', 0.4)); b.rotation.x = Math.PI / 2; b.position.set(x, y, 0.02); consola.add(b); });
   [cuerpoC, pant, marcoP].forEach(m => { m.userData.accion = 'consola'; clic.push(m); });
+  vestir(consola, consola.children.slice(), 'gamepad.glb', { medir: [cuerpoC], porAncho: true, rotX: Math.PI / 2, centrar: true, escala: 1.7 });
 
   tag = null;
   const brilloT = texBrillo();
 
   /* radiocasetera de los 90 sobre una cómoda bajo la ventana derecha: aquí suena la voz grabada */
-  add(R(0.75, 0.9, 2.4, 0.06), madera, [7.0, 0.45, 8]);
+  reemplazar('vintage_wooden_drawer_01.glb', () => { add(R(0.75, 0.9, 2.4, 0.06), madera, [7.0, 0.45, 8]);
   [-0.55, 0.55].forEach(dz => add(new THREE.SphereGeometry(0.035, 12, 8), mat('#8a6040'), [6.6, 0.62, 8 + dz]));
-  add(new THREE.BoxGeometry(0.02, 0.02, 2.2), mat('#a8794f'), [6.62, 0.45, 8]);
+  add(new THREE.BoxGeometry(0.02, 0.02, 2.2), mat('#a8794f'), [6.62, 0.45, 8]); }, { alto: 0.9, x: 7.0, z: 8, giro: -Math.PI / 2, sx: 1.55 });
   tag = 'radio';
   const radio = new THREE.Group(); radio.position.set(6.95, 0.9, 8); radio.rotation.y = -Math.PI / 2; esc.add(radio);
   {
@@ -608,6 +661,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     const antena = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.9, 6), plata); antena.position.set(0.45, 0.85, -0.08); antena.rotation.z = -0.5; radio.add(antena);
     [cuerpo, frente, casete].forEach(m => { m.userData.accion = 'radio'; clic.push(m); });
     st0.radio = { parlantes, carretes, eq };
+    vestir(radio, radio.children.slice(), 'boombox.glb', { medir: [cuerpo], porAncho: true, escala: 1.05 });
   }
   tag = null;
 
@@ -619,8 +673,8 @@ export function crearEscena(canvas, avisar, opts = {}) {
   add(R(1.9, 0.1, 1.05, 0.04), madera, [0, 0.5, 10.4]);
   [[-0.8, -0.4], [0.8, -0.4], [-0.8, 0.4], [0.8, 0.4]].forEach(([a, b]) => add(new THREE.CylinderGeometry(0.04, 0.03, 0.46, 10), madera, [a, 0.23, 10.4 + b])); }, { alto: 0.55 });
   ['#2f4a6a', '#c3163f', '#efe2d2'].forEach((c, i) => add(R(0.5 - i * 0.04, 0.06, 0.36, 0.01), mat(c, 0.8), [-0.45, 0.585 + i * 0.062, 10.3], { rot: [0, 0.2 * i, 0] }));
-  add(new THREE.CylinderGeometry(0.09, 0.12, 0.3, 20), mat('#a9c7e8', 0.3), [0.45, 0.7, 10.45]);
-  [[0, 0], [0.07, 0.05], [-0.06, 0.04]].forEach(([a, b], i) => add(new THREE.SphereGeometry(0.06, 12, 10), mat(['#e8607e', '#f2bcc3', '#e8c46a'][i]), [0.45 + a, 0.92 + i * 0.03, 10.45 + b]));
+  reemplazar('ceramic_vase_01.glb', () => { add(new THREE.CylinderGeometry(0.09, 0.12, 0.3, 20), mat('#a9c7e8', 0.3), [0.45, 0.7, 10.45]);
+  [[0, 0], [0.07, 0.05], [-0.06, 0.04]].forEach(([a, b], i) => add(new THREE.SphereGeometry(0.06, 12, 10), mat(['#e8607e', '#f2bcc3', '#e8c46a'][i]), [0.45 + a, 0.92 + i * 0.03, 10.45 + b])); }, { alto: 0.45, x: 0.45, z: 10.45 });
   add(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 16), mat('#fff6ec'), [0.05, 0.6, 10.65]);
   const llamaM = new THREE.MeshStandardMaterial({ color: '#ffd28a', emissive: '#ffb347', emissiveIntensity: 1.5 });
   add(new THREE.SphereGeometry(0.022, 10, 8), llamaM, [0.05, 0.68, 10.65], { cast: false });
@@ -637,7 +691,8 @@ export function crearEscena(canvas, avisar, opts = {}) {
   add(new THREE.CylinderGeometry(0.22, 0.34, 0.4, 28, 1, true), pantallaPie, [-6.6, 2.25, 12.6]);
   /* banca bajo el ventanal con cojines */
   add(R(3.8, 0.45, 0.8, 0.06), blanco, [0, 0.23, 15.75]); add(R(3.6, 0.14, 0.72, 0.06), mat('#f2bcc3', 1), [0, 0.52, 15.75]);
-  [[-1.2, '#efe2d2'], [-0.4, '#e8c46a'], [1.1, '#a9c7e8']].forEach(([x, c], i) => add(R(0.55, 0.45, 0.16, 0.08), mat(c, 1), [x, 0.82, 15.95], { rot: [-0.25, (i - 1) * 0.2, 0] }));
+  reemplazar('throw_pillows_01.glb', () => [[-1.2, '#efe2d2'], [-0.4, '#e8c46a']].forEach(([x, c], i) => add(R(0.55, 0.45, 0.16, 0.08), mat(c, 1), [x, 0.82, 15.95], { rot: [-0.25, (i - 1) * 0.2, 0] })), { alto: 0.5, giro: Math.PI });
+  reemplazar('throw_pillows_01.glb', () => add(R(0.55, 0.45, 0.16, 0.08), mat('#a9c7e8', 1), [1.1, 0.82, 15.95], { rot: [-0.25, 0.2, 0] }), { alto: 0.5, giro: Math.PI + 0.3 });
   /* mueble de discos (estantería baja con fundas de colores) */
   add(R(0.6, 1.0, 1.6, 0.04), mat('#8a5a3a', 0.65), [7.25, 0.5, 11.2]);
   for (let i = 0; i < 14; i++) add(new THREE.BoxGeometry(0.42, 0.34, 0.025), mat(['#c3163f', '#2f4a6a', '#e8c46a', '#3f6b4f', '#efe2d2', '#5b3a7a', '#d9805b'][i % 7], 0.7), [7.0, 0.25 + (i > 6 ? 0.46 : 0), 10.6 + (i % 7) * 0.17], { rot: [0, Math.PI / 2, (i % 3 - 1) * 0.06] });
@@ -651,7 +706,9 @@ export function crearEscena(canvas, avisar, opts = {}) {
   }).catch(() => {}));
   /* cuadros y guirnalda de luces en el muro del mar */
   [[-4.6, 3.4, 1.4, 1.1, '#a9c7e8'], [-4.3, 1.9, 0.8, 0.8, '#f2bcc3'], [4.5, 3.0, 1.2, 1.5, '#e8c46a'], [5.0, 4.6, 0.7, 0.7, '#3f6b4f']].forEach(([x, y, w, h, c]) => {
-    add(new THREE.BoxGeometry(w + 0.12, h + 0.12, 0.05), mat('#c99a6b', 0.5), [x, y, 16.32]); add(new THREE.PlaneGeometry(w, h), mat(c, 0.9), [x, y, 16.29], { cast: false, rot: [0, Math.PI, 0] });
+    const mc = add(new THREE.BoxGeometry(w + 0.12, h + 0.12, 0.05), mat('#c99a6b', 0.5), [x, y, 16.32]); add(new THREE.PlaneGeometry(w, h), mat(c, 0.9), [x, y, 16.29], { cast: false, rot: [0, Math.PI, 0] });
+    if (!EST) modelo('/modelos/hanging_picture_frame_02.glb').then(m => { const o = m.clone(true); const b = new THREE.Box3().setFromObject(o), t = b.getSize(new THREE.Vector3()), cc = b.getCenter(new THREE.Vector3());
+      const g = new THREE.Group(); o.position.sub(cc); g.add(o); g.scale.set((w + 0.3) / t.x, (h + 0.3) / t.y, 2); g.rotation.y = Math.PI; g.position.set(x, y, 16.3); prepararModelo(o, ['artwork', 'glass']); esc.add(g); mc.visible = false; }).catch(() => {});
   });
   const focoM = new THREE.MeshStandardMaterial({ color: '#fff1c9', emissive: '#ffcf7a', emissiveIntensity: 0.4 });
   for (let i = 0; i <= 18; i++) { const u = i / 18, x = -3.4 + u * 6.8, y = 6.2 - Math.sin(u * Math.PI) * 0.55; add(new THREE.SphereGeometry(0.05, 10, 8), focoM, [x, y, 16.2], { cast: false }); }

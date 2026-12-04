@@ -1,6 +1,6 @@
-Modelos 3D usados en el cuarto
+Modelos y texturas 3D del cuarto
 
-- Poly Haven (CC0, dominio publico): potted_plant_02, potted_plant_04, round_wooden_table_01, ArmChair_01, modern_coffee_table_01, side_table_01. https://polyhaven.com/models
+- Poly Haven (CC0, dominio publico, https://polyhaven.com): potted_plant_02, potted_plant_04, round_wooden_table_01, ArmChair_01, modern_coffee_table_01, side_table_01, Television_01, boombox, wall_clock, fancy_picture_frame_01, gamepad, Sofa_01, vintage_wooden_drawer_01, throw_pillows_01, ceramic_vase_01, hanging_picture_frame_02; texturas herringbone_parquet (piso) y beige_wall_001 (relieve de muros).
 - flores.glb: "GlassVaseFlowers", Khronos glTF Sample Assets (CC0).
 
-Comprimidos con gltf-transform (texturas WebP 512, meshopt; plantas simplificadas).
+Comprimidos con gltf-transform (texturas WebP 512, meshopt); texturas de piso y muro en WebP 1k.
