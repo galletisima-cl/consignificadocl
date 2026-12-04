@@ -1,6 +1,6 @@
 Modelos 3D usados en el cuarto
 
-- planta.glb: "DiffuseTransmissionPlant", Khronos glTF Sample Assets. Modelo: Eric Chadwick (CC-BY 4.0); textura: Rico Cilliers (CC0). https://github.com/KhronosGroup/glTF-Sample-Assets
+- Poly Haven (CC0, dominio publico): potted_plant_02, potted_plant_04, round_wooden_table_01, ArmChair_01, modern_coffee_table_01, side_table_01. https://polyhaven.com/models
 - flores.glb: "GlassVaseFlowers", Khronos glTF Sample Assets (CC0).
 
-Comprimidos con gltf-transform (texturas WebP, meshopt).
+Comprimidos con gltf-transform (texturas WebP 512, meshopt; plantas simplificadas).

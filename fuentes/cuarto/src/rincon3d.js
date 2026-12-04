@@ -245,6 +245,17 @@ export function crearEscena(canvas, avisar, opts = {}) {
     o.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; const ms = Array.isArray(n.material) ? n.material : [n.material]; ms.forEach(q => { if (ENV) { q.envMap = ENV; q.envMapIntensity = 0.5; } }); } });
     esc.add(o); return o;
   };
+  /* reemplazar: dibuja algo simple con fn() y, cuando llega el modelo real, lo esconde y pone el modelo en su lugar
+     (mismo centro, apoyado en el mismo piso y con el alto pedido o el del dibujo simple) */
+  const reemplazar = (url, fn, o = {}) => {
+    const g0 = esc.children.length; fn(); const viejos = esc.children.slice(g0);
+    if (EST) return;
+    modelo('/modelos/' + url).then(m => {
+      const b = new THREE.Box3(); viejos.forEach(v => b.expandByObject(v)); const c = new THREE.Vector3(); b.getCenter(c);
+      ponerModelo(m, { alto: o.alto || (b.max.y - b.min.y) * (o.escala || 1), x: o.x ?? c.x, y: o.y ?? b.min.y, z: o.z ?? c.z, giro: o.giro || 0 });
+      viejos.forEach(v => { v.visible = false; });
+    }).catch(() => {});
+  };
   const planta = (x, z, s) => {
     const g0 = esc.children.length; PLANTAS.push({ x, z, s, desde: g0 });
     add(new THREE.CylinderGeometry(0.32 * s, 0.24 * s, 0.6 * s, 24), mat('#d9805b'), [x, 0.3 * s, z]);
@@ -346,9 +357,10 @@ export function crearEscena(canvas, avisar, opts = {}) {
   hm.userData.accion = 'corazon'; clic.push(hm); st0.hm = hm;
 
   tag = null; /* mesa y carta */
+  reemplazar('round_wooden_table_01.glb', () => {
   add(new THREE.CylinderGeometry(1, 1, 0.1, 48), madera, [-1.8, 0.95, 0.6]);
   add(new THREE.CylinderGeometry(0.09, 0.09, 0.9, 16), madera, [-1.8, 0.45, 0.6]);
-  add(new THREE.CylinderGeometry(0.45, 0.5, 0.06, 32), madera, [-1.8, 0.03, 0.6]);
+  add(new THREE.CylinderGeometry(0.45, 0.5, 0.06, 32), madera, [-1.8, 0.03, 0.6]); }, { alto: 1.0 });
   tag = 'carta'; const sobre = new THREE.Group(); sobre.position.set(-1.75, 1.015, 0.6); sobre.rotation.y = 0.35; esc.add(sobre);
   const sb = new THREE.Mesh(R(0.8, 0.03, 0.55, 0.012), mat('#f2d3c7')); sb.castShadow = true; sobre.add(sb);
   const tri = new THREE.Shape(); tri.moveTo(-0.4, 0); tri.lineTo(0.4, 0); tri.lineTo(0, 0.3); tri.lineTo(-0.4, 0);
@@ -603,8 +615,9 @@ export function crearEscena(canvas, avisar, opts = {}) {
   add(new THREE.CylinderGeometry(2.6, 2.6, 0.03, 56), mat('#e3cdb4', 1), [0, 0.015, 10.6], { cast: false });
   add(new THREE.TorusGeometry(2.25, 0.05, 6, 80), mat('#e8a4b0', 1), [0, 0.035, 10.6], { cast: false, rot: [Math.PI / 2, 0, 0] });
   /* mesa de centro con libros, florero y vela */
+  reemplazar('modern_coffee_table_01.glb', () => {
   add(R(1.9, 0.1, 1.05, 0.04), madera, [0, 0.5, 10.4]);
-  [[-0.8, -0.4], [0.8, -0.4], [-0.8, 0.4], [0.8, 0.4]].forEach(([a, b]) => add(new THREE.CylinderGeometry(0.04, 0.03, 0.46, 10), madera, [a, 0.23, 10.4 + b]));
+  [[-0.8, -0.4], [0.8, -0.4], [-0.8, 0.4], [0.8, 0.4]].forEach(([a, b]) => add(new THREE.CylinderGeometry(0.04, 0.03, 0.46, 10), madera, [a, 0.23, 10.4 + b])); }, { alto: 0.55 });
   ['#2f4a6a', '#c3163f', '#efe2d2'].forEach((c, i) => add(R(0.5 - i * 0.04, 0.06, 0.36, 0.01), mat(c, 0.8), [-0.45, 0.585 + i * 0.062, 10.3], { rot: [0, 0.2 * i, 0] }));
   add(new THREE.CylinderGeometry(0.09, 0.12, 0.3, 20), mat('#a9c7e8', 0.3), [0.45, 0.7, 10.45]);
   [[0, 0], [0.07, 0.05], [-0.06, 0.04]].forEach(([a, b], i) => add(new THREE.SphereGeometry(0.06, 12, 10), mat(['#e8607e', '#f2bcc3', '#e8c46a'][i]), [0.45 + a, 0.92 + i * 0.03, 10.45 + b]));
@@ -612,11 +625,11 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const llamaM = new THREE.MeshStandardMaterial({ color: '#ffd28a', emissive: '#ffb347', emissiveIntensity: 1.5 });
   add(new THREE.SphereGeometry(0.022, 10, 8), llamaM, [0.05, 0.68, 10.65], { cast: false });
   /* sillón junto a la mesa, mirando el mar */
-  { const g = new THREE.Group(); g.position.set(-4.8, 0, 11.2); g.rotation.y = 2.35; esc.add(g); const tela = mat('#c98b7b', 1), pata = mat('#6d4a30', 0.6);
+  reemplazar('ArmChair_01.glb', () => { const g = new THREE.Group(); g.position.set(-4.8, 0, 11.2); g.rotation.y = 2.35; esc.add(g); const tela = mat('#c98b7b', 1), pata = mat('#6d4a30', 0.6);
     const pz = (geo, m, p) => { const o = new THREE.Mesh(geo, m); o.position.set(...p); o.castShadow = true; o.receiveShadow = true; g.add(o); };
     pz(R(1.3, 0.4, 1.1, 0.12), tela, [0, 0.55, 0]); pz(R(1.3, 0.9, 0.28, 0.12), tela, [0, 1.0, -0.45]); pz(R(0.24, 0.55, 1.1, 0.1), tela, [-0.62, 0.8, 0]); pz(R(0.24, 0.55, 1.1, 0.1), tela, [0.62, 0.8, 0]);
     pz(R(0.9, 0.16, 0.8, 0.08), mat('#efe2d2', 1), [0, 0.82, 0.05]); pz(R(0.45, 0.4, 0.14, 0.07), mat('#e8c46a', 1), [0.25, 1.05, -0.24]);
-    [[-0.5, -0.4], [0.5, -0.4], [-0.5, 0.4], [0.5, 0.4]].forEach(([a, b]) => pz(new THREE.CylinderGeometry(0.04, 0.03, 0.35, 8), pata, [a, 0.17, b])); }
+    [[-0.5, -0.4], [0.5, -0.4], [-0.5, 0.4], [0.5, 0.4]].forEach(([a, b]) => pz(new THREE.CylinderGeometry(0.04, 0.03, 0.35, 8), pata, [a, 0.17, b])); }, { alto: 1.3, x: -4.8, z: 11.2, giro: 2.35 });
   /* lámpara de pie (sin luz propia; la pantalla se enciende de noche) */
   add(new THREE.CylinderGeometry(0.2, 0.24, 0.05, 20), mat('#3b2a22', 0.5), [-6.6, 0.025, 12.6]);
   add(new THREE.CylinderGeometry(0.02, 0.02, 2.1, 8), mat('#3b2a22', 0.4), [-6.6, 1.05, 12.6]);
@@ -629,13 +642,13 @@ export function crearEscena(canvas, avisar, opts = {}) {
   add(R(0.6, 1.0, 1.6, 0.04), mat('#8a5a3a', 0.65), [7.25, 0.5, 11.2]);
   for (let i = 0; i < 14; i++) add(new THREE.BoxGeometry(0.42, 0.34, 0.025), mat(['#c3163f', '#2f4a6a', '#e8c46a', '#3f6b4f', '#efe2d2', '#5b3a7a', '#d9805b'][i % 7], 0.7), [7.0, 0.25 + (i > 6 ? 0.46 : 0), 10.6 + (i % 7) * 0.17], { rot: [0, Math.PI / 2, (i % 3 - 1) * 0.06] });
   /* mesita con planta junto al sofá */
-  add(new THREE.CylinderGeometry(0.38, 0.38, 0.05, 28), madera, [-6.9, 0.7, 7.3]); add(new THREE.CylinderGeometry(0.05, 0.08, 0.68, 12), madera, [-6.9, 0.34, 7.3]);
+  reemplazar('side_table_01.glb', () => { add(new THREE.CylinderGeometry(0.38, 0.38, 0.05, 28), madera, [-6.9, 0.7, 7.3]); add(new THREE.CylinderGeometry(0.05, 0.08, 0.68, 12), madera, [-6.9, 0.34, 7.3]); }, { alto: 0.725 });
   { const g0 = esc.children.length; planta(-6.9, 7.3, 0.55); esc.children.slice(g0).forEach(o => { o.position.y += 0.72; }); }
   /* cambiar las plantas simples por el modelo real cuando llegue */
-  if (!EST) modelo('/modelos/planta.glb').then(m => PLANTAS.forEach((p, i) => {
+  if (!EST) PLANTAS.forEach((p, i) => modelo('/modelos/' + (i % 2 ? 'potted_plant_04.glb' : 'potted_plant_02.glb')).then(m => {
     const viejos = esc.children.slice(p.desde, p.hasta); const b = new THREE.Box3(); viejos.forEach(o => b.expandByObject(o));
-    ponerModelo(m, { alto: (b.max.y - b.min.y) * 1.25, x: p.x, y: b.min.y, z: p.z, giro: i * 1.7 }); viejos.forEach(o => { o.visible = false; });
-  })).catch(() => {});
+    ponerModelo(m, { alto: (b.max.y - b.min.y) * 1.15, x: p.x, y: b.min.y, z: p.z, giro: i * 1.7 }); viejos.forEach(o => { o.visible = false; });
+  }).catch(() => {}));
   /* cuadros y guirnalda de luces en el muro del mar */
   [[-4.6, 3.4, 1.4, 1.1, '#a9c7e8'], [-4.3, 1.9, 0.8, 0.8, '#f2bcc3'], [4.5, 3.0, 1.2, 1.5, '#e8c46a'], [5.0, 4.6, 0.7, 0.7, '#3f6b4f']].forEach(([x, y, w, h, c]) => {
     add(new THREE.BoxGeometry(w + 0.12, h + 0.12, 0.05), mat('#c99a6b', 0.5), [x, y, 16.32]); add(new THREE.PlaneGeometry(w, h), mat(c, 0.9), [x, y, 16.29], { cast: false, rot: [0, Math.PI, 0] });
@@ -1111,6 +1124,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   requestAnimationFrame(loop);
 
   return {
+    ...(location.hash.includes('prueba') ? { _st: st } : {}), /* solo para pruebas */
     progreso(p) { st.prog = p; },
     latir,
     enfocar(a) { st.foco = a; if (!st.libre) st.yaw = 0; st.yawVel = 0; },
