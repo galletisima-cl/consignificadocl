@@ -3,6 +3,12 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 /* ---------- datos ---------- */
 export const PASOS = [
   { t: 'Nuestro rincón', x: 'Pasa, este lugar lo armé pensando en ti. Lo que brilla en dorado se puede tocar.', b: null },
@@ -83,6 +89,8 @@ function texMadera(base, oscuro, { vetas = 70, nudos = 2, giro = false } = {}) {
   return { map: mk(false), bumpMap: mk(true) };
 }
 let ENV = null;
+/* copias doradas de cada material (para ponerles también las texturas que llegan después) */
+const COPIAS = new WeakMap(); const copias = m => COPIAS.get(m) || (COPIAS.set(m, []), COPIAS.get(m));
 function entorno(ren) { if (!ENV) { const pm = new THREE.PMREMGenerator(ren); ENV = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); } return ENV; }
 const sombraContacto = (w, h, fuerza = 0.35) => {
   const t = lienzo(256, 256, (x, s) => { const g = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g.addColorStop(0, `rgba(40,20,10,${fuerza})`); g.addColorStop(0.55, `rgba(40,20,10,${fuerza * 0.45})`); g.addColorStop(1, 'rgba(40,20,10,0)'); x.fillStyle = g; x.fillRect(0, 0, s, s); });
@@ -132,10 +140,10 @@ const OPUESTO = { manana: 'noche', noche: 'manana', tarde: 'tarde', madrugada: '
 /* avance del sol dentro de un tramo de horas (0 al empezar, 1 al terminar); ?sol=0.5 lo fija para probar */
 const avanceSol = (ini, fin) => { try { const q = new URLSearchParams(location.search).get('sol'); if (q !== null && q !== '') return Math.max(0, Math.min(1, +q)); } catch (e) {} const d = new Date(), h = d.getHours() + d.getMinutes() / 60; return Math.max(0, Math.min(1, (h - ini) / (fin - ini))); };
 const MOMENTOS = {
-  manana: { cielo: ['#2f6fd0', '#6aa6e6', '#bcdcf6'], sol: ['#fff2da', 3.2, [-8, 8, -14]], hemi: ['#fff3e6', '#d4ae86', 1.25], fondo: '#f6e6d6', expo: 1.05, nube: 0.55, lamp: 0, estrellas: 0 },
-  tarde: { cielo: ['#7fa2d8', '#f6c49a', '#ffd6a0'], sol: ['#ffcf8f', 3.6, [9, 5.5, -14]], hemi: ['#ffe2c4', '#c99a6b', 1.0], fondo: '#f3dcc6', expo: 1.05, nube: 0.45, lamp: 0.25, estrellas: 0 },
-  noche: { cielo: ['#070b26', '#24184a', '#5a2e5e'], sol: ['#a9b8ff', 0.75, [-4, 9, -14]], hemi: ['#5a6494', '#3a2a30', 0.42], fondo: '#1c1630', expo: 0.95, nube: 0.08, lamp: 1, estrellas: 1 },
-  madrugada: { cielo: ['#04061a', '#121a40', '#3a3058'], sol: ['#8ea2ff', 0.5, [4, 9, -14]], hemi: ['#3c4878', '#22202c', 0.3], fondo: '#12142a', expo: 0.9, nube: 0.04, lamp: 0.55, estrellas: 1 },
+  manana: { cielo: ['#2f6fd0', '#6aa6e6', '#bcdcf6'], sol: ['#fff2da', 3.2, [-8, 8, -14]], hemi: ['#fff3e6', '#d4ae86', 1.0], fondo: '#f6e6d6', expo: 0.98, nube: 0.55, lamp: 0, estrellas: 0, env: 0.3, vent: ['#e4eeff', 2.2], bloom: 0.15 },
+  tarde: { cielo: ['#7fa2d8', '#f6c49a', '#ffd6a0'], sol: ['#ffcf8f', 3.6, [9, 5.5, -14]], hemi: ['#ffe2c4', '#c99a6b', 0.85], fondo: '#f3dcc6', expo: 1.0, nube: 0.45, lamp: 0.25, estrellas: 0, env: 0.28, vent: ['#ffc48a', 2.2], bloom: 0.22 },
+  noche: { cielo: ['#070b26', '#24184a', '#5a2e5e'], sol: ['#a9b8ff', 0.75, [-4, 9, -14]], hemi: ['#5a6494', '#3a2a30', 0.42], fondo: '#1c1630', expo: 0.95, nube: 0.08, lamp: 1, estrellas: 1, env: 0.1, vent: ['#6d7fe0', 1.1], bloom: 0.55 },
+  madrugada: { cielo: ['#04061a', '#121a40', '#3a3058'], sol: ['#8ea2ff', 0.5, [4, 9, -14]], hemi: ['#3c4878', '#22202c', 0.3], fondo: '#12142a', expo: 0.9, nube: 0.04, lamp: 0.55, estrellas: 1, env: 0.08, vent: ['#5c6cc4', 0.8], bloom: 0.5 },
 };
 const texCieloM = (c, est) => lienzo(256, 512, (x, w, h) => {
   const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, c[0]); g.addColorStop(0.62, c[1]); g.addColorStop(1, c[2]); x.fillStyle = g; x.fillRect(0, 0, w, h);
@@ -216,6 +224,8 @@ export function crearEscena(canvas, avisar, opts = {}) {
   ren.shadowMap.enabled = true; ren.shadowMap.type = movil ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.05; ren.outputColorSpace = THREE.SRGBColorSpace;
   const esc = new THREE.Scene(); esc.background = new THREE.Color('#f6e6d6'); esc.fog = new THREE.Fog('#f6e6d6', 18, 36);
+  /* luz del entorno (IBL): todos los materiales reciben un poco de luz rebotada y reflejos suaves; su fuerza cambia con la hora */
+  esc.environment = entorno(ren); esc.environmentIntensity = 0.4;
   /* cada objeto queda marcado con su estación (userData.est) para poder apagarlo desde el editor */
   let tag = null; const escAdd = esc.add.bind(esc); esc.add = (...o) => { if (tag) o.forEach(x => { x.userData.est = tag; }); return escAdd(...o); };
   const cam = new THREE.PerspectiveCamera(42, 1, 0.1, 80);
@@ -231,6 +241,12 @@ export function crearEscena(canvas, avisar, opts = {}) {
   Object.assign(sol.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 }); sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.02;
   esc.add(sol, sol.target);
   const relleno = new THREE.DirectionalLight('#ffd9c7', 0.6); relleno.position.set(5, 6, 8); esc.add(relleno);
+  /* luz que entra por las ventanas (luces de área): una para las tres ventanas del fondo y otra para el ventanal del mar.
+     Su color y fuerza dependen de lo que se ve afuera (día, atardecer o noche) */
+  RectAreaLightUniformsLib.init();
+  const luzFondo = new THREE.RectAreaLight('#e4eeff', 4, 11, 3.6); luzFondo.position.set(0, 3.4, -4.95); luzFondo.lookAt(0, 3.4, 5); esc.add(luzFondo);
+  const luzMar = new THREE.RectAreaLight('#e4eeff', 4, 3.4, 4.4); luzMar.position.set(0, 3.4, 16.1); luzMar.lookAt(0, 3.4, 0); esc.add(luzMar);
+  const luzGuirnalda = new THREE.PointLight('#ffc27a', 0, 7, 1.8); luzGuirnalda.position.set(0, 5.6, 15.6); esc.add(luzGuirnalda);
 
   /* cuarto */
   /* 4 dic: modelos 3D reales (prueba). Las plantas y el florero se dibujan primero con figuras simples y,
@@ -242,7 +258,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const prepararModelo = (o, esconder = []) => o.traverse(n => { if (!n.isMesh) return; n.castShadow = true; n.receiveShadow = true; n.raycast = () => {};
     const ms = Array.isArray(n.material) ? n.material : [n.material];
     if (ms.some(q => esconder.some(e => (q.name || '').includes(e) || (n.name || '').includes(e)))) { n.visible = false; return; }
-    ms.forEach(q => { if (ENV) { q.envMap = ENV; q.envMapIntensity = 0.5; } }); });
+    ms.forEach(q => { if (ENV) { q.envMap = ENV; q.envMapIntensity = 0.5; } }); }); /* los modelos llevan su propio reflejo fijo: con poca luz del entorno, lo metálico se veía negro */
   /* esconde lo simple sin quitarle los toques: el material queda invisible, pero la pieza sigue ahí para el clic y el brillo */
   const invisible = x => x.traverse(n => { if (!n.isMesh) return; n.castShadow = false;
     n.material = Array.isArray(n.material) ? n.material.map(q => { const c = q.clone(); c.visible = false; return c; }) : Object.assign(n.material.clone(), { visible: false }); });
@@ -293,7 +309,8 @@ export function crearEscena(canvas, avisar, opts = {}) {
     PLANTAS[PLANTAS.length - 1].hasta = esc.children.length;
   };
 
-  const crema = mat('#efe2d2'), blanco = mat('#f8f1e8'), madera = mat('#c99a6b', 0.7);
+  const crema = mat('#efe2d2', 0.92), blanco = mat('#f8f1e8', 0.6), madera = mat('#c99a6b', 0.7), maderaL = mat('#8a5a3a', 0.65);
+  const alfombraM = mat('#f2bcc3', 1), cojinM = mat('#f2bcc3', 1);
   const piso = add(new THREE.PlaneGeometry(16.4, 23), new THREE.MeshStandardMaterial({ map: texPiso(), roughness: 0.8 }), [0, 0, 5.2], { cast: false, rot: [-Math.PI / 2, 0, 0] });
   /* piso y muros reales (texturas de Poly Haven, CC0): parquet en espiga con relieve y brillo, y estuco en los muros.
      Mientras cargan se ve el piso dibujado; si no cargan, se queda ese. */
@@ -303,6 +320,16 @@ export function crearEscena(canvas, avisar, opts = {}) {
       const pm = piso.material; pm.map = rep(d, 6.5, 9, true); pm.normalMap = rep(n, 6.5, 9); pm.roughnessMap = rep(r, 6.5, 9); pm.roughness = 1; pm.normalScale.set(0.8, 0.8); pm.needsUpdate = true;
     }).catch(() => {});
     tl.loadAsync('/modelos/tex/muro_nor.webp').then(n => { [crema, blanco].forEach(m => { m.normalMap = rep(n.clone(), 0.35, 0.35); m.normalScale.set(0.6, 0.6); m.needsUpdate = true; }); }).catch(() => {});
+    /* 4 dic (noche): más texturas reales. Estuco con manchitas suaves en los muros (se mezcla con su color),
+       roble en los muebles dibujados y las vigas, nogal en el librero y el telescopio, bouclé en la alfombra y terciopelo en el cojín de la banca */
+    /* tex: pone las texturas en el material y en sus copias doradas (las piezas que se pueden tocar usan una copia) */
+    const tex = (m, f) => [m, ...copias(m)].forEach(q => { f(q); q.needsUpdate = true; });
+    const cargar = (nombres, fn) => Promise.all(nombres.map(n => tl.loadAsync('/modelos/tex/' + n + '.webp'))).then(fn).catch(() => {});
+    cargar(['pared_det'], ([d]) => { tex(crema, q => { q.map = rep(d, 0.3, 0.3, true); }); tex(blanco, q => { q.map = rep(d.clone(), 0.5, 0.5, true); }); });
+    cargar(['roble_diff', 'roble_rough'], ([d, r]) => tex(madera, q => { q.map = rep(d, 1, 1, true); q.roughnessMap = rep(r, 1, 1); q.roughness = 1; q.color.set('#f4dcc4'); }));
+    cargar(['nogal_diff', 'nogal_nor', 'nogal_rough'], ([d, n, r]) => tex(maderaL, q => { q.map = rep(d, 1, 1, true); q.normalMap = rep(n, 1, 1); q.roughnessMap = rep(r, 1, 1); q.roughness = 0.9; q.color.set('#f0d2bc'); }));
+    cargar(['boucle_det', 'boucle_nor', 'boucle_rough'], ([d, n, r]) => tex(alfombraM, q => { Object.assign(q, { map: rep(d, 14, 14, true), normalMap: rep(n, 14, 14), roughnessMap: rep(r, 14, 14) }); q.normalScale.set(1, 1); }));
+    cargar(['terciopelo_det', 'terciopelo_nor', 'terciopelo_rough'], ([d, n, r]) => tex(cojinM, q => { Object.assign(q, { map: rep(d, 3, 1, true), normalMap: rep(n, 3, 1), roughnessMap: rep(r, 3, 1), roughness: 0.85 }); }));
   }
   const ventanas = [[-4.3, 2.3, 1.1, 3.9], [0, 2.9, 1.0, 4.3], [4.3, 2.3, 1.1, 3.9]];
   const muro = new THREE.Shape(); muro.moveTo(-8, 0); muro.lineTo(8, 0); muro.lineTo(8, 7.5); muro.lineTo(-8, 7.5); muro.lineTo(-8, 0);
@@ -356,7 +383,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   solHalo.scale.set(10, 10, 1); const solFondo = new THREE.Group(); solFondo.add(solHalo, solDisco); solFondo.position.set(1.4, 0, -21.6); solFondo.visible = false; esc.add(solFondo);
 
   /* alfombra y plantas */
-  add(new THREE.CylinderGeometry(2.3, 2.3, 0.03, 48), mat('#f2bcc3', 1), [-1.6, 0.015, 0.7], { cast: false });
+  add(new THREE.CylinderGeometry(2.3, 2.3, 0.03, 48), alfombraM, [-1.6, 0.015, 0.7], { cast: false });
   if (!TEMP) planta(-6.6, -4.2, 1.6); /* con ambiente, ese rincón lo ocupa el arbolito o la tabla de surf */
   planta(6.7, -4.0, 1.3); planta(-6.8, 3.6, 1.1);
 
@@ -524,7 +551,6 @@ export function crearEscena(canvas, avisar, opts = {}) {
 
   tag = 'librero'; /* librero con libros */
   const librero = new THREE.Group(); librero.position.set(7.62, 0, -1.7); librero.rotation.y = Math.PI / 2; esc.add(librero);
-  const maderaL = mat('#8a5a3a', 0.65);
   const LW = 2.2, LH = 2.6, LD = 0.42;
   const pieza = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), maderaL); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; m.userData.accion = 'librero'; librero.add(m); clic.push(m); return m; };
   pieza(LW, LH, 0.03, 0, LH / 2, LD / 2 - 0.015);
@@ -690,7 +716,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const pantallaPie = new THREE.MeshStandardMaterial({ color: '#f6e3c7', roughness: 0.9, emissive: '#ffc27a', emissiveIntensity: 0, side: THREE.DoubleSide });
   add(new THREE.CylinderGeometry(0.22, 0.34, 0.4, 28, 1, true), pantallaPie, [-6.6, 2.25, 12.6]);
   /* banca bajo el ventanal con cojines */
-  add(R(3.8, 0.45, 0.8, 0.06), blanco, [0, 0.23, 15.75]); add(R(3.6, 0.14, 0.72, 0.06), mat('#f2bcc3', 1), [0, 0.52, 15.75]);
+  add(R(3.8, 0.45, 0.8, 0.06), blanco, [0, 0.23, 15.75]); add(R(3.6, 0.14, 0.72, 0.06), cojinM, [0, 0.52, 15.75]);
   reemplazar('throw_pillows_01.glb', () => [[-1.2, '#efe2d2'], [-0.4, '#e8c46a']].forEach(([x, c], i) => add(R(0.55, 0.45, 0.16, 0.08), mat(c, 1), [x, 0.82, 15.95], { rot: [-0.25, (i - 1) * 0.2, 0] })), { alto: 0.5, giro: Math.PI });
   reemplazar('throw_pillows_01.glb', () => add(R(0.55, 0.45, 0.16, 0.08), mat('#a9c7e8', 1), [1.1, 0.82, 15.95], { rot: [-0.25, 0.2, 0] }), { alto: 0.5, giro: Math.PI + 0.3 });
   /* mueble de discos (estantería baja con fundas de colores) */
@@ -924,7 +950,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     return { k, g, halo, chis, e: f.e };
   });
   /* brillo dorado en los materiales que se pueden tocar */
-  clic.forEach(o => { if (!o.userData.sinDorado && o.material && o.material.emissive && !o.material.userData.dorado) { o.material = o.material.clone(); o.material.userData.dorado = true; o.material.emissive = new THREE.Color('#ffb84a'); } });
+  clic.forEach(o => { if (!o.userData.sinDorado && o.material && o.material.emissive && !o.material.userData.dorado) { const orig = o.material; o.material = orig.clone(); copias(orig).push(o.material); o.material.userData.dorado = true; o.material.emissive = new THREE.Color('#ffb84a'); } });
 
   /* polvo en la luz */
   const nP = movil ? 160 : 300, pos = new Float32Array(nP * 3);
@@ -961,6 +987,28 @@ export function crearEscena(canvas, avisar, opts = {}) {
 
   const nubesMat = nubeM;
   let momentoActual = null;
+  /* acabado de cámara (postproceso): brillo suave alrededor de las luces (bloom), viñeta en las esquinas,
+     un poco más de contraste y grano de película muy leve. No en el modo estudio (fotos con fondo transparente) */
+  const fx = EST || /[?&]fx=0/.test(location.search) ? null : (() => { /* ?fx=0 lo apaga para comparar */
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: movil ? 2 : 4 });
+    const c = new EffectComposer(ren, rt);
+    c.addPass(new RenderPass(esc, cam));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.55, 1.05); c.addPass(bloom);
+    c.addPass(new OutputPass());
+    const acabado = new ShaderPass({
+      uniforms: { tDiffuse: { value: null }, t: { value: 0 }, vig: { value: 0.55 }, grano: { value: movil ? 0.025 : 0.03 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform sampler2D tDiffuse; uniform float t, vig, grano; varying vec2 vUv;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        void main(){ vec4 c = texture2D(tDiffuse, vUv); vec2 d = vUv - 0.5;
+          c.rgb *= 1.0 - dot(d, d) * vig;
+          c.rgb = clamp((c.rgb - 0.5) * 1.05 + 0.5, 0.0, 1.0);
+          c.rgb += (h(vUv * 917.0 + fract(t) * 61.0) - 0.5) * grano;
+          gl_FragColor = c; }`,
+    });
+    c.addPass(acabado);
+    return { c, bloom, acabado };
+  })();
   const aplicarMomento = m => {
     const M = MOMENTOS[m] || MOMENTOS.manana; momentoActual = m;
     marMat.map.dispose(); marMat.map = texMar(MOMENTOS[OPUESTO[m] || 'noche'], m === 'tarde' ? avanceSol(16, 20) : null); marMat.needsUpdate = true; st.marHora = Date.now();
@@ -977,10 +1025,16 @@ export function crearEscena(canvas, avisar, opts = {}) {
     nubesMat.emissiveIntensity = M.nube; nubesMat.color.set(M.estrellas ? '#4a4f78' : '#ffffff');
     pantallaPie.emissiveIntensity = M.lamp * 1.2; focoM.emissiveIntensity = 0.4 + M.lamp * 1.6; llamaM.emissiveIntensity = 1.2 + M.lamp;
     lamparas.forEach(l => { l.luz.intensity = M.lamp * 9; l.pantallaM.emissiveIntensity = M.lamp * 1.3; });
+    /* luz rebotada, luz de las ventanas (el ventanal del mar muestra la hora opuesta) y brillo de las luces */
+    esc.environmentIntensity = M.env;
+    luzFondo.color.set(M.vent[0]); luzFondo.intensity = M.vent[1];
+    { const O = MOMENTOS[OPUESTO[m] || 'noche']; luzMar.color.set(m === 'tarde' ? M.vent[0] : O.vent[0]); luzMar.intensity = (m === 'tarde' ? M.vent[1] : O.vent[1]) * 0.9; }
+    luzGuirnalda.intensity = M.lamp * 3;
+    if (fx) fx.bloom.strength = M.bloom;
     if (AMB) AMB.momento(M, m);
   };
   aplicarMomento((() => { try { const q = new URLSearchParams(location.search).get('hora'); if (q && MOMENTOS[q]) return q; } catch (e) {} return momentoDeHora(); })());
-  const tamano = () => { const w = canvas.clientWidth, h = canvas.clientHeight; ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 62 : 42; cam.updateProjectionMatrix(); };
+  const tamano = () => { const w = canvas.clientWidth, h = canvas.clientHeight; ren.setSize(w, h, false); if (fx) { fx.c.setPixelRatio(ren.getPixelRatio()); fx.c.setSize(w, h); } cam.aspect = w / h; cam.fov = w < h ? 62 : 42; cam.updateProjectionMatrix(); };
   tamano(); window.addEventListener('resize', tamano);
 
   /* tocar */
@@ -1160,7 +1214,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
       r.agS.rotation.z = -sg / 60 * Math.PI * 2; r.agM.rotation.z = -mi / 60 * Math.PI * 2; r.agH.rotation.z = -ho / 12 * Math.PI * 2; }
     if (st.deco) { st.deco.aro1.rotation.z = t * 0.2; st.deco.aro2.rotation.z = -t * 0.12; st.deco.pts.forEach((m, i) => { m.position.y += Math.sin(t + i) * 0.0015; }); }
     if (EST && ++EST.n === 45) fotoEstudio();
-    if (!st.pausa) ren.render(esc, cam);
+    if (!st.pausa) { if (fx) { fx.acabado.uniforms.t.value = t; fx.c.render(dt); } else ren.render(esc, cam); }
     if (!listo) { listo = true; avisar('listo'); }
     requestAnimationFrame(loop);
   };
