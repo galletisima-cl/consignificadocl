@@ -235,6 +235,59 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .flecha{background:rgba(30,10,22,.5);box-shadow:0 0 0 1px rgba(255,255,255,.28),0 4px 12px rgba(0,0,0,.3)}
 .marca{color:#FBEAD8;text-shadow:0 1px 3px rgba(0,0,0,.75),0 0 12px rgba(0,0,0,.45)}
 .marca .mano{color:#FFB25C}
+/* ===== 4 dic: guía (la llave), play en la barra, cerrar en las hojas, tocadiscos ===== */
+.burbuja-play{display:none!important}
+.herr:disabled{opacity:.45}
+.herr-play .play-ico{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:linear-gradient(145deg,#FF9A3C,#B05A08);color:#fff;padding-left:1px;box-shadow:0 2px 6px rgba(176,90,8,.4)}
+.herr-play.on .play-ico{background:#2b2b33;padding:0}
+.herr-llave .llave-ico{display:block;line-height:0;transform-origin:60% 30%}
+.herr-llave.on,.herr-play.on{background:rgba(176,90,8,.14);color:#3b0a1c}
+/* hojas: se pueden desplazar si el texto es largo y siempre tienen una ✕ visible arriba */
+.hoja{position:relative;max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.cerrar-x{position:sticky;top:-10px;float:right;z-index:3;margin:-12px -10px 4px 8px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(59,26,26,.78);color:#fff;font-size:16px;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+.cerrar-x:active{transform:scale(.92)}
+/* guía */
+.guia-velo{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(transparent 30%,rgba(30,10,18,.55))}
+.guia{position:relative;width:min(100%,440px);max-height:calc(100dvh - 90px);display:flex;flex-direction:column;padding:20px 18px 14px;border-radius:24px;color:#3b1a1a;
+  background:radial-gradient(ellipse at 15% 0%,rgba(255,214,150,.55),transparent 55%),linear-gradient(#fffaf2,#f6e7d2);box-shadow:0 24px 50px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.7) inset}
+.guia .cerrar-x{position:absolute;top:10px;right:10px;margin:0;float:none}
+.guia-llave{position:absolute;left:14px;top:-46px;filter:drop-shadow(0 8px 12px rgba(138,76,14,.35))}
+.llave-ojo{animation:parpadeo 4s infinite;transform-origin:center;transform-box:fill-box}
+@keyframes parpadeo{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.guia-globo{margin-top:22px;overflow-y:auto;min-height:0;flex:1}
+.guia-tit{margin:0 0 6px;font:700 30px/1.05 Caveat,cursive;color:#8A4306}
+.guia-txt{font:500 15.5px/1.5 Mulish,sans-serif}.guia-txt b{color:#8A4306}
+.g-brillo{font-size:20px}
+.g-lista{list-style:none;margin:0;padding:0;display:grid;gap:7px}.g-lista li{display:flex;gap:10px;align-items:flex-start}.g-lista span{width:24px;flex:none;text-align:center}
+.g-sub{margin:0 0 8px}
+.g-objetos{display:grid;gap:6px}
+.g-obj{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px;text-align:left;padding:9px 12px;border-radius:12px;border:1px solid rgba(176,90,8,.25);background:rgba(255,255,255,.7);color:inherit;font:inherit;cursor:pointer}
+.g-obj b{font-size:14.5px}.g-obj small{grid-column:1;font-size:12.5px;opacity:.75}.g-obj span{grid-column:2;grid-row:1/3;color:#B05A08;font-weight:800}
+.g-obj:active{transform:scale(.98)}
+.guia-pie{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap}
+.guia-puntos{display:flex;gap:5px}.guia-puntos i{width:7px;height:7px;border-radius:50%;background:rgba(138,67,6,.22);transition:all .2s}.guia-puntos i.on{width:18px;border-radius:4px;background:#B05A08}
+.guia-botones{display:flex;gap:8px;margin-left:auto}
+/* tocadiscos: vinilo girando + lista */
+.hoja-disco{width:min(94vw,440px)}
+.vinilo-caja{position:relative;width:150px;height:150px;margin:4px auto 12px}
+.vinilo{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#2a2a2e 0 30%,#111 31% 100%);box-shadow:0 10px 24px rgba(0,0,0,.35);animation:girar 2.2s linear infinite}
+.vinilo-surcos{position:absolute;inset:6px;border-radius:50%;background:repeating-radial-gradient(circle,rgba(255,255,255,.06) 0 1px,transparent 1px 4px),conic-gradient(from 20deg,transparent 0 40deg,rgba(255,255,255,.14) 55deg,transparent 75deg 220deg,rgba(255,255,255,.1) 235deg,transparent 255deg)}
+.vinilo-etiqueta{position:absolute;inset:36%;border-radius:50%;background:radial-gradient(circle,#fff 0 9%,#E0335A 10% 100%);display:grid;place-items:center;font:800 13px Mulish,sans-serif;color:#fff}
+.vinilo-etiqueta span{transform:translateY(-14px)}
+.brazo{position:absolute;right:-18px;top:-6px;width:12px;height:96px;border-radius:6px;background:linear-gradient(90deg,#d9d9de,#9a9aa3);transform-origin:50% 8px;transform:rotate(24deg);box-shadow:0 4px 8px rgba(0,0,0,.25)}
+.brazo::after{content:"";position:absolute;bottom:-6px;left:-4px;width:20px;height:16px;border-radius:4px;background:#5a5a63}
+@keyframes girar{to{transform:rotate(360deg)}}
+.canciones{display:grid;gap:6px;margin:0 0 10px;max-height:34dvh;overflow-y:auto}
+.cancion{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:12px;border:1px solid rgba(176,90,8,.2);background:rgba(255,255,255,.6);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.cancion.on{border-color:#B05A08;background:rgba(255,154,60,.16)}
+.cancion-n{width:26px;flex:none;text-align:center;font:800 14px Mulish,sans-serif;color:#8A4306}
+.cancion-t{display:flex;flex-direction:column;min-width:0}.cancion-t b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cancion-t small{font-size:12px;opacity:.7}
+.eq{display:inline-flex;align-items:flex-end;gap:2px;height:16px}.eq i{width:4px;border-radius:2px;background:#B05A08;animation:eq .9s ease-in-out infinite}.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}
+@keyframes eq{0%,100%{height:4px}50%{height:16px}}
+@media (prefers-reduced-motion:reduce){.vinilo,.eq i,.llave-ojo{animation:none}}
+.fondo .guia-velo{display:none!important}
+body:has(.cinta-prueba) .guia-velo{padding-bottom:calc(env(safe-area-inset-bottom) + 58px)}
+.manuscrita.con-saludo::first-line{font-weight:700;color:#8A4306;font-size:1.25em}
 </style>
 </head>
 <body>

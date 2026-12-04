@@ -5,6 +5,7 @@ import { MotionConfig, motion, AnimatePresence } from 'motion/react';
 import { RECUERDOS, NOTAS, MENSAJES, cajaDeMusica, crearEscena } from './rincon3d.js';
 import { TiempoJuntos, Telescopio, Planner, Consola } from './extras4.jsx';
 import { Cabina } from './cabina.jsx';
+import { Guia, LlaveIco, Vinilo, ListaCanciones } from './guia.jsx';
 
 /* ---------- datos del regalo ---------- */
 const CIUDADES = { arica: 'Arica', antofagasta: 'Antofagasta', laserena: 'La Serena', valparaiso: 'Valparaíso', santiago: 'Santiago', concepcion: 'Concepción', temuco: 'Temuco', puertomontt: 'Puerto Montt', puntaarenas: 'Punta Arenas' };
@@ -281,6 +282,9 @@ function App({ G }) {
   const [intro, setIntro] = useState(!SIN_INTRO);
   const [tour, setTour] = useState(-1);
   const [wrap, setWrap] = useState(false);
+  /* la llave: guía que presenta el cuarto (se abre sola la primera vez que quien recibe entra) */
+  const [guia, setGuia] = useState(-1);
+  const abrirGuia = () => { setMas(false); setModal(null); setFoco(null); detenerTourRef.current && detenerTourRef.current(); setGuia(0); };
   const [desb, setDesb] = useState(() => !G.slug || G.juegos || G.soy === 'de' || !G.qs.length || G.ocultas.includes('sorpresa') || !!leer('amor-ok-' + G.slug));
   /* cabina telefónica: queda con candado hasta cerrar la estación del corazón ya resuelta (quien regala la ve siempre abierta, con sus mensajes) */
   const [cabOk, setCabOk] = useState(() => G.soy === 'de' || G.cabina || !!leer('amor-cabina-' + (G.slug || 'muestra')));
@@ -327,6 +331,7 @@ function App({ G }) {
     luego(seguir, DUR[k] || 6000);
   };
   const detenerTour = () => { limpiarT(); esc.current && esc.current.detenerRecorrido(); };
+  const detenerTourRef = useRef(null); detenerTourRef.current = detenerTour;
   /* si la página queda en segundo plano (otra app, pantalla bloqueada), el recorrido se detiene: las animaciones no corren ahí y quedarían a medias */
   useEffect(() => { const v = () => { if (document.hidden && esc.current && esc.current.enRecorrido()) detenerTour(); }; document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v); }, []);
   const desbloquear = () => {
@@ -409,6 +414,9 @@ function App({ G }) {
   }, []);
 
   const [leidos, setLeidos] = useState(0);
+  const modalRef = useRef(null); modalRef.current = modal;
+  useEffect(() => { if (!listo || intro || AUTO || G.vista || G.soy === 'de' || location.hash === '#cabina') return;
+    const k = 'amor-guia-' + (G.slug || 'muestra'); if (leer(k)) return; guardar(k, '1'); const t = setTimeout(() => { if (!modalRef.current && !(esc.current && esc.current.enRecorrido())) setGuia(0); }, 900); return () => clearTimeout(t); }, [listo, intro]);
   /* el aviso de la cabina abre /amor/cuarto/?r=…#cabina: al terminar la llegada va directo a la cabina */
   useEffect(() => { if (listo && !intro && location.hash === '#cabina') { history.replaceState(null, '', location.pathname + location.search); setTimeout(irCabina, 600); } }, [listo, intro]);
   const cerrar = () => { if (modal && modal.tipo === 'corazon' && desb && !cabOkRef.current) setTimeout(desbloquearCabina, 400); if (modal && modal.tipo === 'cabina' && esc.current) esc.current.cabinaPuerta(false);
@@ -442,21 +450,19 @@ function App({ G }) {
           </motion.div>
         </motion.div>
       )}</AnimatePresence>
-      <AnimatePresence>{wrap && <Wrapped G={G} onCerrar={fin => { setWrap(false); if (esc.current) esc.current.pausarRecorrido(false); }} />}</AnimatePresence>
-      {/* burbuja de PLAY que flota en la orilla izquierda: recorrido automático */}
-      <AnimatePresence>{listo && !AUTO && (tour >= 0 || !modal) && (
-        <motion.button className={'burbuja-play' + (tour >= 0 ? ' stop' : '')} aria-label={tour >= 0 ? 'Detener el recorrido' : 'Recorrido automático'} onClick={() => tour >= 0 ? detenerTour() : iniciarTour()}
-          initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1, y: [0, -14, 0] }} exit={{ opacity: 0, scale: 0.4 }}
-          transition={{ opacity: { duration: 0.3 }, scale: { type: 'spring', stiffness: 260, damping: 14 }, y: { duration: 2.6, repeat: Infinity, ease: 'easeInOut' } }}
-          whileTap={{ scale: 0.88 }}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>{tour >= 0 ? <rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor" /> : <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />}</svg></motion.button>
-      )}</AnimatePresence>
-      {/* barra de herramientas a la altura del logo */}
+      <AnimatePresence>{wrap && <Wrapped G={G} onCerrar={fin => { setWrap(false); if (esc.current) { esc.current.persiana(false); esc.current.pausarRecorrido(false); } }} />}</AnimatePresence>
+      {/* barra de herramientas a la altura del logo: guía (la llave), recorrido automático (play), mover con el celular y más */}
       <div className="herramientas" role="toolbar" aria-label="Herramientas del cuarto">
+        {!AUTO && <button className={'herr herr-llave' + (guia >= 0 ? ' on' : '')} onClick={() => guia >= 0 ? setGuia(-1) : abrirGuia()} aria-label="La llave: tu guía del cuarto"><LlaveIco /><small>Guía</small></button>}
+        {!AUTO && <button className={'herr herr-play' + (tour >= 0 ? ' on' : '')} disabled={!listo} onClick={() => tour >= 0 ? detenerTour() : iniciarTour()} aria-label={tour >= 0 ? 'Detener el recorrido' : 'Recorrido automático'}>
+          <span className="play-ico"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>{tour >= 0 ? <rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor" /> : <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />}</svg></span><small>{tour >= 0 ? 'Detener' : 'Recorrido'}</small></button>}
         <button className={'herr' + (giro ? ' on' : '')} onClick={alternarGiro} aria-pressed={giro} aria-label="Mover con el celular"><span>📱</span><small>{giro ? 'Moviendo' : 'Mover'}</small></button>
         {G.slug && !G.vista && <button className="herr" onClick={() => setMas(true)} aria-label="Más opciones"><span>☰</span><small>Más</small></button>}
       </div>
-      {listo && <Flechas esc={esc} oculto={!!foco || !!modal || tour >= 0} />}
-      <AnimatePresence>{(avisoGiro || (pista && listo && tour < 0) || (foco && !modal && tour < 0)) && <motion.div className="pista" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>{avisoGiro || (foco ? 'Toca otra vez para abrir · toca fuera para volver' : 'Desliza para girar · arriba o abajo para caminar · toca el piso para ir ahí · toca lo dorado')}</motion.div>}</AnimatePresence>
+      {listo && <Flechas esc={esc} oculto={!!foco || !!modal || tour >= 0 || guia >= 0} />}
+      <AnimatePresence>{guia >= 0 && <Guia paso={guia} setPaso={setGuia} G={G} ests={ESTS} cabina={G.soy !== 'de' && !G.apagadas.includes('cabina')}
+        onIr={k => { setGuia(-1); if (!esc.current) return; esc.current.enfocar(k); setFoco(k); }} onRecorrido={() => { setGuia(-1); iniciarTour(); }} />}</AnimatePresence>
+      <AnimatePresence>{(avisoGiro || (pista && listo && tour < 0 && guia < 0) || (foco && !modal && tour < 0)) && <motion.div className="pista" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>{avisoGiro || (foco ? 'Toca otra vez para abrir · toca fuera para volver' : 'Desliza para girar · arriba o abajo para caminar · toca el piso para ir ahí · toca lo dorado')}</motion.div>}</AnimatePresence>
 
       <AnimatePresence>
         {modal && (
@@ -502,14 +508,21 @@ function App({ G }) {
                 </form>}
               </motion.div>
             ) : (
-              <motion.div className={"hoja" + (modal.tipo === "calendario" ? " ancha" : "")} onClick={e => e.stopPropagation()} initial={{ y: 80, scale: 0.6, rotate: -6, opacity: 0 }} animate={{ y: 0, scale: 1, rotate: -1, opacity: 1 }} exit={{ y: 40, opacity: 0, scale: 0.9 }} transition={{ type: 'spring', stiffness: 140, damping: 15 }}>
-                {modal.tipo === 'carta' && <><p className="saludo">{G.para}:</p><p className="manuscrita" style={{ whiteSpace: 'pre-wrap' }}>{G.carta != null ? (G.carta || 'Todavía no hay una carta aquí.') : 'Hay días en que pienso en todo lo que hemos caminado y me da risa lo nerviosos que estábamos al principio. Gracias por las tardes largas y por quedarte cuando era difícil. No sé qué viene, pero sé con quién quiero verlo.'}</p><p className="firma">{G.de}</p></>}
+              <motion.div className={"hoja" + (modal.tipo === "calendario" ? " ancha" : "") + (modal.tipo === "lista" ? " hoja-disco" : "")} onClick={e => e.stopPropagation()} initial={{ y: 80, scale: 0.6, rotate: -6, opacity: 0 }} animate={{ y: 0, scale: 1, rotate: -1, opacity: 1 }} exit={{ y: 40, opacity: 0, scale: 0.9 }} transition={{ type: 'spring', stiffness: 140, damping: 15 }}>
+                {modal.tipo !== 'avisoCabina' && <button className="cerrar-x" onClick={cerrar} aria-label="Cerrar">✕</button>}
+                {modal.tipo === 'carta' && (() => {
+                  /* las plantillas ya traen el saludo («Ana:») y la firma: si la carta los trae, no se repiten */
+                  const txt = G.carta != null ? (G.carta || 'Todavía no hay una carta aquí.') : 'Hay días en que pienso en todo lo que hemos caminado y me da risa lo nerviosos que estábamos al principio. Gracias por las tardes largas y por quedarte cuando era difícil. No sé qué viene, pero sé con quién quiero verlo.';
+                  const lineas = txt.trim().split('\n'), conSaludo = /^[^\n]{1,40}:\s*$/.test(lineas[0]), conFirma = !!G.de && lineas[lineas.length - 1].trim() === G.de.trim();
+                  return <>{!conSaludo && <p className="saludo">{G.para}:</p>}<p className={'manuscrita' + (conSaludo ? ' con-saludo' : '')} style={{ whiteSpace: 'pre-wrap' }}>{txt}</p>{!conFirma && <p className="firma">{G.de}</p>}</>;
+                })()}
                 {modal.tipo === 'corazon' && <Corazon G={G} desbloqueado={desb} onListo={desbloquear} />}
                 {modal.tipo === 'cancion' && <><p className="saludo">Nuestra canción</p>{spotify(G.cancion) ? <iframe className="embed-cancion" src={spotify(G.cancion)} allow="encrypted-media; autoplay" title="Canción" /> : <iframe className="embed-cancion yt" src={`https://www.youtube-nocookie.com/embed/${idYoutube(G.cancion)}?autoplay=1&playsinline=1`} allow="autoplay; encrypted-media" title="Canción" />}</>}
                 {modal.tipo === 'sinvoz' && <><p className="saludo">La radiocasetera</p><p>Todavía no hay un mensaje de voz en este regalo.</p></>}
                 {modal.tipo === 'sinlista' && <><p className="saludo">El tocadiscos</p><p>Todavía no hay canciones en este regalo.</p></>}
                 {modal.tipo === 'lista' && <><p className="saludo">Nuestra lista</p>
-                  <div className="pistas">{G.canciones.map((u, k) => <button key={k} className={'pista-n' + (k === modal.i ? ' on' : '')} onClick={() => setModal({ tipo: 'lista', i: k })}>{k + 1}</button>)}</div>
+                  <Vinilo i={modal.i} />
+                  <ListaCanciones urls={G.canciones} i={modal.i} onElegir={k => setModal({ tipo: 'lista', i: k })} />
                   <AnimatePresence mode="wait"><motion.div key={modal.i} initial={{ opacity: 0, rotate: -8, scale: 0.9 }} animate={{ opacity: 1, rotate: 0, scale: 1 }} exit={{ opacity: 0, rotate: 8, scale: 0.9 }} transition={{ duration: 0.3 }}>
                     {spotify(G.canciones[modal.i]) ? <iframe className="embed-cancion" src={spotify(G.canciones[modal.i])} allow="encrypted-media; autoplay" title={'Canción ' + (modal.i + 1)} /> : <iframe className="embed-cancion yt" src={`https://www.youtube-nocookie.com/embed/${idYoutube(G.canciones[modal.i])}?playsinline=1`} allow="autoplay; encrypted-media" title={'Canción ' + (modal.i + 1)} />}
                   </motion.div></AnimatePresence>

@@ -761,7 +761,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   FOCOS.cuadro = { c: [-7.8, 2.75, 0.4], p: [-4.0, 2.7, 0.4], e: 2.3 };
   FOCOS.cabina = { c: [6.55, 1.7, 15.4], p: [4.75, 2.1, 12.25], e: 2.6 }; /* fuera del recorrido (ESTACIONES de cuarto.jsx no la incluye) */
   { const v = new THREE.Vector3(0, 0.52, -0.47).applyAxisAngle(new THREE.Vector3(0, 1, 0), 1.06).add(new THREE.Vector3(5.7, 0.75, 3.2)); const f = new THREE.Vector3(0, 0, -3.0).applyAxisAngle(new THREE.Vector3(0, 1, 0), 1.06).add(v); FOCOS.tv = { c: v.toArray(), p: [f.x, f.y + 0.35, f.z], e: 1.9 }; }
-  const auraT = lienzo(128, 128, x => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,226,140,.55)'); g.addColorStop(0.45, 'rgba(255,196,80,.28)'); g.addColorStop(1, 'rgba(255,180,60,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+  const auraT = lienzo(128, 128, x => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,230,150,.75)'); g.addColorStop(0.45, 'rgba(255,198,84,.4)'); g.addColorStop(1, 'rgba(255,180,60,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
   const destelloT = lienzo(64, 64, x => { x.translate(32, 32); const g = x.createRadialGradient(0, 0, 0, 0, 0, 30); g.addColorStop(0, 'rgba(255,250,220,1)'); g.addColorStop(1, 'rgba(255,210,110,0)'); x.fillStyle = g; x.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 6 : 30, a = i * Math.PI / 4; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.fill(); });
   const OFF = new Set(opts.apagadas || []);
   const estDe = o => { while (o) { if (o.userData && o.userData.est) return o.userData.est; o = o.parent; } return null; };
@@ -984,11 +984,12 @@ export function crearEscena(canvas, avisar, opts = {}) {
     const pulso = 0.5 + 0.5 * Math.sin(t * 2.4);
     auras.forEach(a => {
       const activo = st.foco === a.k, otro = st.foco && !activo;
-      a.halo.material.opacity = otro ? 0.12 : (activo ? 0.5 + pulso * 0.15 : 0.45 + pulso * 0.35);
-      a.halo.scale.setScalar(a.e * (activo ? 1.15 + pulso * 0.08 : 1 + pulso * 0.06));
-      a.chis.forEach((d, i) => { const u = d.userData, an = t * 0.8 + u.f; d.position.set(Math.cos(an) * u.r, Math.sin(t * 1.6 + u.f) * u.r * 0.6, Math.sin(an) * u.r); const tw = Math.max(0, Math.sin(t * 3 + u.f * 2)); d.scale.setScalar(a.e * 0.09 * (0.4 + tw)); d.material.opacity = otro ? 0.1 : tw; });
+      /* 4 dic: más brillo en lo que se puede tocar (halo más fuerte y grande, chispas más grandes, material más encendido) */
+      a.halo.material.opacity = otro ? 0.12 : (activo ? 0.65 + pulso * 0.2 : 0.62 + pulso * 0.38);
+      a.halo.scale.setScalar(a.e * (activo ? 1.3 + pulso * 0.1 : 1.18 + pulso * 0.1));
+      a.chis.forEach((d, i) => { const u = d.userData, an = t * 0.8 + u.f; d.position.set(Math.cos(an) * u.r, Math.sin(t * 1.6 + u.f) * u.r * 0.6, Math.sin(an) * u.r); const tw = Math.max(0, Math.sin(t * 3 + u.f * 2)); d.scale.setScalar(a.e * 0.12 * (0.45 + tw)); d.material.opacity = otro ? 0.1 : Math.min(1, tw * 1.2); });
     });
-    clic.forEach(o => { if (o.material.userData && o.material.userData.dorado) o.material.emissiveIntensity = (st.foco === o.userData.accion ? 0.06 : 0.02) + pulso * 0.05; });
+    clic.forEach(o => { if (o.material.userData && o.material.userData.dorado) o.material.emissiveIntensity = (st.foco === o.userData.accion ? 0.16 : 0.07) + pulso * 0.13; });
     /* polvo y nubes */
     const pa = pg.attributes.position.array; for (let i = 0; i < nP; i++) { pa[i * 3 + 1] += Math.sin(t * 0.5 + i) * 0.0015; pa[i * 3] += 0.0012; if (pa[i * 3] > 6) pa[i * 3] = -6; } pg.attributes.position.needsUpdate = true;
     nubes.forEach((g, i) => { g.position.x += dt * 0.15 * (1 + i * 0.2); if (g.position.x > 16) g.position.x = -16; });
