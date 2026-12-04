@@ -117,14 +117,23 @@ function Plantillas({ D, onUsar }) {
 
 /* con el teclado abierto se esconden la imagen, el título del rincón y la navegación, para que se vean los campos */
 function useTeclado() {
+  /* Antes bastaba con enfocar un campo. En iPhone, el teclado se cierra sin que el campo pierda el foco
+     (al tocar un interruptor o arrastrar), y la pantalla quedaba "colgada" sin imagen ni navegación.
+     Ahora el modo teclado exige campo enfocado Y teclado visible (la ventana visible se achica). */
   useEffect(() => {
-    const esTexto = el => el && (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || (el.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'file', 'range'].includes(el.type)));
-    let t = 0;
-    const en = e => { if (!esTexto(e.target)) return; clearTimeout(t); document.body.classList.add('teclado');
-      setTimeout(() => { try { e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) {} }, 320); };
-    const sal = () => { clearTimeout(t); t = setTimeout(() => { if (!esTexto(document.activeElement)) document.body.classList.remove('teclado'); }, 120); };
-    document.addEventListener('focusin', en); document.addEventListener('focusout', sal);
-    return () => { document.removeEventListener('focusin', en); document.removeEventListener('focusout', sal); document.body.classList.remove('teclado'); };
+    const vv = window.visualViewport;
+    const esTexto = el => el && (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || (el.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'file', 'range', 'date', 'time', 'datetime-local', 'month'].includes(el.type)));
+    let alto = vv ? vv.height : innerHeight, ancho = innerWidth, t = 0;
+    const tecladoVisible = () => { if (!vv) return true; if (Math.abs(innerWidth - ancho) > 40) { ancho = innerWidth; alto = vv.height; } alto = Math.max(alto, vv.height); return vv.height < alto * 0.8; };
+    const poner = () => {
+      const on = esTexto(document.activeElement) && tecladoVisible();
+      const antes = document.body.classList.contains('teclado'); document.body.classList.toggle('teclado', on);
+      if (on && !antes) { const el = document.activeElement; setTimeout(() => { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) {} }, 120); }
+    };
+    const luego = () => { clearTimeout(t); t = setTimeout(poner, 150); };
+    document.addEventListener('focusin', luego); document.addEventListener('focusout', luego);
+    vv && vv.addEventListener('resize', luego); addEventListener('resize', luego);
+    return () => { clearTimeout(t); document.removeEventListener('focusin', luego); document.removeEventListener('focusout', luego); vv && vv.removeEventListener('resize', luego); removeEventListener('resize', luego); document.body.classList.remove('teclado'); };
   }, []);
 }
 
