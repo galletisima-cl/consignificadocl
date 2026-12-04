@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 /* ---------- datos ---------- */
 export const PASOS = [
   { t: 'Nuestro rincón', x: 'Pasa, este lugar lo armé pensando en ti. Lo que brilla en dorado se puede tocar.', b: null },
@@ -61,6 +62,30 @@ export function cajaDeMusica() {
 
 /* ---------- texturas ---------- */
 function lienzo(w, h, dibujar) { const c = document.createElement('canvas'); c.width = w; c.height = h; dibujar(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+/* ===== 4 dic: rincón de prueba "menos geométrico" (mueble, tocadiscos y reloj) =====
+   Madera con veta y relieve dibujados en un canvas (no pesa nada), reflejos de un cuarto virtual (RoomEnvironment,
+   solo en estos materiales) y sombras de contacto suaves pintadas en un plano. Todo se calcula UNA vez, no en cada cuadro. */
+const rnd = (a => () => (a = (a * 16807) % 2147483647) / 2147483647)(7);
+function texMadera(base, oscuro, { vetas = 70, nudos = 2, giro = false } = {}) {
+  const dibujar = (x, w, h, relieve) => {
+    x.fillStyle = relieve ? '#808080' : base; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < vetas; i++) {
+      const y0 = rnd() * h, amp = 2 + rnd() * 7, fr = 0.004 + rnd() * 0.01, fase = rnd() * 9;
+      x.strokeStyle = relieve ? `rgba(0,0,0,${0.08 + rnd() * 0.18})` : oscuro; x.globalAlpha = relieve ? 1 : 0.05 + rnd() * 0.12; x.lineWidth = 0.5 + rnd() * 1.6;
+      x.beginPath(); for (let px = 0; px <= w; px += 8) { const py = y0 + Math.sin(px * fr + fase) * amp + Math.sin(px * fr * 3.1) * amp * 0.25; px ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke();
+    }
+    for (let k = 0; k < nudos; k++) { const cx = rnd() * w, cy = rnd() * h; for (let r = 3; r < 26; r += 3) { x.globalAlpha = relieve ? 0.25 : 0.12; x.strokeStyle = relieve ? '#000' : oscuro; x.lineWidth = 1.2; x.beginPath(); x.ellipse(cx, cy, r * 2.4, r, 0, 0, 7); x.stroke(); } }
+    x.globalAlpha = 1;
+  };
+  const mk = rel => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'); if (giro) { x.translate(512, 0); x.rotate(Math.PI / 2); } dibujar(x, 512, 256, rel); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (!rel) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  return { map: mk(false), bumpMap: mk(true) };
+}
+let ENV = null;
+function entorno(ren) { if (!ENV) { const pm = new THREE.PMREMGenerator(ren); ENV = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); } return ENV; }
+const sombraContacto = (w, h, fuerza = 0.35) => {
+  const t = lienzo(256, 256, (x, s) => { const g = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g.addColorStop(0, `rgba(40,20,10,${fuerza})`); g.addColorStop(0.55, `rgba(40,20,10,${fuerza * 0.45})`); g.addColorStop(1, 'rgba(40,20,10,0)'); x.fillStyle = g; x.fillRect(0, 0, s, s); });
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+};
 const texPiso = () => {
   const t = lienzo(512, 512, (x, w) => {
     x.fillStyle = '#d9b48c'; x.fillRect(0, 0, w, w);
@@ -317,9 +342,30 @@ export function crearEscena(canvas, avisar, opts = {}) {
   [sb, solapa, sello].forEach(m => { m.userData.accion = 'carta'; clic.push(m); });
 
   tag = null; /* mueble y tocadiscos */
-  add(R(2.4, 0.95, 0.85, 0.06), madera, [4.3, 0.48, -0.5]);
-  [-0.6, 0.6].forEach(dx => add(new THREE.SphereGeometry(0.04, 12, 8), mat('#8a6040'), [4.3 + dx, 0.6, -0.06]));
-  tag = 'disco'; add(R(1.1, 0.16, 0.85, 0.04), mat('#a86a44', 0.6), [4.2, 1.03, -0.5]);
+  const env = entorno(ren);
+  const mad = (base, osc, rep = [1, 1], r = 0.62, o = {}) => { const t = texMadera(base, osc, o); [t.map, t.bumpMap].forEach(x => x.repeat.set(...rep)); return new THREE.MeshStandardMaterial({ map: t.map, bumpMap: t.bumpMap, bumpScale: 0.4, roughness: r, envMap: env, envMapIntensity: 0.18 }); };
+  const laton = new THREE.MeshStandardMaterial({ color: '#d8b46a', metalness: 0.85, roughness: 0.28, envMap: env, envMapIntensity: 1.1 });
+  const plataE = new THREE.MeshStandardMaterial({ color: '#e4e4e6', metalness: 0.9, roughness: 0.22, envMap: env, envMapIntensity: 1.2 });
+  /* mueble: cubierta que sobresale, cuerpo, dos cajones con panel rehundido, tiradores de latón y patas que se afinan */
+  const mueM = mad('#c99a6b', '#6b4426', [1.2, 1]), cajM = mad('#c4925f', '#6b4426', [0.7, 0.6]);
+  add(R(2.5, 0.06, 0.92, 0.025), mueM, [4.3, 0.925, -0.5]);
+  add(R(2.32, 0.72, 0.8, 0.035), mueM, [4.3, 0.53, -0.52]);
+  [-0.57, 0.57].forEach(dx => {
+    add(R(1.06, 0.6, 0.04, 0.03), cajM, [4.3 + dx, 0.53, -0.105]);
+    add(R(0.9, 0.46, 0.02, 0.02), mad('#bb8857', '#5e3a20', [0.6, 0.5]), [4.3 + dx, 0.53, -0.08]);
+    const tir = add(new THREE.CapsuleGeometry(0.018, 0.22, 4, 10), laton, [4.3 + dx, 0.7, -0.04], { rot: [0, 0, Math.PI / 2] });
+    [-0.11, 0.11].forEach(e => add(new THREE.CylinderGeometry(0.012, 0.012, 0.05, 10), laton, [4.3 + dx + e, 0.7, -0.065], { rot: [Math.PI / 2, 0, 0] }));
+  });
+  [[-1.05, -0.82], [1.05, -0.82], [-1.05, -0.2], [1.05, -0.2]].forEach(([dx, z]) => add(new THREE.CylinderGeometry(0.045, 0.028, 0.17, 14), mueM, [4.3 + dx, 0.085, z]));
+  const scM = sombraContacto(3.1, 1.6, 0.45); scM.rotation.x = -Math.PI / 2; scM.position.set(4.3, 0.004, -0.48); esc.add(scM);
+  tag = 'disco';
+  /* tocadiscos: base de nogal con bordes suaves, plato con borde de aluminio, perillas y luz piloto */
+  add(R(1.1, 0.16, 0.85, 0.05), mad('#7a4a2c', '#3a2012', [0.8, 0.8], 0.5), [4.2, 1.03, -0.5]);
+  add(R(1.06, 0.012, 0.81, 0.005), new THREE.MeshStandardMaterial({ color: '#2a201c', roughness: 0.55, envMap: env, envMapIntensity: 0.4 }), [4.2, 1.113, -0.5]);
+  [[4.62, -0.2], [4.7, -0.2]].forEach(([x, z], i) => { add(new THREE.CylinderGeometry(0.028, 0.03, 0.03, 20), plataE, [x - i * 0.0, 1.13, z + i * 0.0 - (i ? 0 : 0)]); });
+  add(new THREE.CylinderGeometry(0.028, 0.03, 0.03, 20), plataE, [4.5, 1.13, -0.17]);
+  add(new THREE.SphereGeometry(0.012, 10, 8), new THREE.MeshStandardMaterial({ color: '#ff3b3b', emissive: '#ff2a2a', emissiveIntensity: 1.2 }), [4.35, 1.12, -0.12]);
+  add(new THREE.CylinderGeometry(0.41, 0.41, 0.024, 64), plataE, [4.05, 1.125, -0.5]);
   const texVinilo = lienzo(512, 512, (x, w) => {
     const c = w / 2; x.fillStyle = '#111'; x.beginPath(); x.arc(c, c, c, 0, 7); x.fill();
     for (let r = c * 0.36; r < c * 0.98; r += 2.2) { x.strokeStyle = `rgba(255,255,255,${0.025 + Math.random() * 0.04})`; x.lineWidth = 1; x.beginPath(); x.arc(c, c, r, 0, 7); x.stroke(); }
@@ -329,7 +375,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     x.font = '700 18px Mulish, sans-serif'; x.fillText('LADO A · NUESTRA CANCIÓN', c, c + 44);
     x.fillStyle = '#f3e6d8'; x.beginPath(); x.arc(c, c, 9, 0, 7); x.fill();
   });
-  add(new THREE.CylinderGeometry(0.4, 0.4, 0.03, 48), mat('#3a3a3a', 0.4), [4.05, 1.12, -0.5]);
+  add(new THREE.CylinderGeometry(0.385, 0.385, 0.012, 64), mat('#1e1e1e', 0.9), [4.05, 1.139, -0.5]);
   const disco = new THREE.Group(); disco.position.set(4.05, 1.145, -0.5); esc.add(disco);
   const dm = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.012, 64), [new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.3 }), new THREE.MeshStandardMaterial({ map: texVinilo, roughness: 0.28, metalness: 0.05 }), new THREE.MeshStandardMaterial({ color: '#141414' })]);
   dm.castShadow = true; disco.add(dm);
@@ -338,11 +384,11 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const et = dm;
   const brazo = new THREE.Group(); brazo.position.set(4.58, 1.175, -0.86); esc.add(brazo);
   const levante = new THREE.Group(); brazo.add(levante);
-  const metal = mat('#d9d9d9', 0.25); metal.metalness = 0.6;
+  const metal = plataE;
   const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.62, 12), metal); bm.rotation.x = Math.PI / 2; bm.position.set(0, 0.02, 0.31); bm.castShadow = true; levante.add(bm);
   const capsula = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.08), mat('#2a2a2a', 0.4)); capsula.position.set(-0.012, 0.0, 0.64); capsula.rotation.y = 0.35; levante.add(capsula);
   const contrapeso = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.06, 16), metal); contrapeso.rotation.x = Math.PI / 2; contrapeso.position.set(0, 0.02, -0.08); levante.add(contrapeso);
-  add(new THREE.CylinderGeometry(0.05, 0.06, 0.08, 16), mat('#bbbbbb', 0.3), [4.58, 1.16, -0.86]);
+  add(new THREE.CylinderGeometry(0.05, 0.065, 0.08, 24), plataE, [4.58, 1.16, -0.86]);
   add(new THREE.CylinderGeometry(0.01, 0.01, 0.06, 8), metal, [4.66, 1.17, -0.42]);
   brazo.rotation.y = 0.12;
   st0.brazo = { brazo, levante, brillo };
@@ -447,11 +493,21 @@ export function crearEscena(canvas, avisar, opts = {}) {
     x.font = '600 30px Caveat, cursive'; x.fillStyle = '#c3163f'; x.fillText('nuestro tiempo', c, c + c * 0.36);
   });
   const cara = new THREE.Mesh(new THREE.CircleGeometry(0.55, 64), new THREE.MeshStandardMaterial({ map: caraT, roughness: 0.6 })); cara.position.z = 0.04; reloj.add(cara);
-  const aroR = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.05, 16, 64), mat('#8a5a3a', 0.5)); aroR.position.z = 0.04; aroR.castShadow = true; reloj.add(aroR);
-  const fondoR = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.06, 48), mat('#8a5a3a', 0.6)); fondoR.rotation.x = Math.PI / 2; reloj.add(fondoR);
-  const aguja = (largo, ancho, color, z) => { const g = new THREE.Group(); g.position.z = z; const m = new THREE.Mesh(new THREE.BoxGeometry(ancho, largo, 0.01), mat(color, 0.4)); m.position.y = largo / 2 - 0.05; g.add(m); reloj.add(g); return g; };
+  /* marco torneado (perfil con molduras en vez de un aro), aro interior de latón, vidrio curvo que refleja y sombra en la pared */
+  const perfil = [[0.5, -0.03], [0.6, -0.03], [0.64, 0.0], [0.655, 0.035], [0.64, 0.07], [0.61, 0.09], [0.585, 0.085], [0.565, 0.06], [0.555, 0.045]].map(([x, y]) => new THREE.Vector2(x, y));
+  const aroR = new THREE.Mesh(new THREE.LatheGeometry(perfil, 96), mad('#8a5a3a', '#3f2414', [3, 1], 0.45)); aroR.rotation.x = Math.PI / 2; aroR.castShadow = true; reloj.add(aroR);
+  const fondoR = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.06, 64), mad('#7a4c30', '#3f2414', [1, 1], 0.6)); fondoR.rotation.x = Math.PI / 2; reloj.add(fondoR);
+  const aroIn = new THREE.Mesh(new THREE.TorusGeometry(0.553, 0.009, 10, 96), laton); aroIn.position.z = 0.045; reloj.add(aroIn);
+  const vidrio = new THREE.Mesh(new THREE.SphereGeometry(1.6, 48, 12, 0, Math.PI * 2, 0, 0.36), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.04, metalness: 0, transparent: true, opacity: 0.14, envMap: env, envMapIntensity: 1.6, depthWrite: false }));
+  vidrio.rotation.x = Math.PI / 2; vidrio.position.z = -1.47; vidrio.scale.set(1, 1, 1); reloj.add(vidrio);
+  const scR = sombraContacto(1.9, 1.9, 0.38); scR.position.set(0.05, -0.08, -0.017); reloj.add(scR);
+  /* agujas en forma de lanza (antes eran cajitas) */
+  const aguja = (largo, ancho, color, z) => { const g = new THREE.Group(); g.position.z = z;
+    const f = new THREE.Shape(); f.moveTo(-ancho * 0.35, -0.06); f.lineTo(ancho * 0.35, -0.06); f.lineTo(ancho * 0.5, largo * 0.55); f.lineTo(0, largo); f.lineTo(-ancho * 0.5, largo * 0.55); f.closePath();
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(f, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 1 }), new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.4, envMap: env, envMapIntensity: 0.8 }));
+    m.castShadow = true; g.add(m); reloj.add(g); return g; };
   const agH = aguja(0.3, 0.035, '#3b0a1c', 0.06), agM = aguja(0.44, 0.025, '#3b0a1c', 0.07), agS = aguja(0.48, 0.01, '#c3163f', 0.08);
-  const tapon = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 16), mat('#c3163f', 0.4)); tapon.rotation.x = Math.PI / 2; tapon.position.z = 0.09; reloj.add(tapon);
+  const tapon = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 20), laton); tapon.rotation.x = Math.PI / 2; tapon.position.z = 0.09; reloj.add(tapon);
   [cara, aroR, fondoR].forEach(m => { m.userData.accion = 'reloj'; clic.push(m); });
   st0.reloj = { agH, agM, agS };
 
