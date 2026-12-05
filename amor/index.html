@@ -2,6 +2,9 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<script>/* 5 dic: el regalo se abre en el cuarto 3D. Si llega un enlace o QR antiguo (/amor/?r=…) sin pantalla especial (#quien, #proteger, juegos),
+   se salta directo al cuarto antes de dibujar nada de esta página. El cuarto vuelve aquí con v=1 solo para el registro, el candado o una tarjeta sin activar */
+(function(){var q=new URLSearchParams(location.search);if(q.get('r')&&!q.get('v')&&!location.hash)location.replace('/amor/cuarto/'+location.search)})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Sin zoom (pedido del usuario, 2 dic): sin pellizco ni doble toque; en iOS Safari, que ignora user-scalable, se bloquea con touch-action y gesturestart -->
 <style>html{touch-action:pan-x pan-y}</style>
@@ -2157,7 +2160,7 @@ async function init(){
     return;
   }
   // El editor antiguo se reemplazó por el editor en React (/amor/crear/), con el cuarto como vista previa
-  if(!p.get('muestra')){location.replace('/amor/crear/'+location.search);return}
+  location.replace('/amor/crear/'+location.search);return; /* el editor antiguo ya no se muestra (tampoco con ?muestra) */
   const ed=p.get('editar')&&p.get('k')?{id:p.get('editar'),token:p.get('k')}:store.get();
   if(!online)aviso.textContent='Modo prueba: esta página no está conectada al servidor, así que nada se guarda.';
   else if(ed){

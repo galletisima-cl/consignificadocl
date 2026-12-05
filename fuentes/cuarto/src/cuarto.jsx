@@ -568,7 +568,7 @@ function Cargador() {
     fetch('/api/regalo?r=' + encodeURIComponent(slug), ses ? { headers: { 'X-Sesion': ses } } : {})
       .then(r => r.json().then(j => ({ ok: r.ok, j })))
       .then(({ ok, j }) => {
-        if (!ok || j.bloqueado || j.off || j.tarjeta || j.registro === false || !j.datos) { location.replace('/amor/?r=' + encodeURIComponent(slug)); return; }
+        if (!ok || j.bloqueado || j.off || j.tarjeta || j.registro === false || !j.datos) { location.replace('/amor/?r=' + encodeURIComponent(slug) + '&v=1'); return; }
         const g = armarDatos(j); g.ses = ses; setG(g);
         document.title = 'Nuestro rincón · ' + (g.para || 'Regalo');
       })

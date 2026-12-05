@@ -12,4 +12,4 @@ Variables en Vercel: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` y `ADMIN_KEY` (opcio
 
 Rama de trabajo: `consignificadocl`.
 
-> La portada es `index.html`. `demo-negocio.html`, `api/track.js`, `api/informe.js` y `supabase/schema.sql` son de la demo antigua de perfil NFC para negocios; no los usa el regalo.
+> La portada es `index.html`. La demo antigua de perfil NFC para negocios (demo-negocio.html, api/track.js, api/informe.js y supabase/schema.sql) se borró el 5 dic; sigue en el historial de git.

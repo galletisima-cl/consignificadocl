@@ -4,9 +4,9 @@
    - Tipografías, íconos, librerías y fotos del regalo: se sirven desde la copia y se actualizan por detrás.
    - Videos y audios no se guardan (pesan mucho). El resto de la API nunca pasa por la copia.
    - Notificaciones: muestra el aviso y, al tocarlo, abre (o trae al frente) la página del regalo o del Virtual Monster. */
-const V = 'amor-v1';
+const V = 'amor-v2'; /* 5 dic: al cambiar la versión se borran todas las copias antiguas guardadas en el celular */
 const PAGINAS = V + '-paginas', DATOS = V + '-datos', MEDIOS = V + '-medios';
-const BASE = ['/amor/', '/amor/mascota/', '/amor/app.js', '/amor/icono-192.png', '/amor/mascota/icono-192.png'];
+const BASE = ['/amor/app.js', '/amor/icono-192.png', '/amor/mascota/icono-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(PAGINAS).then(c => Promise.all(BASE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
@@ -15,16 +15,20 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => !k.startsWith(V)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
+/* Páginas y datos: siempre la versión nueva de internet (sin la copia del navegador).
+   Si la conexión falla un instante (pasa al volver a la app), se reintenta una vez; solo sin internet de verdad
+   se muestra la última copia de ESA MISMA página (nunca otra página, que era lo que mostraba pantallas antiguas) */
 async function primeroRed(req, cache, clave) {
   const c = await caches.open(cache);
+  const pedir = () => fetch(req, req.mode === 'navigate' ? { cache: 'no-store' } : undefined);
   try {
-    const r = await fetch(req);
+    let r;
+    try { r = await pedir(); } catch (e) { if (self.navigator.onLine === false) throw e; await new Promise(ok => setTimeout(ok, 1200)); r = await pedir(); }
     if (r.ok) c.put(clave || req, r.clone());
     return r;
   } catch (err) {
     const g = await c.match(clave || req, { ignoreVary: true });
     if (g) return g;
-    if (req.mode === 'navigate') { const p = await c.match(new URL(req.url).pathname.startsWith('/amor/mascota/') ? '/amor/mascota/' : '/amor/'); if (p) return p; }
     throw err;
   }
 }
