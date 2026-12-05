@@ -13,7 +13,7 @@ export const SEMILLA = () => ({
   final: 'Gracias por probar el regalo. Ahora se abre la cabina telefónica: desde ahí quien recibe le responde a quien regala.',
   citas: ['Picnic en el parque', 'Ver el atardecer en la playa', 'Cocinar juntos'],
   fotos: [], razones: [], canciones: [], apagadas: [], ocultas: [], tl: [],
-  cielo: { on: true, ciudad: 'santiago', f: '2024-02-14', h: '22:00' },
+  cielo: { on: true, pais: 'Chile', region: 'Metropolitana de Santiago', ciudad: 'Santiago', f: '2024-02-14', h: '22:00' },
 });
 const leer = () => { try { return JSON.parse(localStorage.getItem(LS)) || null; } catch (e) { return null; } };
 const escribir = e => { try { localStorage.setItem(LS, JSON.stringify(e)); } catch (err) { throw new Error('El navegador no tiene espacio para guardar la prueba'); } };

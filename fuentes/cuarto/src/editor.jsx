@@ -1,3 +1,4 @@
+import { PAISES, REGIONES_CL, lugarDe } from './lugares.js';
 import './prueba.js'; /* modo prueba: el regalo «modo-prueba» vive solo en este navegador (ver /amor/prueba/) */
 // Editor del regalo (quien regala) en React: /amor/crear/
 // Cada sección es un objeto del cuarto 3D. A la derecha (o en "Vista previa" en el celular) el cuarto real con marca de agua.
@@ -81,7 +82,19 @@ const store = {
 const fmt = b => b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
 const ytId = u => (String(u || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/) || [])[1];
 const spot = u => /open\.spotify\.com\/(?:intl-\w+\/)?(track|album|playlist)\/\w+/.test(String(u || ''));
-const CIUDADES = [['arica', 'Arica'], ['antofagasta', 'Antofagasta'], ['laserena', 'La Serena'], ['valparaiso', 'Valparaíso'], ['santiago', 'Santiago'], ['concepcion', 'Concepción'], ['temuco', 'Temuco'], ['puertomontt', 'Puerto Montt'], ['puntaarenas', 'Punta Arenas']];
+/* país, región y ciudad del cielo (5 dic). En Chile la región se elige de la lista y la ciudad trae sugerencias; en otro país se escriben */
+function Lugar({ c, cambiar }) {
+  const L = lugarDe(c), chile = L.pais === 'Chile', reg = REGIONES_CL.find(r => r[0] === L.region);
+  return <div className="fila3">
+    <Campo label="País"><select value={PAISES.includes(L.pais) ? L.pais : ''} onChange={e => cambiar(() => e.target.value === 'Chile' ? { pais: 'Chile', region: 'Metropolitana de Santiago', ciudad: 'Santiago' } : { pais: e.target.value, region: '', ciudad: '' })}>
+      {PAISES.map(p => <option key={p} value={p}>{p}</option>)}{!PAISES.includes(L.pais) && <option value="">{L.pais}</option>}</select></Campo>
+    <Campo label="Región">{chile
+      ? <select value={L.region} onChange={e => { const r = REGIONES_CL.find(x => x[0] === e.target.value); cambiar(() => ({ region: e.target.value, ciudad: r ? r[1][0] : '' })); }}>{REGIONES_CL.map(([r]) => <option key={r} value={r}>{r}</option>)}</select>
+      : <input value={L.region} maxLength={60} placeholder="Ej: Buenos Aires" onChange={e => cambiar(() => ({ region: e.target.value }))} />}</Campo>
+    <Campo label="Ciudad"><input list="ciudades-cielo" value={L.ciudad} maxLength={60} placeholder="Ej: Santiago" onChange={e => cambiar(() => ({ ciudad: e.target.value }))} />
+      <datalist id="ciudades-cielo">{(reg ? reg[1] : []).map(n => <option key={n} value={n} />)}</datalist></Campo>
+  </div>;
+}
 const ROLES = { hijo: 'Hijo', hija: 'Hija', padre: 'Padre', madre: 'Madre' };
 const HIJOS = ['hijo', 'hija'];
 
@@ -273,7 +286,7 @@ function Editor({ ses }) {
     fetch(API + '?id=' + encodeURIComponent(ses.id) + '&k=' + encodeURIComponent(ses.token)).then(r => r.json().then(j => ({ ok: r.ok, j }))).then(({ ok, j }) => {
       if (!ok) throw new Error(j.error || 'No se pudo abrir');
       store.set({ id: j.id, token: ses.token, slug: j.slug }); setSlug(j.slug); setBase(j.base || ''); setPerfil(j.perfil || null);
-      { const d0 = Object.assign({ mensajes: [], razones: [], fotos: [], qs: [], canciones: [], apagadas: [], cielo: { on: false, ciudad: 'santiago', f: '', h: '22:00' } }, j.datos); if (!(d0.canciones || []).length && d0.cancion) d0.canciones = [d0.cancion]; setD(d0); } setEstado('Guardado ✓');
+      { const d0 = Object.assign({ mensajes: [], razones: [], fotos: [], qs: [], canciones: [], apagadas: [], cielo: { on: false, pais: 'Chile', region: 'Metropolitana de Santiago', ciudad: 'Santiago', f: '', h: '22:00' } }, j.datos); if (!(d0.canciones || []).length && d0.cancion) d0.canciones = [d0.cancion]; setD(d0); } setEstado('Guardado ✓');
       if (new URLSearchParams(location.search).get('editar')) history.replaceState(null, '', location.pathname);
     }).catch(e => { setError(e.message); store.set(null); });
   }, []);
@@ -363,8 +376,8 @@ function Editor({ ses }) {
       <div className="fila3">
         <Campo label="Fecha"><input type="date" value={(D.cielo && D.cielo.f) || ''} onChange={e => cambiar('cielo', c => ({ ...c, f: e.target.value }))} /></Campo>
         <Campo label="Hora"><input type="time" value={(D.cielo && D.cielo.h) || '22:00'} onChange={e => cambiar('cielo', c => ({ ...c, h: e.target.value }))} /></Campo>
-        <Campo label="Ciudad"><select value={(D.cielo && D.cielo.ciudad) || 'santiago'} onChange={e => cambiar('cielo', c => ({ ...c, ciudad: e.target.value }))}>{CIUDADES.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
       </div>
+      <Lugar c={D.cielo || {}} cambiar={f => cambiar('cielo', c => ({ ...c, ...f(lugarDe(c || {})) }))} />
     </>,
     ventana: <>
       <Interruptor on={!!D.wrapped} onChange={v => cambiar('wrapped', v)}>Al bajar la persiana, mostrar nuestro Wrapped</Interruptor>

@@ -118,6 +118,7 @@ const RUTA = /^[0-9a-f-]{36}\/[a-z]+-[0-9a-f]+\.[a-z0-9]+$/;
 const TEMAS = ["pasion", "pastel", "noche", "vintage", "comics", "navidad"];
 const FONDOS = ["corazones", "coronas", "flores", "copas", "likes", "navidad"]; // figuras que flotan en el fondo
 const CIUDADES = ["arica", "antofagasta", "laserena", "valparaiso", "santiago", "concepcion", "temuco", "puertomontt", "puntaarenas"];
+const txtLugar = v => String(v || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 60);
 // Tipo de regalo y perfiles. En familia, uno es hijo/hija y el otro padre/madre.
 const TIPOS_REGALO = ["amor", "familia", "amistad"];
 const HIJOS = ["hijo", "hija"], PADRES = ["padre", "madre"];
@@ -253,7 +254,10 @@ function limpiar(d, id) {
     temporada: ["navidad", "verano"].includes(d.temporada) ? d.temporada : "",
     cielo: {
       on: !!(d.cielo && d.cielo.on),
-      ciudad: d.cielo && CIUDADES.includes(d.cielo.ciudad) ? d.cielo.ciudad : "santiago",
+      /* 5 dic: país, región y ciudad en texto (antes solo una clave de 9 ciudades chilenas; las claves antiguas se siguen aceptando) */
+      pais: txtLugar(d.cielo && d.cielo.pais) || "Chile",
+      region: txtLugar(d.cielo && d.cielo.region),
+      ciudad: txtLugar(d.cielo && d.cielo.ciudad) || "Santiago",
       f: fecha(d.cielo && d.cielo.f),
       h: /^\d{2}:\d{2}$/.test((d.cielo && d.cielo.h) || "") ? d.cielo.h : "22:00"
     },

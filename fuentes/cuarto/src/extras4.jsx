@@ -45,7 +45,7 @@ const CONST = {
 const bajar = c => ({ ...c, b: c.b && [c.b[0], 0.2 + c.b[1] * 0.78], l: c.l.map(tr => tr.map(([a, b]) => [a, 0.2 + b * 0.78])) }); /* deja espacio arriba para el título */
 const delCielo = f => { const m = f.getMonth(); return ((m >= 10 || m <= 3) ? ['cruz', 'orion', 'can', 'tauro'] : ['cruz', 'escorpio', 'sagitario', 'centauro']).map(k => bajar(CONST[k])); };
 const T_INTRO = 10, T_CADA = 5.5, T_DIBUJO = 1.8;
-export function Telescopio({ fecha = DESDE, lugar = 'Santiago, Chile' }) {
+export function Telescopio({ fecha = DESDE, lugar = 'Santiago, Región Metropolitana, Chile' }) {
   const ref = useRef(null);
   const lista = useMemo(() => delCielo(fecha), [fecha]);
   const fechaTxt = fecha.toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -102,7 +102,7 @@ export function Telescopio({ fecha = DESDE, lugar = 'Santiago, Chile' }) {
       <motion.div className="ocular" initial={{ clipPath: 'circle(0% at 50% 50%)' }} animate={{ clipPath: 'circle(50% at 50% 50%)' }} transition={{ duration: 1.1, ease: [0.3, 0.7, 0.2, 1] }}>
         <canvas ref={ref} />
         <div className="ocular-borde" />
-        <div className="ocular-titulo"><p className="saludo claro">El cielo de esa noche</p><p className="cielo-txt">{fechaTxt} · {lugar}</p></div>
+        <div className="ocular-titulo"><p className="saludo claro">El cielo de esa noche</p><p className="cielo-txt">{fechaTxt}</p><p className="cielo-lugar">📍 {lugar}</p></div>
       </motion.div>
       <div className="subtitulo" aria-live="polite"><AnimatePresence mode="wait">{sub >= 0 && <motion.p key={sub} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.45 }}>{SUBS[sub][1]}</motion.p>}</AnimatePresence></div>
     </div>
