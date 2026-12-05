@@ -1214,7 +1214,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
       r.agS.rotation.z = -sg / 60 * Math.PI * 2; r.agM.rotation.z = -mi / 60 * Math.PI * 2; r.agH.rotation.z = -ho / 12 * Math.PI * 2; }
     if (st.deco) { st.deco.aro1.rotation.z = t * 0.2; st.deco.aro2.rotation.z = -t * 0.12; st.deco.pts.forEach((m, i) => { m.position.y += Math.sin(t + i) * 0.0015; }); }
     if (EST && ++EST.n === 45) fotoEstudio();
-    if (!st.pausa) { if (fx) { fx.acabado.uniforms.t.value = t; fx.c.render(dt); } else ren.render(esc, cam); }
+    if (!st.pausa) { if (fx && !window.__sinEfectos) { /* __sinEfectos: botón "Efectos" del modo prueba */ fx.acabado.uniforms.t.value = t; fx.c.render(dt); } else ren.render(esc, cam); }
     if (!listo) { listo = true; avisar('listo'); }
     requestAnimationFrame(loop);
   };
