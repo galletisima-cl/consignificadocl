@@ -104,19 +104,23 @@ export const enPrueba = () => {
 };
 if (enPrueba() && !p0()) {
   try { window.__sinEfectos = localStorage.getItem('amor-sin-efectos') === '1'; } catch (x) {}
+  /* 5 dic: controles de prueba chicos y en la esquina de abajo a la izquierda, para que no tapen el cuarto ni los avisos */
   const pon = () => {
-    const a = document.createElement('a'); a.href = '/amor/prueba/'; a.className = 'cinta-prueba';
-    a.textContent = 'MODO PRUEBA · solo en este celular · cambiar de rol';
-    a.setAttribute('style', 'position:fixed;left:50%;bottom:'+(location.pathname.startsWith('/amor/crear') ? 'calc(86px + env(safe-area-inset-bottom))' : 'max(10px,env(safe-area-inset-bottom))')+';transform:translateX(-50%);z-index:9999;padding:7px 14px;border-radius:999px;background:#2B1B36;color:#FFD9A8;font:800 11px/1.2 Mulish,system-ui,sans-serif;letter-spacing:.06em;text-decoration:none;box-shadow:0 6px 16px rgba(0,0,0,.25);white-space:nowrap');
-    document.body.appendChild(a);
-    /* en el cuarto: botón para ver el cuarto con o sin los efectos de luz (brillo, viñeta, grano); se recuerda en este celular */
+    const ed = location.pathname.startsWith('/amor/crear');
+    const caja = document.createElement('div'); caja.className = 'cinta-prueba';
+    caja.setAttribute('style', 'position:fixed;left:8px;bottom:' + (ed ? 'calc(86px + env(safe-area-inset-bottom))' : 'max(6px,env(safe-area-inset-bottom))') + ';z-index:9999;display:flex;gap:4px;opacity:.88');
+    const chip = 'padding:4px 8px;border:0;border-radius:999px;font:800 9.5px/1.2 Mulish,system-ui,sans-serif;letter-spacing:.04em;text-decoration:none;box-shadow:0 3px 8px rgba(0,0,0,.2);white-space:nowrap;-webkit-tap-highlight-color:transparent;cursor:pointer';
+    const a = document.createElement('a'); a.href = '/amor/prueba/'; a.textContent = 'PRUEBA ⇄'; a.title = 'Modo prueba: solo en este celular. Toca para cambiar de rol';
+    a.setAttribute('style', chip + ';background:#2B1B36;color:#FFD9A8'); caja.appendChild(a);
+    /* en el cuarto: ver con o sin los efectos de luz (brillo, viñeta, grano); se recuerda en este celular */
     if (location.pathname.startsWith('/amor/cuarto')) {
-      const e = document.createElement('button'); e.type = 'button'; e.className = 'efectos-prueba';
-      const pinta = () => { const sin = !!window.__sinEfectos; e.textContent = sin ? '✨ Efectos: no' : '✨ Efectos: sí'; e.style.background = sin ? '#C9C4BD' : '#2B1B36'; e.style.color = sin ? '#2B1B36' : '#FFD9A8'; };
-      e.setAttribute('style', 'position:fixed;right:12px;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 44px);z-index:9999;padding:8px 13px;border:0;border-radius:999px;font:800 12px/1.2 Mulish,system-ui,sans-serif;box-shadow:0 6px 16px rgba(0,0,0,.25);cursor:pointer;-webkit-tap-highlight-color:transparent');
+      const e = document.createElement('button'); e.type = 'button'; e.className = 'efectos-prueba'; e.title = 'Efectos de luz';
+      const pinta = () => { const sin = !!window.__sinEfectos; e.textContent = sin ? '✨ no' : '✨ sí'; e.style.background = sin ? '#C9C4BD' : '#2B1B36'; e.style.color = sin ? '#2B1B36' : '#FFD9A8'; };
+      e.setAttribute('style', chip);
       e.addEventListener('click', ev => { ev.stopPropagation(); window.__sinEfectos = !window.__sinEfectos; try { localStorage.setItem('amor-sin-efectos', window.__sinEfectos ? '1' : '0'); } catch (x) {} pinta(); });
-      pinta(); document.body.appendChild(e);
+      pinta(); caja.appendChild(e);
     }
+    document.body.appendChild(caja);
   };
   document.readyState === 'loading' ? addEventListener('DOMContentLoaded', pon) : pon();
 }

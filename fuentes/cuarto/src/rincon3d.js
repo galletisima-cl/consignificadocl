@@ -145,60 +145,15 @@ const MOMENTOS = {
   noche: { cielo: ['#070b26', '#24184a', '#5a2e5e'], sol: ['#a9b8ff', 0.75, [-4, 9, -14]], hemi: ['#5a6494', '#3a2a30', 0.42], fondo: '#1c1630', expo: 0.95, nube: 0.08, lamp: 1, estrellas: 1, env: 0.1, vent: ['#6d7fe0', 1.1], bloom: 0.55 },
   madrugada: { cielo: ['#04061a', '#121a40', '#3a3058'], sol: ['#8ea2ff', 0.5, [4, 9, -14]], hemi: ['#3c4878', '#22202c', 0.3], fondo: '#12142a', expo: 0.9, nube: 0.04, lamp: 0.55, estrellas: 1, env: 0.08, vent: ['#5c6cc4', 0.8], bloom: 0.5 },
 };
-const texCieloM = (c, est) => lienzo(256, 512, (x, w, h) => {
+const texCieloM = (c, est, nube = 0) => lienzo(512, 512, (x, w, h) => {
   const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, c[0]); g.addColorStop(0.62, c[1]); g.addColorStop(1, c[2]); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  /* nubes suaves pintadas en el cielo (muchas manchas difusas alargadas); de noche casi no se ven */
+  if (nube > 0.06) { let sm = 7; const r = () => (sm = (sm * 16807) % 2147483647) / 2147483647;
+    for (let k = 0; k < 14; k++) { const cx = r() * w, cy = h * (0.18 + r() * 0.42), an = 40 + r() * 90;
+      for (let q = 0; q < 16; q++) { const px = cx + (r() - 0.5) * an * 1.6, py = cy + (r() - 0.5) * an * 0.25, rad = an * (0.25 + r() * 0.35);
+        const gr = x.createRadialGradient(px, py, 0, px, py, rad); gr.addColorStop(0, `rgba(255,255,255,${0.16 * nube})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+        x.save(); x.translate(px, py); x.scale(1, 0.38); x.translate(-px, -py); x.fillStyle = gr; x.fillRect(px - rad, py - rad, rad * 2, rad * 2); x.restore(); } } }
   if (est) for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(255,255,255,${0.3 + Math.random() * 0.7})`; const r = Math.random() * 1.1 + 0.2; x.beginPath(); x.arc(Math.random() * w, Math.random() * h * 0.7, r, 0, 7); x.fill(); }
-});
-/* cordillera nevada para las ventanas del fondo, pintada píxel a píxel con luz realista (4 dic):
-   roca con cara iluminada (el sol viene de la izquierda) y cara en sombra, quebradas que bajan de las cumbres,
-   nieve con sombras azuladas que se corta en las quebradas y bruma de distancia (perspectiva atmosférica) hacia abajo.
-   lejos = capa de atrás, más pálida y con más bruma, para que la cordillera se pierda en el horizonte */
-const texCordillera = (lejos = false) => lienzo(lejos ? 2048 : 3072, 448, (x, w, h) => {
-  let sem = lejos ? 29 : 11; const r = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
-  const ondas = Array.from({ length: 7 }, (_, k) => [2 ** (k + 3), r() * 6.28, 1 / 2 ** (k * 0.85)]);
-  const fbm = u => ondas.reduce((a, [f, ph, am]) => a + Math.sin(u * f * 6.28 + ph) * am, 0) / 2.2;
-  /* cumbres: [centro, altura (fracción desde arriba), ancho]; las tres grandes al centro y cerros a lo largo de toda la franja */
-  const C = lejos ? [] : [[0.405, 0.3, 0.087], [0.5, 0.1, 0.1], [0.603, 0.24, 0.08]];
-  for (let u = 0.01; u < 1; u += lejos ? 0.035 + r() * 0.04 : 0.025 + r() * 0.035) if (lejos || Math.abs(u - 0.5) > 0.14) C.push([u, lejos ? 0.3 + r() * 0.3 : 0.42 + r() * 0.26, lejos ? 0.035 + r() * 0.05 : 0.025 + r() * 0.04]);
-  const alto = u => { let y = h; C.forEach(([cx, cy, an]) => { const d = Math.abs(u - cx) / an; y = Math.min(y, cy * h + Math.pow(d, 1.12) * h * 0.72); }); return y; };
-  /* ruido de valor 2D (rápido) para la roca y las quebradas */
-  const P = new Uint8Array(512); for (let i = 0; i < 256; i++) P[i] = i; for (let i = 255; i > 0; i--) { const j = (r() * (i + 1)) | 0; [P[i], P[j]] = [P[j], P[i]]; } for (let i = 0; i < 256; i++) P[i + 256] = P[i];
-  const vr = (px, py) => { const xi = Math.floor(px), yi = Math.floor(py), fx = px - xi, fy = py - yi, a = xi & 255, b = yi & 255;
-    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), v00 = P[P[a] + b], v10 = P[P[a + 1] + b], v01 = P[P[a] + b + 1], v11 = P[P[a + 1] + b + 1];
-    return ((v00 + (v10 - v00) * sx) * (1 - sy) + (v01 + (v11 - v01) * sx) * sy) / 255; };
-  /* cresta: forma de los cerros + ondulación + picachos de roca (ruido fino) */
-  const Y = Array.from({ length: w + 1 }, (_, i) => Math.min(h * 0.92, alto(i / w) + fbm(i / w) * (lejos ? 6 : 10) + fbm(i / w * 3.1 + 2) * 4 + (vr(i * 0.045, 1.5) - 0.5) * (lejos ? 8 : 16) + (vr(i * 0.2, 3.5) - 0.5) * (lejos ? 3 : 6)));
-  /* línea de nieve: más baja en las cumbres altas */
-  const LN = Array.from({ length: w + 1 }, (_, i) => { const u = i / w; let lin = h * (lejos ? 0.42 : 0.55); C.slice(0, lejos ? 0 : 3).forEach(([cx, cy, an]) => { const d = Math.abs(u - cx) / an; if (d < 1) lin = Math.max(lin, h * (0.6 + (1 - d) * 0.28 - cy * 0.4)); }); return lin + fbm(u * 5 + 7) * 30; });
-  /* pendiente de la cresta suavizada a tres escalas: dice hacia dónde mira cada cara del cerro */
-  const suave = (A, rad) => { const o = new Float32Array(A.length); let acc = 0; const n = A.length; for (let i = -rad; i < n + rad; i++) { const a = A[Math.min(n - 1, Math.max(0, i + rad))], b = A[Math.min(n - 1, Math.max(0, i - rad - 1))]; acc += a - b; if (i >= 0 && i < n) o[i] = acc / (2 * rad + 1); } return o; };
-  const Ys = [suave(Y, 6), suave(Y, 30), suave(Y, 120)];
-  const pend = Ys.map(S => S.map((v, i) => (S[Math.min(S.length - 1, i + 2)] - S[Math.max(0, i - 2)]) / 4));
-  const quebrada = (u, d) => { let a = 0, f = 1, am = 0.6; for (let k = 0; k < 3; k++) { const n = 1 - Math.abs(vr(u * 160 * f + d * 9 * f, d * 7 * f) * 2 - 1); a += n * n * am; f *= 2.1; am *= 0.5; } return a; };
-  const img = x.createImageData(w, h), D = img.data;
-  const col = (hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
-  const RL = col('#b9aea6'), RS = col('#2e3450'), RB = col('#7a6c62'), NL = col('#fbfcff'), NS = col('#8499c8'), BR = col(lejos ? '#b4c6ea' : '#a8bde4');
-  for (let i = 0; i < w; i++) {
-    const u = i / w, y0 = Y[i];
-    for (let j = Math.max(0, Math.floor(y0)); j < h; j++) {
-      const d = (j - y0) / h; /* cuánto bajo la cresta (0 en la cresta) */
-      const sl = d < 0.06 ? pend[0][i] : d < 0.25 ? pend[1][i] : pend[2][i];
-      const q = quebrada(u, d), qd = quebrada(u + 1 / w, d) - quebrada(u - 1 / w, d);
-      /* luz: cara que sube hacia la derecha mira a la izquierda (al sol) */
-      let luz = 0.5 - Math.max(-0.5, Math.min(0.5, sl * 2.2)) + qd * 3.0 - (q - 0.35) * 0.45;
-      luz = Math.max(0, Math.min(1, luz));
-      const enNieve = j < LN[i] + (vr(u * 60, d * 20) - 0.5) * 50 && q < 0.5 + (LN[i] - j) / h * 1.2;
-      let c;
-      if (enNieve) c = [0, 1, 2].map(k => NS[k] + (NL[k] - NS[k]) * Math.pow(luz, 0.8));
-      else { const base = [0, 1, 2].map(k => RS[k] + (RL[k] - RS[k]) * luz); const bajo = Math.min(1, Math.max(0, (d - 0.3) * 2)); c = base.map((v, k) => v + (RB[k] * (0.55 + luz * 0.5) - v) * bajo * 0.6); }
-      /* bruma de distancia: más abajo, más aire entre los cerros y la ventana */
-      const bruma = lejos ? 0.55 + d * 0.3 : 0.12 + Math.min(0.5, d * 0.75);
-      const o = (j * w + i) * 4;
-      D[o] = c[0] + (BR[0] - c[0]) * bruma; D[o + 1] = c[1] + (BR[1] - c[1]) * bruma; D[o + 2] = c[2] + (BR[2] - c[2]) * bruma;
-      D[o + 3] = j - y0 < 1 ? 255 * (j - y0 + 1) / 2 : 255; /* borde suave en la cresta */
-    }
-  }
-  x.putImageData(img, 0, 0);
 });
 /* vista al mar: cielo + mar con reflejo del sol o la luna */
 const texMar = (M, puesta = null) => lienzo(1024, 512, (x, w, h) => {
@@ -244,7 +199,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   esc.environment = entorno(ren); esc.environmentIntensity = 0.4;
   /* cada objeto queda marcado con su estación (userData.est) para poder apagarlo desde el editor */
   let tag = null; const escAdd = esc.add.bind(esc); esc.add = (...o) => { if (tag) o.forEach(x => { x.userData.est = tag; }); return escAdd(...o); };
-  const cam = new THREE.PerspectiveCamera(42, 1, 0.1, 80);
+  const cam = new THREE.PerspectiveCamera(42, 1, 0.1, 220); /* lejos: el paisaje de afuera llega a z −95 */
 
   const mat = (c, r = 0.85) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0 });
   const add = (g, m, p, opts = {}) => { const o = new THREE.Mesh(g, m); o.position.set(...p); o.castShadow = opts.cast !== false; o.receiveShadow = true; if (opts.rot) o.rotation.set(...opts.rot); esc.add(o); return o; };
@@ -377,26 +332,102 @@ export function crearEscena(canvas, avisar, opts = {}) {
   add(new THREE.BoxGeometry(16, 0.25, 0.08), blanco, [0, 0.12, -5.12]);
 
   /* afuera */
-  const cielo = new THREE.Mesh(new THREE.PlaneGeometry(70, 35), new THREE.MeshBasicMaterial({ map: texCielo(), fog: false })); cielo.position.set(0, 8, -22); esc.add(cielo);
+  const cielo = new THREE.Mesh(new THREE.PlaneGeometry(440, 160), new THREE.MeshBasicMaterial({ map: texCielo(), fog: false })); cielo.position.set(0, 48, -100); esc.add(cielo); /* cielo grande detrás de la cordillera */
   const nubeM = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#fff4ea', emissiveIntensity: 0.55, fog: false });
   const nubes = [];
-  [[-7, 7.6, -14, 0.9], [-1.5, 9.2, -16, 1.1], [5, 7.2, -13, 0.8], [9, 8.8, -17, 1.0], [-11, 9.4, -18, 1.0]].forEach(([x, y, z, s]) => {
+  /* 5 dic: sin nubes de bolitas (las nubes ahora van pintadas en el cielo del paisaje) */ [].forEach(([x, y, z, s]) => {
     const g = new THREE.Group();
     [[0, 0, 0, 1], [0.9, -0.2, 0.1, 0.75], [-0.9, -0.25, 0, 0.7], [0.4, 0.45, -0.1, 0.65], [1.6, -0.35, 0, 0.5]].forEach(([a, b, c, r]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 16), nubeM); m.position.set(a, b, c); g.add(m); });
     g.position.set(x, y, z); g.scale.setScalar(s); esc.add(g); nubes.push(g);
   });
-  /* cordillera nevada detrás de las ventanas del fondo (reemplaza la pradera) */
-  /* cordillera: capa principal (60 de ancho) + base que sigue hacia abajo + capa lejana pálida: se pierde en el horizonte, sin cortes */
-  const montM = new THREE.MeshBasicMaterial({ map: texCordillera(), transparent: true, fog: false });
-  const cordillera = new THREE.Mesh(new THREE.PlaneGeometry(60, 8.75), montM); cordillera.position.set(0, 3.0, -19); esc.add(cordillera);
-  const baseM = new THREE.MeshBasicMaterial({ color: '#8ea0c4', fog: false }); /* mismo tono que el pie de la cordillera (con bruma) */
-  const baseC = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), baseM); baseC.position.set(0, -1.37 - 15, -19.02); esc.add(baseC);
-  const lejosM = new THREE.MeshBasicMaterial({ map: texCordillera(true), transparent: true, opacity: 0.92, fog: false });
-  const lejana = new THREE.Mesh(new THREE.PlaneGeometry(110, 10), lejosM); lejana.position.set(0, 3.8, -21); esc.add(lejana);
+  /* PAISAJE 3D (5 dic): afuera de las ventanas del fondo hay un valle nevado de verdad, no un dibujo.
+     Planicie con nieve y pinos cerca, lomas al medio y la cordillera al fondo (con relieve, quebradas y nieve en las partes planas).
+     Su luz es propia (sol, cielo y bruma de distancia según la hora: ver PAISAJE), porque la luz del cuarto no debe llegar hasta allá */
+  const paisaje = (() => {
+    let sm = 23; const r = () => (sm = (sm * 16807) % 2147483647) / 2147483647;
+    const P = new Uint8Array(512); for (let k = 0; k < 256; k++) P[k] = k; for (let k = 255; k > 0; k--) { const q = (r() * (k + 1)) | 0; [P[k], P[q]] = [P[q], P[k]]; } for (let k = 0; k < 256; k++) P[k + 256] = P[k];
+    const vr = (px, py) => { const xi = Math.floor(px), yi = Math.floor(py), fx = px - xi, fy = py - yi, a = xi & 255, b = yi & 255; const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+      const v00 = P[P[a] + b], v10 = P[P[a + 1] + b], v01 = P[P[a] + b + 1], v11 = P[P[a + 1] + b + 1]; return ((v00 + (v10 - v00) * sx) * (1 - sy) + (v01 + (v11 - v01) * sx) * sy) / 255; };
+    const fbm = (x, y, o = 4) => { let a = 0, f = 1, am = 0.5; for (let k = 0; k < o; k++) { a += vr(x * f, y * f) * am; f *= 2.03; am *= 0.5; } return a; };
+    const ridged = (x, y) => { let a = 0, f = 1, am = 0.55, pr = 1; for (let k = 0; k < 5; k++) { let n = 1 - Math.abs(vr(x * f, y * f) * 2 - 1); n *= n; a += n * am * pr; pr = n; f *= 2.1; am *= 0.5; } return a; };
+    const g2 = (x, z, cx, cz, rx, rz) => Math.exp(-(((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2));
+    const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+    /* altura del terreno en (x, z); d = distancia desde el muro del fondo */
+    const H = (x, z) => { const d = -z - 5.3;
+      const plano = fbm(x * 0.08 + 3, z * 0.08, 3) * 2.2 - 0.9;
+      const lomas = ss(10, 30, d) * (fbm(x * 0.05, z * 0.05 + 7, 4) * 4 - 1.2);
+      const macizo = 15 * g2(x, d, 2, 70, 16, 10) + 9 * g2(x, d, -28, 66, 13, 9) + 10.5 * g2(x, d, 33, 68, 14, 9) + 7 * g2(x, d, -60, 72, 18, 10) + 7 * g2(x, d, 64, 70, 18, 10);
+      const cord = ss(32, 54, d) * (ridged(x * 0.045, z * 0.045) * 8 + ridged(x * 0.13 + 4, z * 0.13) * 2.6 + macizo * (0.7 + ridged(x * 0.09 + 9, z * 0.09) * 0.6));
+      return plano + lomas + cord; };
+    const ANCHO = 200, LARGO = 90, NX = movil ? 200 : 260, NZ = movil ? 90 : 120;
+    const geo = new THREE.PlaneGeometry(ANCHO, LARGO, NX, NZ); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, -5.4 - LARGO / 2);
+    const pos = geo.attributes.position; for (let k = 0; k < pos.count; k++) pos.setY(k, H(pos.getX(k), pos.getZ(k)));
+    geo.computeVertexNormals();
+    const nor = geo.attributes.normal, nieve = new Float32Array(pos.count), roca = new Float32Array(pos.count);
+    for (let k = 0; k < pos.count; k++) { const x = pos.getX(k), y = pos.getY(k), z = pos.getZ(k), ny = nor.getY(k);
+      /* la nieve se queda en lo plano; en lo empinado asoma la roca. Más arriba, más nieve */
+      const lim = 0.86 - Math.min(0.16, Math.max(0, y - 6) * 0.012) + (vr(x * 0.4, z * 0.4) - 0.5) * 0.16;
+      nieve[k] = ss(lim - 0.06, lim + 0.06, ny); roca[k] = vr(x * 0.9 + 5, z * 0.9); }
+    geo.setAttribute('nieve', new THREE.BufferAttribute(nieve, 1)); geo.setAttribute('roca', new THREE.BufferAttribute(roca, 1));
+    const U = { solDir: { value: new THREE.Vector3(-0.5, 0.7, 0.5).normalize() }, solCol: { value: new THREE.Color(2, 1.9, 1.8) }, cieloC: { value: new THREE.Color() }, sueloC: { value: new THREE.Color() }, bruma: { value: new THREE.Color() }, brumaK: { value: 0.012 } };
+    const terrenoM = new THREE.ShaderMaterial({ uniforms: U, fog: false,
+      vertexShader: `attribute float nieve, roca; varying vec3 vN, vW; varying float vNi, vRo;
+        void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vNi = nieve; vRo = roca; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `uniform vec3 solDir, solCol, cieloC, sueloC, bruma; uniform float brumaK; varying vec3 vN, vW; varying float vNi, vRo;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+        float fb(vec2 p){ return vn(p) * 0.5 + vn(p * 2.1) * 0.25 + vn(p * 4.3) * 0.125 + vn(p * 8.7) * 0.0625; }
+        void main(){ vec3 n = normalize(vN);
+          float d = length(vW - cameraPosition);
+          /* relieve fino: quebradas y rocas en los cerros, ondulaciones del viento en la nieve (se apaga a lo lejos) */
+          float e = mix(0.12, 0.3, smoothstep(2.0, 6.0, vW.y)) / (1.0 + d * 0.02);
+          vec2 q = vW.xz * 0.9; float nx = fb(q + vec2(0.07, 0.0)) - fb(q - vec2(0.07, 0.0)), nz = fb(q + vec2(0.0, 0.07)) - fb(q - vec2(0.0, 0.07));
+          n = normalize(n + vec3(-nx, 0.0, -nz) * e * 6.0);
+          /* nieve donde es plano, roca donde es empinado; borde irregular y vetas de roca */
+          float r = fb(vW.xz * 0.25 + 3.0), veta = fb(vec2(vW.x * 0.6, vW.y * 2.2));
+          float lim = 0.84 - clamp((vW.y - 6.0) * 0.008, 0.0, 0.1) + (r - 0.5) * 0.22;
+          float nv = smoothstep(lim - 0.05, lim + 0.05, normalize(vN).y) * mix(1.0, smoothstep(0.35, 0.55, veta), smoothstep(4.0, 9.0, vW.y));
+          nv = max(nv, 1.0 - smoothstep(1.5, 3.5, vW.y)); /* el valle queda todo nevado */
+          vec3 roca = mix(vec3(0.10, 0.095, 0.10), vec3(0.30, 0.27, 0.25), vRo * 0.6 + r * 0.4);
+          vec3 nieve = vec3(0.74, 0.78, 0.86);
+          vec3 base = mix(roca, nieve, nv);
+          float dif = max(dot(n, solDir), 0.0);
+          vec3 amb = mix(sueloC, cieloC, n.y * 0.5 + 0.5);
+          vec3 c = base * (amb + solCol * dif);
+          float f = 1.0 - exp(-d * brumaK);
+          f += exp(-max(vW.y, 0.0) * 0.3) * 0.15 * smoothstep(18.0, 55.0, d); /* neblina baja en el valle */
+          c = mix(c, bruma, clamp(f, 0.0, 0.9));
+          gl_FragColor = vec4(c, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }` });
+    const terreno = new THREE.Mesh(geo, terrenoM); terreno.raycast = () => {}; esc.add(terreno);
+    /* pinos nevados (dos conos por árbol: verde y una capa de nieve), lejos del centro de las ventanas para no tapar la vista */
+    const cono = new THREE.ConeGeometry(1, 1, 8, 3); { const p2 = cono.attributes.position, cc = new Float32Array(p2.count * 3), V = new THREE.Color('#1d3a2a'), B = new THREE.Color('#e9eef6');
+      for (let k = 0; k < p2.count; k++) { const t = THREE.MathUtils.smoothstep(p2.getY(k), -0.05, 0.3), c = V.clone().lerp(B, t * 0.85); cc.set([c.r, c.g, c.b], k * 3); } cono.setAttribute('color', new THREE.BufferAttribute(cc, 3)); }
+    const N = movil ? 70 : 110, pinos = new THREE.InstancedMesh(cono, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true, fog: false }), N * 3);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(); let n = 0;
+    for (let k = 0; k < N * 6 && n < N; k++) { const x = (r() - 0.5) * 110, z = -13 - r() * 34; if (Math.abs(x) < 10 && z > -24) continue;
+      const y = H(x, z), alto = 2.4 + r() * 2.8, anc = alto * (0.3 + r() * 0.06); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6.28);
+      /* tres pisos de ramas, cada uno con nieve encima */
+      [[0.0, 0.55, 1], [0.32, 0.45, 0.78], [0.58, 0.42, 0.55]].forEach(([dy, e, ea], c) => {
+        pinos.setMatrixAt(n * 3 + c, m4.compose(new THREE.Vector3(x, y - 0.15 + alto * (dy + e * 0.5), z), q, new THREE.Vector3(anc * ea, alto * e, anc * ea))); });
+      n++; }
+    pinos.count = n * 3; pinos.raycast = () => {}; esc.add(pinos);
+    return { U };
+  })();
+  /* luz del paisaje por hora: dirección del sol (hacia dónde brilla), su color, luz del cielo y del suelo, bruma */
+  const PAISAJE = {
+    manana: { dir: [-0.55, 0.7, 0.45], sol: ['#fff0dc', 1.9], cielo: ['#a8c8f0', 0.42], suelo: ['#b9b2ab', 0.22], bruma: '#bcd6f2', k: 0.0065 },
+    tarde: { dir: [0.8, 0.38, 0.42], sol: ['#ffb27a', 2.3], cielo: ['#8a9ad6', 0.42], suelo: ['#7a6070', 0.18], bruma: '#e8c6c8', k: 0.004 },
+    noche: { dir: [-0.3, 0.65, 0.5], sol: ['#a9b6ff', 0.6], cielo: ['#2c3870', 0.34], suelo: ['#1a1428', 0.2], bruma: '#2b2a55', k: 0.009 },
+    madrugada: { dir: [0.15, 0.35, -0.9], sol: ['#ff9a60', 0.6], cielo: ['#26305f', 0.42], suelo: ['#161226', 0.2], bruma: '#3a3260', k: 0.01 },
+  };
   /* sol que sale por detrás de la cordillera en la madrugada */
   const solDisco = new THREE.Mesh(new THREE.CircleGeometry(0.85, 40), new THREE.MeshBasicMaterial({ color: '#ffb35c', fog: false }));
   const solHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texBrillo(), color: '#ff8a3d', transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
-  solHalo.scale.set(10, 10, 1); const solFondo = new THREE.Group(); solFondo.add(solHalo, solDisco); solFondo.position.set(1.4, 0, -21.6); solFondo.visible = false; esc.add(solFondo);
+  solHalo.scale.set(10, 10, 1); const solFondo = new THREE.Group(); solFondo.add(solHalo, solDisco); solFondo.scale.setScalar(4.2); solFondo.position.set(4, 0, -92); solFondo.visible = false; esc.add(solFondo);
 
   /* alfombra y plantas */
   add(new THREE.CylinderGeometry(2.3, 2.3, 0.03, 48), alfombraM, [-1.6, 0.015, 0.7], { cast: false });
@@ -605,16 +636,17 @@ export function crearEscena(canvas, avisar, opts = {}) {
     lamparas.push({ pantallaM, luz });
   };
   lampara(-6.3, 3.4, 1.6, false);
-  lampara(5.2, -0.62, 0.42, true); lamparas[1].luz.parent.position.y = 0.95;
+  lampara(5.2, -0.62, 0.42, true); lamparas[1].luz.parent.position.y = 0.95; lamparas[1].f = 0.4; /* junto al librero: más suave para que no tiña los libros */
 
   tag = 'librero'; /* librero con libros */
   const librero = new THREE.Group(); librero.position.set(7.62, 0, -1.7); librero.rotation.y = Math.PI / 2; esc.add(librero);
   const LW = 2.2, LH = 2.6, LD = 0.42;
-  const pieza = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), maderaL); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; m.userData.accion = 'librero'; librero.add(m); clic.push(m); return m; };
+  const pieza = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), maderaL); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; m.userData.accion = 'librero'; m.userData.sinDorado = true; librero.add(m); clic.push(m); return m; }; /* el mueble no brilla: solo los libros que se abren */
   pieza(LW, LH, 0.03, 0, LH / 2, LD / 2 - 0.015);
   pieza(0.05, LH, LD, -LW / 2, LH / 2, 0); pieza(0.05, LH, LD, LW / 2, LH / 2, 0);
   const pisos = [0.08, 0.72, 1.36, 2.0]; pisos.forEach(y => pieza(LW, 0.04, LD, 0, y, 0)); pieza(LW + 0.06, 0.06, LD + 0.04, 0, LH, 0);
-  const coloresL = ['#8e0d2c', '#c3163f', '#3f6b4f', '#2f4a6a', '#e8b84a', '#6d4a30', '#f2d3c7', '#5b3a7a', '#d9805b', '#1f2a3a', '#a9c7e8', '#efe2d2'];
+  /* 5 dic: solo los libros que se abren son dorados; los demás, colores de lomo sin amarillos ni cafés para que no se confundan */
+  const coloresL = ['#8e0d2c', '#c3163f', '#3f6b4f', '#2f4a6a', '#5b3a7a', '#1f2a3a', '#2e6f73', '#a23b5a', '#4a5a8a', '#6b2440', '#2d4f3a', '#3b3f66', '#c65a5a', '#5f8fb0', '#e9e4dc', '#7a8a96'];
   const libros = []; let sem = 17; const rr = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
   const nLib = Math.max(0, Math.min(20, opts.nLibros == null ? 20 : opts.nLibros)); const especiales = new Set(); while (especiales.size < nLib) especiales.add(Math.floor(rr() * 44));
   let idx = 0;
@@ -625,16 +657,17 @@ export function crearEscena(canvas, avisar, opts = {}) {
       const ancho = 0.045 + rr() * 0.05, alto = 0.38 + rr() * 0.17, prof = 0.24 + rr() * 0.08;
       if (x + ancho > LW / 2 - 0.05) break;
       const esp = especiales.has(idx);
-      const lm = new THREE.MeshStandardMaterial({ color: coloresL[Math.floor(rr() * coloresL.length)], roughness: 0.75, emissive: '#ffb84a', emissiveIntensity: 0 });
+      const colL = coloresL[Math.floor(rr() * coloresL.length)];
+      const lm = esp ? new THREE.MeshStandardMaterial({ color: '#d8a838', metalness: 0.55, roughness: 0.32, emissive: '#ffb84a', emissiveIntensity: 0 }) : new THREE.MeshStandardMaterial({ color: colL, roughness: 0.75, emissive: '#ffb84a', emissiveIntensity: 0 });
       const lib = new THREE.Mesh(new THREE.BoxGeometry(ancho, alto, prof), lm);
       const inclinado = !esp && rr() < 0.06;
       lib.position.set(x + ancho / 2, y + 0.02 + alto / 2, -LD / 2 + prof / 2 + 0.02); if (inclinado) lib.rotation.z = -0.18;
       lib.castShadow = true; librero.add(lib);
       if (esp) {
-        [0.3, -0.3].forEach(f => { const b = new THREE.Mesh(new THREE.BoxGeometry(ancho + 0.002, 0.018, 0.004), new THREE.MeshStandardMaterial({ color: '#e8c46a', metalness: 0.7, roughness: 0.3 })); b.position.set(0, alto * f, -prof / 2 - 0.001); lib.add(b); });
+        [0.3, -0.3].forEach(f => { const b = new THREE.Mesh(new THREE.BoxGeometry(ancho + 0.002, 0.018, 0.004), new THREE.MeshStandardMaterial({ color: '#8a5a12', metalness: 0.6, roughness: 0.4 })); b.position.set(0, alto * f, -prof / 2 - 0.001); lib.add(b); });
         lib.userData = { accion: 'librero', libro: libros.length, base: lib.position.clone() };
         libros.push(lib);
-      } else lib.userData = { accion: 'librero' };
+      } else lib.userData = { accion: 'librero', sinDorado: true };
       clic.push(lib);
       x += ancho + 0.004; idx++;
     }
@@ -690,31 +723,84 @@ export function crearEscena(canvas, avisar, opts = {}) {
 
   tag = 'calendario'; /* calendario de pared */
   const hoyC = new Date();
-  const calT = lienzo(400, 520, (x, w, h) => {
-    x.fillStyle = '#fffaf2'; x.fillRect(0, 0, w, h); x.fillStyle = '#c3163f'; x.fillRect(0, 0, w, 110);
-    x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '700 54px Arima, Georgia, serif';
-    const mes = hoyC.toLocaleDateString('es-CL', { month: 'long' }); x.fillText(mes.charAt(0).toUpperCase() + mes.slice(1), w / 2, 72);
-    x.font = '700 20px Mulish, sans-serif'; x.fillStyle = '#7a5560'; 'LMMJVSD'.split('').forEach((d, i) => x.fillText(d, 36 + i * 54, 150));
+  /* 5 dic: calendario de pared de verdad, en UNA sola hoja (antes eran dos planos casi pegados, y en el iPhone la tabla tapaba la hoja).
+     Arriba una ilustración (atardecer en la cordillera), abajo el mes con su grilla, domingos en rojo y el día de hoy marcado con un corazón */
+  const calT = lienzo(512, 800, (x, w, h) => {
+    x.fillStyle = '#fbf6ee'; x.fillRect(0, 0, w, h);
+    /* ilustración */
+    const fy = 40, fh = 330, fx = 28, fw = w - 56;
+    const g = x.createLinearGradient(0, fy, 0, fy + fh); g.addColorStop(0, '#f6a77a'); g.addColorStop(0.5, '#f7c99a'); g.addColorStop(1, '#fde9cf'); x.fillStyle = g; x.fillRect(fx, fy, fw, fh);
+    x.fillStyle = 'rgba(255,240,200,.95)'; x.beginPath(); x.arc(fx + fw * 0.64, fy + fh * 0.5, 34, 0, 7); x.fill();
+    const cerro = (pts, c) => { x.fillStyle = c; x.beginPath(); x.moveTo(fx, fy + fh); pts.forEach(([a, b]) => x.lineTo(fx + fw * a, fy + fh * b)); x.lineTo(fx + fw, fy + fh); x.fill(); };
+    cerro([[0, 0.62], [0.18, 0.4], [0.3, 0.52], [0.46, 0.3], [0.6, 0.5], [0.78, 0.38], [1, 0.58]], '#b9839a');
+    x.fillStyle = 'rgba(255,255,255,.85)'; [[0.18, 0.4], [0.46, 0.3], [0.78, 0.38]].forEach(([a, b]) => { x.beginPath(); x.moveTo(fx + fw * (a - 0.06), fy + fh * (b + 0.08)); x.lineTo(fx + fw * a, fy + fh * b); x.lineTo(fx + fw * (a + 0.06), fy + fh * (b + 0.08)); x.fill(); });
+    cerro([[0, 0.78], [0.25, 0.64], [0.5, 0.74], [0.72, 0.62], [1, 0.76]], '#7d5a7a');
+    cerro([[0, 0.9], [0.4, 0.84], [0.7, 0.9], [1, 0.86]], '#4f3a5a');
+    x.fillStyle = '#2b1b36'; x.font = '28px serif'; x.fillText('♥', fx + fw * 0.47, fy + fh * 0.86);
+    /* mes y año */
+    const mes = hoyC.toLocaleDateString('es-CL', { month: 'long' });
+    x.textAlign = 'left'; x.fillStyle = '#c3163f'; x.font = '700 58px Arima, Georgia, serif'; x.fillText(mes.charAt(0).toUpperCase() + mes.slice(1), 34, 438);
+    x.textAlign = 'right'; x.fillStyle = '#7a5560'; x.font = '700 30px Mulish, sans-serif'; x.fillText(String(hoyC.getFullYear()), w - 34, 436);
+    x.fillStyle = '#c3163f'; x.fillRect(34, 456, w - 68, 3);
+    /* grilla */
+    const cw = (w - 68) / 7, y0 = 500;
+    x.textAlign = 'center'; x.font = '800 20px Mulish, sans-serif'; 'LMMJVSD'.split('').forEach((d, k) => { x.fillStyle = k === 6 ? '#c3163f' : '#7a5560'; x.fillText(d, 34 + cw * (k + 0.5), y0); });
     const prim = (new Date(hoyC.getFullYear(), hoyC.getMonth(), 1).getDay() + 6) % 7, dias = new Date(hoyC.getFullYear(), hoyC.getMonth() + 1, 0).getDate();
-    for (let d = 1; d <= dias; d++) { const k = prim + d - 1, cx = 36 + (k % 7) * 54, cy = 200 + Math.floor(k / 7) * 58;
-      if (d === hoyC.getDate()) { x.strokeStyle = '#c3163f'; x.lineWidth = 4; x.beginPath(); x.arc(cx, cy - 8, 22, 0, 7); x.stroke(); }
-      x.fillStyle = '#3b1a1a'; x.font = '600 24px Mulish, sans-serif'; x.fillText(String(d), cx, cy); }
+    x.strokeStyle = 'rgba(122,85,96,.25)'; x.lineWidth = 1.5; for (let f = 0; f <= 6; f++) { x.beginPath(); x.moveTo(34, y0 + 16 + f * 46); x.lineTo(w - 34, y0 + 16 + f * 46); x.stroke(); }
+    for (let d = 1; d <= dias; d++) { const k = prim + d - 1, cx = 34 + cw * ((k % 7) + 0.5), cy = y0 + 50 + Math.floor(k / 7) * 46;
+      if (d === hoyC.getDate()) { x.fillStyle = 'rgba(195,22,63,.16)'; x.beginPath(); x.arc(cx, cy - 9, 21, 0, 7); x.fill(); x.strokeStyle = '#c3163f'; x.lineWidth = 3.5; x.beginPath(); x.ellipse(cx, cy - 9, 23, 20, -0.2, 0.2, 6.4); x.stroke(); }
+      x.fillStyle = k % 7 === 6 ? '#c3163f' : '#3b1a1a'; x.font = '700 26px Mulish, sans-serif'; x.fillText(String(d), cx, cy); }
   });
+  calT.anisotropy = 4;
   const calendario = new THREE.Group(); calendario.position.set(-7.8, 2.45, -2.5); calendario.rotation.y = Math.PI / 2; esc.add(calendario);
-  const hoja = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.17), new THREE.MeshStandardMaterial({ map: calT, roughness: 0.9 })); hoja.castShadow = true; calendario.add(hoja);
-  const tabla = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.24, 0.02), mat('#6d4a30', 0.7)); tabla.position.z = -0.015; calendario.add(tabla);
-  for (let i = 0; i < 7; i++) { const a = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.005, 6, 12), bronce); a.position.set(-0.36 + i * 0.12, 0.6, 0.01); calendario.add(a); }
-  [hoja, tabla].forEach(m => { m.userData.accion = 'calendario'; clic.push(m); });
+  const papelM = new THREE.MeshStandardMaterial({ map: calT, roughness: 0.92 });
+  const hoja = new THREE.Mesh(new THREE.BoxGeometry(0.82, 1.28, 0.012), papelM /* un solo material: así también brilla dorado al tocarlo */);
+  hoja.position.z = 0.03; hoja.castShadow = true; calendario.add(hoja);
+  /* hojas de los meses que vienen (bordes que asoman detrás) */
+  [0.012, 0.004].forEach((z, k) => { const b = new THREE.Mesh(new THREE.BoxGeometry(0.82 - k * 0.006, 1.27, 0.008), mat(k ? '#e7dccb' : '#f1e8da', 0.9)); b.position.set(0.004 * (k + 1), -0.006 * (k + 1), z); calendario.add(b); });
+  /* anillos del espiral, barra de arriba, clavo y cordel */
+  const espiral = mat('#3a3a40', 0.35); espiral.metalness = 0.8;
+  for (let k = 0; k < 13; k++) { const a = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 6, 14, Math.PI * 1.4), espiral); a.rotation.y = Math.PI / 2; a.rotation.z = -0.4; a.position.set(-0.36 + k * 0.06, 0.64, 0.035); calendario.add(a); }
+  const clavo = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.03, 10), espiral); clavo.rotation.x = Math.PI / 2; clavo.position.set(0, 0.86, 0.015); calendario.add(clavo);
+  [-1, 1].forEach(sg => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.33, 5), mat('#8a6a4a', 0.9)); c.position.set(sg * 0.13, 0.75, 0.028); c.rotation.z = sg * 0.92; calendario.add(c); });
+  [hoja].forEach(m => { m.userData.accion = 'calendario'; clic.push(m); });
 
   tag = 'consola'; /* consola portátil */
-  const consola = new THREE.Group(); consola.position.set(0.1, 0.567, 10.2); consola.rotation.set(-Math.PI / 2, 0, -0.35); esc.add(consola);
-  const cuerpoC = new THREE.Mesh(R(0.2, 0.32, 0.035, 0.02), mat('#d6d2c8', 0.55)); cuerpoC.castShadow = true; consola.add(cuerpoC);
-  const marcoP = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.13), mat('#5c5f6e', 0.5)); marcoP.position.set(0, 0.07, 0.019); consola.add(marcoP);
-  const pant = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.095), new THREE.MeshStandardMaterial({ color: '#9bbc0f', emissive: '#8bac0f', emissiveIntensity: 0.35, roughness: 0.4 })); pant.position.set(0, 0.07, 0.02); consola.add(pant);
-  const cruz = mat('#2a2a2a', 0.4); [[0.045, 0.014], [0.014, 0.045]].forEach(([w, h]) => { const c = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.01), cruz); c.position.set(-0.05, -0.06, 0.02); consola.add(c); });
-  [[0.045, -0.05], [0.075, -0.07]].forEach(([x, y]) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.01, 16), mat('#a01a4a', 0.4)); b.rotation.x = Math.PI / 2; b.position.set(x, y, 0.02); consola.add(b); });
+  /* 5 dic: consola portátil grande y de colores, parada sobre la mesa mirando a quien entra. Pantalla animada que brilla
+     (un corazoncito que salta y "PLAY" que parpadea), luz rosada alrededor y corazones de píxeles que suben (consolaAnim) */
+  const consola = new THREE.Group(); consola.position.set(0.1, 0.567, 10.15); consola.rotation.set(-0.32, 0.18, 0); esc.add(consola);
+  const carcasa = new THREE.MeshPhysicalMaterial({ color: '#ff4f86', roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.2 });
+  const cuerpoC = new THREE.Mesh(R(0.36, 0.56, 0.075, 0.035), carcasa); cuerpoC.position.y = 0.28; cuerpoC.castShadow = true; consola.add(cuerpoC);
+  const marcoP = new THREE.Mesh(R(0.29, 0.23, 0.012, 0.02), mat('#2b1b36', 0.4)); marcoP.position.set(0, 0.405, 0.036); consola.add(marcoP);
+  const pantCT = lienzo(160, 128, () => {}); pantCT.magFilter = THREE.NearestFilter; pantCT.minFilter = THREE.LinearFilter; pantCT.generateMipmaps = false;
+  const pant = new THREE.Mesh(new THREE.PlaneGeometry(0.235, 0.188), new THREE.MeshBasicMaterial({ map: pantCT, toneMapped: false })); pant.position.set(0, 0.405, 0.043); consola.add(pant);
+  const negro = mat('#1d1622', 0.45);
+  [[0.1, 0.032], [0.032, 0.1]].forEach(([w, h]) => { const c = new THREE.Mesh(R(w, h, 0.02, 0.008), negro); c.position.set(-0.085, 0.2, 0.04); consola.add(c); });
+  const ambar = new THREE.MeshPhysicalMaterial({ color: '#ff8c12', roughness: 0.3, clearcoat: 1, emissive: '#ff8c12', emissiveIntensity: 0.15 });
+  [[0.075, 0.215], [0.125, 0.18]].forEach(([x, y]) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.022, 20), ambar); b.rotation.x = Math.PI / 2; b.position.set(x, y, 0.04); consola.add(b); });
+  [-0.04, 0.04].forEach(x => { const b = new THREE.Mesh(R(0.05, 0.014, 0.012, 0.006), mat('#7a5a86', 0.5)); b.position.set(x, 0.1, 0.04); b.rotation.z = 0.4; consola.add(b); });
+  for (let k = 0; k < 5; k++) { const r2 = new THREE.Mesh(R(0.006, 0.05, 0.006, 0.003), negro); r2.position.set(0.1 + k * 0.014, 0.055, 0.039); r2.rotation.z = -0.5; consola.add(r2); }
+  const pie = new THREE.Mesh(R(0.2, 0.03, 0.16, 0.012), mat('#2b1b36', 0.5)); pie.position.set(0, 0.012, -0.05); pie.rotation.x = 0.32; consola.add(pie);
+  const luzC = new THREE.PointLight('#ff6fa0', 0.9, 2.2, 1.6); luzC.position.set(0, 0.45, 0.25); consola.add(luzC);
+  /* corazones de píxeles que suben */
+  const corCT = lienzo(32, 32, (x) => { x.fillStyle = '#ff3d7f'; ['01100110', '11111111', '11111111', '01111110', '00111100', '00011000'].forEach((f, y) => f.split('').forEach((v, k) => { if (v === '1') x.fillRect(k * 4, 4 + y * 4, 4, 4); })); });
+  corCT.magFilter = THREE.NearestFilter;
+  const corazonesC = [0, 1, 2].map(k => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: corCT, transparent: true, depthWrite: false, toneMapped: false })); sp.scale.set(0.07, 0.07, 1); consola.add(sp); return sp; });
   [cuerpoC, pant, marcoP].forEach(m => { m.userData.accion = 'consola'; clic.push(m); });
-  vestir(consola, consola.children.slice(), 'gamepad.glb', { medir: [cuerpoC], porAncho: true, rotX: Math.PI / 2, centrar: true, escala: 1.7 });
+  let pantPaso = -1;
+  const consolaAnim = (t) => {
+    corazonesC.forEach((sp, k) => { const f = (t * 0.28 + k / 3) % 1; sp.position.set(Math.sin((t + k * 2) * 1.7) * 0.06 + (k - 1) * 0.08, 0.6 + f * 0.45, 0.02); sp.material.opacity = Math.sin(f * Math.PI); });
+    const paso = Math.floor(t * 8); if (paso === pantPaso) return; pantPaso = paso;
+    const x = pantCT.image.getContext('2d'), w = 160, h = 128;
+    x.fillStyle = '#9bd84a'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#c8f07a'; for (let k = 0; k < 4; k++) { const cx = ((k * 53 - paso * 2) % 200 + 200) % 200 - 20; x.fillRect(cx, 18 + (k % 2) * 10, 22, 6); x.fillRect(cx + 4, 14 + (k % 2) * 10, 12, 4); }
+    x.fillStyle = '#3d7a1f'; for (let k = 0; k < 12; k++) { const cx = ((k * 16 - paso * 4) % 192 + 192) % 192 - 16; x.fillRect(cx, 96, 14, 32); x.fillStyle = k % 2 ? '#3d7a1f' : '#2f6418'; }
+    const salto = Math.abs(Math.sin(paso * 0.35)) * 26;
+    x.fillStyle = '#ff2d6f'; ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'].forEach((f, y) => f.split('').forEach((v, k) => { if (v === '1') x.fillRect(40 + k * 4, 70 - salto + y * 4, 4, 4); }));
+    x.fillStyle = '#ffe14a'; for (let k = 0; k < 3; k++) { const cx = ((k * 60 + 80 - paso * 4) % 180 + 180) % 180; x.fillRect(cx, 58 + (k % 2) * 12, 6, 6); }
+    if (paso % 8 < 5) { x.fillStyle = '#1d3a10'; x.font = 'bold 15px monospace'; x.textAlign = 'center'; x.fillText('▶ PLAY', w / 2, 44); }
+    pantCT.needsUpdate = true;
+  };
 
   tag = null;
   const brilloT = texBrillo();
@@ -987,7 +1073,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   FOCOS.telescopio = { c: [1.55, 1.3, 14.4], p: [0.6, 2.1, 11.9], e: 1.5 };
   FOCOS.radio = { c: [6.95, 1.2, 8], p: [4.5, 1.85, 8], e: 1.4 };
   FOCOS.calendario = { c: [-7.8, 2.45, -2.5], p: [-5.4, 2.4, -2.5], e: 1.6 };
-  FOCOS.consola = { c: [0.1, 0.58, 10.2], p: [0.1, 1.55, 11.55], e: 0.6 };
+  FOCOS.consola = { c: [0.1, 0.85, 10.15], p: [0.15, 1.3, 11.4], e: 0.6 };
   FOCOS.librero = { c: [7.4, 1.25, -1.7], p: [4.0, 1.55, -1.7], e: 2.8 };
   FOCOS.ventana = { c: [0, 3.3, 16.3], p: [0, 3.0, 8.4], e: 2.2 };
   FOCOS.cuadro = { c: [-7.8, 2.75, 0.4], p: [-4.0, 2.7, 0.4], e: 2.3 };
@@ -1072,18 +1158,18 @@ export function crearEscena(canvas, avisar, opts = {}) {
     marMat.map.dispose(); marMat.map = texMar(MOMENTOS[OPUESTO[m] || 'noche'], m === 'tarde' ? avanceSol(16, 20) : null); marMat.needsUpdate = true; st.marHora = Date.now();
     pintarAgua(MOMENTOS[OPUESTO[m] || 'noche'], m === 'tarde' ? avanceSol(16, 20) : null);
     solFondo.visible = m === 'madrugada';
-    { const tinte = { manana: '#ffffff', tarde: '#f2d6c4', noche: '#4a5688', madrugada: '#39457a' }[m] || '#ffffff';
-      montM.color.set(tinte); lejosM.color.set(tinte); baseM.color.set('#8ea0c4').multiply(new THREE.Color(tinte)); }
+    { const L = PAISAJE[m] || PAISAJE.manana, U = paisaje.U; U.solDir.value.set(...L.dir).normalize(); U.solCol.value.set(L.sol[0]).multiplyScalar(L.sol[1]);
+      U.cieloC.value.set(L.cielo[0]).multiplyScalar(L.cielo[1]); U.sueloC.value.set(L.suelo[0]).multiplyScalar(L.suelo[1]); U.bruma.value.set(L.bruma); U.brumaK.value = L.k; }
     /* el telescopio apunta siempre a la ventana que está de noche o de madrugada */
     teleMeta.copy(m === 'noche' || m === 'madrugada' ? TELE_FONDO : TELE_MAR);
-    cielo.material.map.dispose(); cielo.material.map = texCieloM(M.cielo, M.estrellas); cielo.material.needsUpdate = true;
+    cielo.material.map.dispose(); cielo.material.map = texCieloM(M.cielo, M.estrellas, M.nube); cielo.material.needsUpdate = true;
     sol.color.set(M.sol[0]); sol.intensity = M.sol[1]; sol.position.set(...M.sol[2]);
     hemi.color.set(M.hemi[0]); hemi.groundColor.set(M.hemi[1]); hemi.intensity = M.hemi[2];
     relleno.intensity = M.lamp > 0.5 ? 0.15 : 0.6;
     if (esc.background) esc.background.set(M.fondo); if (esc.fog) esc.fog.color.set(M.fondo); ren.toneMappingExposure = M.expo;
     nubesMat.emissiveIntensity = M.nube; nubesMat.color.set(M.estrellas ? '#4a4f78' : '#ffffff');
     pantallaPie.emissiveIntensity = M.lamp * 1.2; focoM.emissiveIntensity = 0.4 + M.lamp * 1.6; llamaM.emissiveIntensity = 1.2 + M.lamp;
-    lamparas.forEach(l => { l.luz.intensity = M.lamp * 9; l.pantallaM.emissiveIntensity = M.lamp * 1.3; });
+    lamparas.forEach(l => { l.luz.intensity = M.lamp * 9 * (l.f || 1); l.pantallaM.emissiveIntensity = M.lamp * 1.3; });
     /* luz rebotada, luz de las ventanas (el ventanal del mar muestra la hora opuesta) y brillo de las luces */
     esc.environmentIntensity = M.env;
     luzFondo.color.set(M.vent[0]); luzFondo.intensity = M.vent[1];
@@ -1180,11 +1266,11 @@ export function crearEscena(canvas, avisar, opts = {}) {
     { const v = dt * 0.42; PER.t = PER.meta > PER.t ? Math.min(PER.meta, PER.t + v) : Math.max(PER.meta, PER.t - v * 1.3); ponerPersiana(); if (PER.avisar && PER.t === PER.meta) { PER.avisar = false; avisar(PER.meta ? 'persiana:abajo' : 'persiana:arriba'); } }
     /* el telescopio gira despacio (slerp) hacia la ventana que está de noche */
     teleGuia.position.set(1.55, 1.3, 14.4); teleGuia.lookAt(teleMeta); teleGuia.rotateY(Math.PI); cabeza.quaternion.slerp(teleGuia.quaternion, 1 - Math.pow(0.35, dt));
-    if (solFondo.visible) solFondo.position.y = -0.6 + avanceSol(4, 8) * 8.6;
+    if (solFondo.visible) solFondo.position.y = 4 + avanceSol(4, 8) * 34; /* sube por detrás de la cordillera */
     if (momentoActual === 'tarde' && Date.now() - (st.marHora || 0) > 60000) { marMat.map.dispose(); marMat.map = texMar(MOMENTOS.tarde, avanceSol(16, 20)); marMat.needsUpdate = true; pintarAgua(MOMENTOS.tarde, avanceSol(16, 20)); st.marHora = Date.now(); }
     if (AMB) AMB.cuadro(t, dt);
     CAB.cuadro(t, dt);
-    aguaM.uniforms.t.value = t % 1000;
+    aguaM.uniforms.t.value = t % 1000; consolaAnim(t);
     const enfocado = st.foco && FOCOS[st.foco];
     if (st.libre && !enfocado) {
       const x0 = st.x, z0 = st.z;
@@ -1246,7 +1332,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     auras.forEach(a => {
       const activo = st.foco === a.k, otro = st.foco && !activo;
       /* 4 dic: más brillo en lo que se puede tocar (halo más fuerte y grande, chispas más grandes, material más encendido) */
-      a.halo.material.opacity = otro ? 0.12 : (activo ? 0.65 + pulso * 0.2 : 0.62 + pulso * 0.38);
+      a.halo.material.opacity = otro ? 0.12 : (activo ? 0.08 : 0.62 + pulso * 0.38); /* 5 dic: al enfocar, el halo casi se apaga (cruzaba el objeto y lo teñía de amarillo) */
       a.halo.scale.setScalar(a.e * (activo ? 1.3 + pulso * 0.1 : 1.18 + pulso * 0.1));
       a.chis.forEach((d, i) => { const u = d.userData, an = t * 0.8 + u.f; d.position.set(Math.cos(an) * u.r, Math.sin(t * 1.6 + u.f) * u.r * 0.6, Math.sin(an) * u.r); const tw = Math.max(0, Math.sin(t * 3 + u.f * 2)); d.scale.setScalar(a.e * 0.12 * (0.45 + tw)); d.material.opacity = otro ? 0.1 : Math.min(1, tw * 1.2); });
     });
