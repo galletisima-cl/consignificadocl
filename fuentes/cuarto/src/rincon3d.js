@@ -149,9 +149,10 @@ const texCieloM = (c, est) => lienzo(256, 512, (x, w, h) => {
   const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, c[0]); g.addColorStop(0.62, c[1]); g.addColorStop(1, c[2]); x.fillStyle = g; x.fillRect(0, 0, w, h);
   if (est) for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(255,255,255,${0.3 + Math.random() * 0.7})`; const r = Math.random() * 1.1 + 0.2; x.beginPath(); x.arc(Math.random() * w, Math.random() * h * 0.7, r, 0, 7); x.fill(); }
 });
-/* cordillera nevada para las ventanas del fondo (dibujada a mano en canvas, fondo transparente) */
-/* cordillera nevada para las ventanas del fondo (dibujada a mano en canvas, fondo transparente).
-   lejos = capa de atrás, más pálida, para que la cordillera se pierda en el horizonte */
+/* cordillera nevada para las ventanas del fondo, pintada píxel a píxel con luz realista (4 dic):
+   roca con cara iluminada (el sol viene de la izquierda) y cara en sombra, quebradas que bajan de las cumbres,
+   nieve con sombras azuladas que se corta en las quebradas y bruma de distancia (perspectiva atmosférica) hacia abajo.
+   lejos = capa de atrás, más pálida y con más bruma, para que la cordillera se pierda en el horizonte */
 const texCordillera = (lejos = false) => lienzo(lejos ? 2048 : 3072, 448, (x, w, h) => {
   let sem = lejos ? 29 : 11; const r = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
   const ondas = Array.from({ length: 7 }, (_, k) => [2 ** (k + 3), r() * 6.28, 1 / 2 ** (k * 0.85)]);
@@ -160,28 +161,44 @@ const texCordillera = (lejos = false) => lienzo(lejos ? 2048 : 3072, 448, (x, w,
   const C = lejos ? [] : [[0.405, 0.3, 0.087], [0.5, 0.1, 0.1], [0.603, 0.24, 0.08]];
   for (let u = 0.01; u < 1; u += lejos ? 0.035 + r() * 0.04 : 0.025 + r() * 0.035) if (lejos || Math.abs(u - 0.5) > 0.14) C.push([u, lejos ? 0.3 + r() * 0.3 : 0.42 + r() * 0.26, lejos ? 0.035 + r() * 0.05 : 0.025 + r() * 0.04]);
   const alto = u => { let y = h; C.forEach(([cx, cy, an]) => { const d = Math.abs(u - cx) / an; y = Math.min(y, cy * h + Math.pow(d, 1.12) * h * 0.72); }); return y; };
-  const Y = Array.from({ length: w + 1 }, (_, i) => Math.min(h * 0.92, alto(i / w) + fbm(i / w) * (lejos ? 6 : 10) + fbm(i / w * 3.1 + 2) * 4));
-  const cuerpo = () => { x.beginPath(); x.moveTo(0, h); Y.forEach((y, i) => x.lineTo(i, y)); x.lineTo(w, h); x.closePath(); };
-  cuerpo(); const g = x.createLinearGradient(0, 0, 0, h);
-  if (lejos) { g.addColorStop(0, '#9db5e8'); g.addColorStop(1, '#7f9bd6'); } else { g.addColorStop(0, '#2d58c8'); g.addColorStop(0.6, '#1d3d9c'); g.addColorStop(1, '#142c78'); }
-  x.fillStyle = g; x.fill();
-  x.save(); cuerpo(); x.clip();
-  /* nieve: desde la cresta hasta una línea de nieve irregular (más baja en las cumbres altas) */
-  const nieve = new Path2D(); nieve.moveTo(0, Y[0]); Y.forEach((y, i) => nieve.lineTo(i, y));
-  for (let i = w; i >= 0; i -= 2) { const u = i / w; let lin = h * (lejos ? 0.5 : 0.6); C.slice(0, lejos ? 0 : 3).forEach(([cx, cy, an]) => { const d = Math.abs(u - cx) / an; if (d < 1) lin = Math.max(lin, h * (0.6 + (1 - d) * 0.28 - cy * 0.4)); });
-    nieve.lineTo(i, Math.max(Y[i] + 6, lin + fbm(u * 5 + 7) * 40 + Math.sin(u * 900) * 6 * r())); }
-  nieve.closePath(); x.fillStyle = lejos ? 'rgba(236,242,255,.9)' : '#f7f9ff'; x.fill(nieve); x.save(); x.clip(nieve);
-  C.forEach(([cx, cy, an]) => { x.beginPath(); x.moveTo(cx * w, cy * h - 4); x.lineTo((cx + an * 1.1) * w, h); x.lineTo((cx + an * 0.12) * w, h); x.closePath(); x.fillStyle = lejos ? 'rgba(150,175,230,.25)' : 'rgba(120,160,230,.32)'; x.fill(); });
-  if (!lejos) C.slice(0, 3).forEach(([cx, cy, an]) => {
-    for (let k = 0; k < 26; k++) {
-      const lado = r() < 0.5 ? -1 : 1, off = (0.08 + r() * 0.85) * an * lado, u0 = cx + off, y0 = alto(u0) * (1 + r() * 0.04) + 10 + r() * 30;
-      const ang = lado * (0.85 + r() * 0.35), largo = h * (0.06 + r() * 0.2), anc = 5 + r() * 12;
-      const x0 = u0 * w, x1 = x0 + Math.sin(ang) * largo, y1 = y0 + Math.cos(ang) * largo;
-      x.beginPath(); x.moveTo(x0 - anc * 0.3, y0); x.quadraticCurveTo((x0 + x1) / 2 + anc, (y0 + y1) / 2, x1, y1); x.quadraticCurveTo((x0 + x1) / 2 - anc, (y0 + y1) / 2, x0 + anc * 0.3, y0); x.closePath();
-      x.fillStyle = `rgba(${30 + r() * 30 | 0},${60 + r() * 40 | 0},${170 + r() * 40 | 0},${0.55 + r() * 0.4})`; x.fill();
+  /* ruido de valor 2D (rápido) para la roca y las quebradas */
+  const P = new Uint8Array(512); for (let i = 0; i < 256; i++) P[i] = i; for (let i = 255; i > 0; i--) { const j = (r() * (i + 1)) | 0; [P[i], P[j]] = [P[j], P[i]]; } for (let i = 0; i < 256; i++) P[i + 256] = P[i];
+  const vr = (px, py) => { const xi = Math.floor(px), yi = Math.floor(py), fx = px - xi, fy = py - yi, a = xi & 255, b = yi & 255;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), v00 = P[P[a] + b], v10 = P[P[a + 1] + b], v01 = P[P[a] + b + 1], v11 = P[P[a + 1] + b + 1];
+    return ((v00 + (v10 - v00) * sx) * (1 - sy) + (v01 + (v11 - v01) * sx) * sy) / 255; };
+  /* cresta: forma de los cerros + ondulación + picachos de roca (ruido fino) */
+  const Y = Array.from({ length: w + 1 }, (_, i) => Math.min(h * 0.92, alto(i / w) + fbm(i / w) * (lejos ? 6 : 10) + fbm(i / w * 3.1 + 2) * 4 + (vr(i * 0.045, 1.5) - 0.5) * (lejos ? 8 : 16) + (vr(i * 0.2, 3.5) - 0.5) * (lejos ? 3 : 6)));
+  /* línea de nieve: más baja en las cumbres altas */
+  const LN = Array.from({ length: w + 1 }, (_, i) => { const u = i / w; let lin = h * (lejos ? 0.42 : 0.55); C.slice(0, lejos ? 0 : 3).forEach(([cx, cy, an]) => { const d = Math.abs(u - cx) / an; if (d < 1) lin = Math.max(lin, h * (0.6 + (1 - d) * 0.28 - cy * 0.4)); }); return lin + fbm(u * 5 + 7) * 30; });
+  /* pendiente de la cresta suavizada a tres escalas: dice hacia dónde mira cada cara del cerro */
+  const suave = (A, rad) => { const o = new Float32Array(A.length); let acc = 0; const n = A.length; for (let i = -rad; i < n + rad; i++) { const a = A[Math.min(n - 1, Math.max(0, i + rad))], b = A[Math.min(n - 1, Math.max(0, i - rad - 1))]; acc += a - b; if (i >= 0 && i < n) o[i] = acc / (2 * rad + 1); } return o; };
+  const Ys = [suave(Y, 6), suave(Y, 30), suave(Y, 120)];
+  const pend = Ys.map(S => S.map((v, i) => (S[Math.min(S.length - 1, i + 2)] - S[Math.max(0, i - 2)]) / 4));
+  const quebrada = (u, d) => { let a = 0, f = 1, am = 0.6; for (let k = 0; k < 3; k++) { const n = 1 - Math.abs(vr(u * 160 * f + d * 9 * f, d * 7 * f) * 2 - 1); a += n * n * am; f *= 2.1; am *= 0.5; } return a; };
+  const img = x.createImageData(w, h), D = img.data;
+  const col = (hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+  const RL = col('#b9aea6'), RS = col('#2e3450'), RB = col('#7a6c62'), NL = col('#fbfcff'), NS = col('#8499c8'), BR = col(lejos ? '#b4c6ea' : '#a8bde4');
+  for (let i = 0; i < w; i++) {
+    const u = i / w, y0 = Y[i];
+    for (let j = Math.max(0, Math.floor(y0)); j < h; j++) {
+      const d = (j - y0) / h; /* cuánto bajo la cresta (0 en la cresta) */
+      const sl = d < 0.06 ? pend[0][i] : d < 0.25 ? pend[1][i] : pend[2][i];
+      const q = quebrada(u, d), qd = quebrada(u + 1 / w, d) - quebrada(u - 1 / w, d);
+      /* luz: cara que sube hacia la derecha mira a la izquierda (al sol) */
+      let luz = 0.5 - Math.max(-0.5, Math.min(0.5, sl * 2.2)) + qd * 3.0 - (q - 0.35) * 0.45;
+      luz = Math.max(0, Math.min(1, luz));
+      const enNieve = j < LN[i] + (vr(u * 60, d * 20) - 0.5) * 50 && q < 0.5 + (LN[i] - j) / h * 1.2;
+      let c;
+      if (enNieve) c = [0, 1, 2].map(k => NS[k] + (NL[k] - NS[k]) * Math.pow(luz, 0.8));
+      else { const base = [0, 1, 2].map(k => RS[k] + (RL[k] - RS[k]) * luz); const bajo = Math.min(1, Math.max(0, (d - 0.3) * 2)); c = base.map((v, k) => v + (RB[k] * (0.55 + luz * 0.5) - v) * bajo * 0.6); }
+      /* bruma de distancia: más abajo, más aire entre los cerros y la ventana */
+      const bruma = lejos ? 0.55 + d * 0.3 : 0.12 + Math.min(0.5, d * 0.75);
+      const o = (j * w + i) * 4;
+      D[o] = c[0] + (BR[0] - c[0]) * bruma; D[o + 1] = c[1] + (BR[1] - c[1]) * bruma; D[o + 2] = c[2] + (BR[2] - c[2]) * bruma;
+      D[o + 3] = j - y0 < 1 ? 255 * (j - y0 + 1) / 2 : 255; /* borde suave en la cresta */
     }
-  });
-  x.restore(); x.restore();
+  }
+  x.putImageData(img, 0, 0);
 });
 /* vista al mar: cielo + mar con reflejo del sol o la luna */
 const texMar = (M, puesta = null) => lienzo(1024, 512, (x, w, h) => {
@@ -196,7 +213,6 @@ const texMar = (M, puesta = null) => lienzo(1024, 512, (x, w, h) => {
   for (let y = hz + 2; y < h; y += 3) { const a = (y - hz) / (h - hz), ancho = 30 + a * 160; x.fillStyle = noche ? `rgba(220,230,255,${0.35 - a * 0.25})` : `rgba(255,240,200,${0.55 - a * 0.35})`; x.fillRect(sx - ancho / 2 + Math.sin(y * 0.7) * 10 * a, y, ancho * (0.4 + Math.random() * 0.6), 1.2); }
   x.fillStyle = noche ? 'rgba(180,190,230,.25)' : 'rgba(255,255,255,.55)'; x.fillRect(0, hz - 1, w, 2);
 });
-const texOlas = () => { const t = lienzo(512, 256, (x, w, h) => { for (let i = 0; i < 160; i++) { const y = h * 0.56 + Math.pow(Math.random(), 1.4) * h * 0.44, a = (y - h * 0.56) / (h * 0.44); x.strokeStyle = `rgba(255,255,255,${0.12 + a * 0.3})`; x.lineWidth = 1 + a * 2; const cx = Math.random() * w, l = 8 + a * 40; x.beginPath(); x.moveTo(cx - l, y); x.quadraticCurveTo(cx, y - 2 - a * 3, cx + l, y); x.stroke(); } }); t.wrapS = THREE.RepeatWrapping; return t; };
 /* tela de la persiana: lino; con datos, el Wrapped impreso */
 const texPersiana = (info) => lienzo(512, 656, (x, w, h) => {
   x.fillStyle = '#f1e6d2'; x.fillRect(0, 0, w, h);
@@ -373,7 +389,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   /* cordillera: capa principal (60 de ancho) + base que sigue hacia abajo + capa lejana pálida: se pierde en el horizonte, sin cortes */
   const montM = new THREE.MeshBasicMaterial({ map: texCordillera(), transparent: true, fog: false });
   const cordillera = new THREE.Mesh(new THREE.PlaneGeometry(60, 8.75), montM); cordillera.position.set(0, 3.0, -19); esc.add(cordillera);
-  const baseM = new THREE.MeshBasicMaterial({ color: '#142c78', fog: false });
+  const baseM = new THREE.MeshBasicMaterial({ color: '#8ea0c4', fog: false }); /* mismo tono que el pie de la cordillera (con bruma) */
   const baseC = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), baseM); baseC.position.set(0, -1.37 - 15, -19.02); esc.add(baseC);
   const lejosM = new THREE.MeshBasicMaterial({ map: texCordillera(true), transparent: true, opacity: 0.92, fog: false });
   const lejana = new THREE.Mesh(new THREE.PlaneGeometry(110, 10), lejosM); lejana.position.set(0, 3.8, -21); esc.add(lejana);
@@ -391,8 +407,50 @@ export function crearEscena(canvas, avisar, opts = {}) {
   /* afuera de la ventana nueva: el mar */
   const marMat = new THREE.MeshBasicMaterial({ map: texMar(MOMENTOS.noche), fog: false });
   const mar = new THREE.Mesh(new THREE.PlaneGeometry(34, 17), marMat); mar.position.set(0, 3.5, 24); mar.rotation.y = Math.PI; esc.add(mar);
-  const olasT = texOlas(); const olas = new THREE.Mesh(new THREE.PlaneGeometry(34, 17), new THREE.MeshBasicMaterial({ map: olasT, transparent: true, depthWrite: false, fog: false }));
+  /* agua del mar (4 dic): se calcula en la tarjeta gráfica cada cuadro. Olas en varias direcciones que se achican hacia el horizonte,
+     reflejo del cielo según el ángulo (Fresnel: cerca se ve el azul del agua, lejos refleja el cielo), camino de brillo del sol o la luna
+     que titila con las olas y bruma en el horizonte. Tapa la parte de abajo del dibujo del mar (el cielo y el sol siguen en texMar) */
+  const aguaM = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: false,
+    uniforms: { t: { value: 0 }, hz: { value: 0.44 }, sol: { value: new THREE.Vector3(0.62, 0.6, 1) }, solC: { value: new THREE.Color('#fff3d6') },
+      cA: { value: new THREE.Color() }, cH: { value: new THREE.Color() }, aL: { value: new THREE.Color() }, aP: { value: new THREE.Color() } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float t, hz; uniform vec3 sol, solC, cA, cH, aL, aP; varying vec2 vUv;
+      vec2 ola(vec2 p, vec2 d, float k, float a, float w){ float f = dot(d, p) * k + t * w; return d * (k * a * cos(f)); }
+      void main(){
+        if (vUv.y > hz + 0.002) discard;
+        float y = max(0.0, (hz - vUv.y) / hz);            /* 0 en el horizonte, 1 abajo */
+        float dist = 1.0 / (y + 0.035);                    /* perspectiva: arriba queda lejos */
+        vec2 p = vec2((vUv.x - 0.5) * dist * 5.0, dist * 2.2);
+        vec2 g = ola(p, normalize(vec2(0.3, 1.0)), 1.1, 0.07, 1.3) + ola(p, normalize(vec2(-0.6, 1.0)), 1.9, 0.04, 1.9)
+               + ola(p, normalize(vec2(0.9, 0.4)), 3.3, 0.02, 2.7) + ola(p, normalize(vec2(-0.2, -1.0)), 5.7, 0.012, 3.6)
+               + ola(p, normalize(vec2(0.7, -0.7)), 9.1, 0.007, 4.4);
+        g *= smoothstep(0.0, 0.25, y) * 0.85 + 0.15;       /* lejos las olas se funden (sin parpadeo) */
+        vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
+        vec3 e = normalize(vec3((vUv.x - 0.5) * 1.3, -(y * 1.1 + 0.02), 1.0));
+        vec3 rf = reflect(e, n);
+        vec3 cielo = mix(cH, cA, smoothstep(0.0, 0.45, rf.y));
+        float fr = 0.03 + 0.97 * pow(1.0 - max(dot(-e, n), 0.0), 5.0);
+        vec3 agua = mix(aL, aP, smoothstep(0.0, 0.8, y)) * (0.85 + 0.3 * n.z);
+        vec3 c = mix(agua, cielo, clamp(fr, 0.0, 1.0));
+        vec3 sd = normalize(vec3((sol.x - 0.5) * 1.3, max(sol.y - hz, -0.02) * 0.55 + 0.01, 1.0));
+        float esp = pow(max(dot(rf, sd), 0.0), 900.0) * 6.0 + pow(max(dot(rf, sd), 0.0), 60.0) * 0.35;
+        c += solC * esp * sol.z * smoothstep(-0.03, 0.02, sol.y - hz);
+        c = mix(c, cH, exp(-y * 22.0) * 0.75);            /* bruma en el horizonte */
+        gl_FragColor = vec4(c, smoothstep(hz + 0.002, hz - 0.002, vUv.y));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const olas = new THREE.Mesh(new THREE.PlaneGeometry(34, 17), aguaM);
   olas.position.set(0, 3.5, 23.9); olas.rotation.y = Math.PI; esc.add(olas);
+  /* colores del agua y posición del sol o la luna (igual que en texMar) según la hora que se ve por el ventanal */
+  const pintarAgua = (M, puesta) => { const noche = !!M.estrellas, U = aguaM.uniforms;
+    const sx = puesta != null ? 0.5 : 0.62, sy = puesta != null ? 0.56 - (170 - 205 * puesta) / 512 : 0.56 - (noche ? 120 : 70) / 512;
+    U.sol.value.set(sx, 1 - sy, noche ? 0.45 : puesta != null ? 1.0 - 0.3 * puesta : 1.0);
+    U.solC.value.set(noche ? '#dfe6ff' : puesta != null ? '#ffb070' : '#fff1cf');
+    U.cA.value.set(M.cielo[0]); U.cH.value.set(puesta != null ? '#ffb48a' : M.cielo[2]);
+    U.aL.value.set(noche ? '#1b2550' : puesta != null ? '#3b6f9a' : '#2f86b8'); U.aP.value.set(noche ? '#04081c' : puesta != null ? '#163a5e' : '#0c3d66'); };
   tag = 'ventana';
   const vidrioV = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 4.8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
   vidrioV.position.set(0, 3.3, 16.45); vidrioV.rotation.y = Math.PI; vidrioV.userData = { accion: 'ventana', sinDorado: true }; esc.add(vidrioV); clic.push(vidrioV);
@@ -1012,9 +1070,10 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const aplicarMomento = m => {
     const M = MOMENTOS[m] || MOMENTOS.manana; momentoActual = m;
     marMat.map.dispose(); marMat.map = texMar(MOMENTOS[OPUESTO[m] || 'noche'], m === 'tarde' ? avanceSol(16, 20) : null); marMat.needsUpdate = true; st.marHora = Date.now();
+    pintarAgua(MOMENTOS[OPUESTO[m] || 'noche'], m === 'tarde' ? avanceSol(16, 20) : null);
     solFondo.visible = m === 'madrugada';
     { const tinte = { manana: '#ffffff', tarde: '#f2d6c4', noche: '#4a5688', madrugada: '#39457a' }[m] || '#ffffff';
-      montM.color.set(tinte); lejosM.color.set(tinte); baseM.color.set('#142c78').multiply(new THREE.Color(tinte)); }
+      montM.color.set(tinte); lejosM.color.set(tinte); baseM.color.set('#8ea0c4').multiply(new THREE.Color(tinte)); }
     /* el telescopio apunta siempre a la ventana que está de noche o de madrugada */
     teleMeta.copy(m === 'noche' || m === 'madrugada' ? TELE_FONDO : TELE_MAR);
     cielo.material.map.dispose(); cielo.material.map = texCieloM(M.cielo, M.estrellas); cielo.material.needsUpdate = true;
@@ -1122,10 +1181,10 @@ export function crearEscena(canvas, avisar, opts = {}) {
     /* el telescopio gira despacio (slerp) hacia la ventana que está de noche */
     teleGuia.position.set(1.55, 1.3, 14.4); teleGuia.lookAt(teleMeta); teleGuia.rotateY(Math.PI); cabeza.quaternion.slerp(teleGuia.quaternion, 1 - Math.pow(0.35, dt));
     if (solFondo.visible) solFondo.position.y = -0.6 + avanceSol(4, 8) * 8.6;
-    if (momentoActual === 'tarde' && Date.now() - (st.marHora || 0) > 60000) { marMat.map.dispose(); marMat.map = texMar(MOMENTOS.tarde, avanceSol(16, 20)); marMat.needsUpdate = true; st.marHora = Date.now(); }
+    if (momentoActual === 'tarde' && Date.now() - (st.marHora || 0) > 60000) { marMat.map.dispose(); marMat.map = texMar(MOMENTOS.tarde, avanceSol(16, 20)); marMat.needsUpdate = true; pintarAgua(MOMENTOS.tarde, avanceSol(16, 20)); st.marHora = Date.now(); }
     if (AMB) AMB.cuadro(t, dt);
     CAB.cuadro(t, dt);
-    olasT.offset.x = (t * 0.008) % 1; olasT.offset.y = Math.sin(t * 0.6) * 0.004;
+    aguaM.uniforms.t.value = t % 1000;
     const enfocado = st.foco && FOCOS[st.foco];
     if (st.libre && !enfocado) {
       const x0 = st.x, z0 = st.z;
