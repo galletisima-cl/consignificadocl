@@ -237,7 +237,7 @@ function Vista({ datos, base, slug, visible }) {
   useEffect(() => { if (!visible) return; const t = setTimeout(() => { if (ultimo.current !== datos) mandar(); }, 1400); return () => clearTimeout(t); }, [datos, visible]);
   return (
     <div className="telefono"><div className="pantalla"><span className="isla" />
-      {visible && <iframe ref={ref} title="Vista previa del regalo" src="/amor/cuarto/?vista=1" />}
+      {visible && <iframe ref={ref} title="Vista previa del regalo" src="/amor/cuarto/?vista=1&fx=0" />}
     </div></div>
   );
 }
@@ -414,18 +414,21 @@ function Editor({ ses }) {
       <div className="columnas">
         <main className="form">
           <div className="lam-top">
-            <h1>{D.para ? <>El rincón de <span className="nom">{D.para}</span></> : 'Arma su rincón'}</h1>
-            <span className="der"><span className="cuenta-listos">{listos} de {total} listos</span><span className={'estado' + (estado.startsWith('No') ? ' mal' : '')}>· {estado}</span></span>
+            <h1>{D.para ? <span className="nom">{D.para}</span> : 'Arma su rincón'}</h1>
+            {/* 7 dic: una sola línea fija: «10/10 OK» y un disquete (guardado) o disquete tachado (cambios sin guardar); el texto va en el título del ícono */}
+            <span className="der"><span className="cuenta-listos">{listos}/{total}{listos >= total ? ' OK' : ''}</span>
+              <span className={'estado-ico' + (estado.startsWith('No') ? ' mal' : estado === 'Guardado ✓' ? ' ok' : estado ? ' pend' : '')} role="status" aria-label={estado || 'Sin cambios'} title={estado || 'Sin cambios'}>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 3.5h11l3.5 3.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5z" /><path d="M7.5 3.5v5h8v-5" /><rect x="7" y="13" width="10" height="7.5" rx="1" />{estado && estado !== 'Guardado ✓' && <path d="M3 21 21 3" strokeWidth="2.2" />}</svg>
+              </span></span>
           </div>
           {aviso && <motion.p className="aviso" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>{aviso} <button className="enlace" onClick={() => setAviso('')}>Cerrar</button></motion.p>}
           <Laminas lams={LAMS} contenido={C} apagadas={apagadas} onEst={onEst} />
         </main>
-        {ancha && <aside className="lado"><p className="mano centro">Así lo verá {D.para || 'quien recibe'}</p><p className="vista-nota">Quien recibe lo verá en toda la pantalla de su celular.</p><Vista datos={D} base={base} slug={slug} visible /></aside>}
+        {ancha && <aside className="lado"><p className="mano centro">Así lo verá {D.para || 'quien recibe'}</p><Vista datos={D} base={base} slug={slug} visible /></aside>}
       </div>
       <AnimatePresence>{!ancha && vistaMovil && (
-        <motion.div className="vista-movil" initial={{ transform: 'translateY(100%)' }} animate={{ transform: 'translateY(0%)', transition: { duration: 0.5, ease: [0.32, 0.72, 0, 1] } }} exit={{ transform: 'translateY(100%)', transition: { duration: 0.25, ease: [0.23, 1, 0.32, 1] } }}>
-          <div className="vista-cab"><span className="mano">Vista previa</span><button className="boton chico claro" onClick={() => setVistaMovil(false)}>Volver a editar</button></div>
-          <p className="vista-nota"><Ico n="movil" t={15} /> Así se ve achicado. Quien recibe lo verá en toda la pantalla de su celular.</p>
+        <motion.div className="vista-movil" initial={{ transform: 'translateY(100%)' }} animate={{ transform: 'translateY(0%)', transition: { duration: 0.32, ease: [0.32, 0.72, 0, 1] } }} exit={{ transform: 'translateY(100%)', transition: { duration: 0.25, ease: [0.23, 1, 0.32, 1] } }}>
+          <div className="vista-cab"><span className="mano">Así lo verá {D.para || 'quien recibe'}</span><button className="boton chico claro" onClick={() => setVistaMovil(false)}>Editar</button></div>
           <Vista datos={D} base={base} slug={slug} visible />
         </motion.div>
       )}</AnimatePresence>

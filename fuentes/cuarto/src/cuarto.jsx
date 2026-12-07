@@ -7,6 +7,7 @@ import { RECUERDOS, NOTAS, MENSAJES, cajaDeMusica, crearEscena } from './rincon3
 import { TiempoJuntos, Telescopio, Planner, Consola } from './extras4.jsx';
 import { Cabina } from './cabina.jsx';
 import { Guia, LlaveIco, Vinilo, ListaCanciones } from './guia.jsx';
+import { abrirJuego, cerrarJuego } from './juegos.js';
 
 /* ---------- datos del regalo ---------- */
 const spotify = u => { const m = String(u || '').match(/open\.spotify\.com\/(?:intl-\w+\/)?(track|album|playlist)\/(\w+)/); return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}` : null; };
@@ -27,7 +28,7 @@ function armarDatos(j) {
     final: d.final || '', juegos: !!j.juegos,
     qs: (d.qs || []).map(q => ({ q: q.q, ops: (q.ops || []).map((o, i) => ({ o, ok: i === q.ok })).filter(x => String(x.o || '').trim()) })).filter(q => q.q && q.ops.length > 1 && q.ops.some(x => x.ok)),
     tl: (d.tl || []).filter(x => x.t && x.f).sort((a, b) => a.f < b.f ? -1 : 1), fecha: d.fecha || '', rolPara: d.rolPara || '',
-    wrapped: !!d.wrapped && !(d.ocultas || []).includes('juegos'), ocultas: d.ocultas || [], telDe: d.telDe || '',
+    wrapped: !!d.wrapped && !(d.ocultas || []).includes('juegos'), ocultas: d.ocultas || [], telDe: d.telDe || '', telPara: d.telPara || '',
     prueba: j.slug === 'modo-prueba', soy: j.soy || null, protegido: !!j.protegido, abierto: !!j.abierto, cabina: !!j.cabina, nuevas: +j.nuevas || 0,
   };
 }
@@ -265,6 +266,77 @@ function Grabadora({ onListo, onEjemplo }) {
   );
 }
 
+/* ---------- radiocasetera: casete con Play / Pausa / Stop (7 dic) ----------
+   Los carretes giran mientras suena (rotate infinito) y la cinta pasa de un carrete al otro según el avance (el carrete
+   que recibe crece). El audio sigue sonando si se cierra; se detiene con Stop o con el botón flotante. */
+const reloj = s => !isFinite(s) ? '0:00' : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+function Casete({ audio, suena, onPlay, onPausa, onStop, de, para }) {
+  const [, setT] = useState(0);
+  useEffect(() => { const i = setInterval(() => setT(x => x + 1), 250); return () => clearInterval(i); }, []);
+  const a = audio.current, cur = a ? a.currentTime : 0, dur = a && isFinite(a.duration) ? a.duration : 0, k = dur ? Math.min(1, cur / dur) : 0;
+  const estado = suena ? 'suena' : a ? 'pausa' : 'parado';
+  const carrete = (lado, r) => (
+    <div className={'cs-carrete ' + lado}>
+      <div className="cs-cinta" style={{ transform: `scale(${r})` }} />
+      <motion.div className="cs-eje" animate={suena ? { rotate: 360 } : {}} transition={suena ? { duration: 2.2, repeat: Infinity, ease: 'linear' } : { duration: 0 }}><i /><i /><i /></motion.div>
+    </div>
+  );
+  return (
+    <div className="casete-panel">
+      <p className="saludo">La radiocasetera</p>
+      <div className={'casete' + (suena ? ' on' : '')}>
+        <div className="cs-etiqueta"><span className="mano">Para {para || 'ti'}</span><small>Lado A · un mensaje de {de || 'alguien que te quiere'}</small></div>
+        <div className="cs-ventana">{carrete('izq', 1 - k * 0.55)}{carrete('der', 0.45 + k * 0.55)}</div>
+        <div className="cs-base"><i /><i /><i /><i /></div>
+      </div>
+      <div className="cs-tiempo"><span>{reloj(cur)}</span><div className="cs-barra" style={{ '--k': k }} /><span>{reloj(dur)}</span></div>
+      <div className="cs-teclas" role="group" aria-label="Controles de la radiocasetera">
+        <button className="cs-tecla" onClick={onStop} disabled={estado === 'parado'} aria-label="Stop"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" /></svg><small>STOP</small></button>
+        {estado === 'suena'
+          ? <button className="cs-tecla play on" onClick={onPausa} aria-label="Pausa"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden><rect x="6" y="5" width="4.2" height="14" rx="1" fill="currentColor" /><rect x="13.8" y="5" width="4.2" height="14" rx="1" fill="currentColor" /></svg><small>PAUSA</small></button>
+          : <button className="cs-tecla play" onClick={onPlay} aria-label="Play"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden><path d="M7 5v14l12-7z" fill="currentColor" /></svg><small>PLAY</small></button>}
+      </div>
+    </div>
+  );
+}
+/* ---------- estaciones recorridas: lista en la orilla derecha (7 dic) ----------
+   Cada estación queda marcada al abrirla (también en el recorrido automático). Cuando están todas, aparece el corazón.
+   Se puede plegar a una píldora con el avance (anillo con conic-gradient). */
+const NOMBRE_CORTO = { reloj: 'Reloj', calendario: 'Calendario', carta: 'Carta', cuadro: 'Fotos', librero: 'Librero', consola: 'Consola', disco: 'Tocadiscos', telescopio: 'Telescopio', tv: 'Televisor', ventana: 'Ventana', radio: 'Radiocasetera', corazon: 'Corazón' };
+function Estaciones({ lista, vistos, corazon, onIr }) {
+  const [abierta, setAbierta] = useState(() => leer('amor-lista-plegada') !== '1');
+  const n = lista.filter(k => vistos.includes(k)).length, tot = lista.length, todo = n >= tot;
+  const plegar = v => { setAbierta(v); guardar('amor-lista-plegada', v ? '0' : '1'); };
+  return (
+    <motion.div className={'estaciones' + (abierta ? '' : ' plegada') + (todo ? ' completa' : '')} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} transition={{ type: 'spring', stiffness: 200, damping: 24 }}>
+      <button className="est-cab" onClick={() => plegar(!abierta)} aria-expanded={abierta} aria-label={`Estaciones vistas: ${n} de ${tot}. ${abierta ? 'Plegar' : 'Ver la lista'}`}>
+        <span className="est-anillo" style={{ '--k': n / tot }}><i>{todo ? '✓' : n}</i></span>
+        {abierta ? <b>{todo ? '¡Todo visto!' : 'Estaciones'}</b> : <b>{n}/{tot}</b>}
+        {abierta && !todo && <small>{n}/{tot}</small>}
+      </button>
+      <AnimatePresence initial={false}>{abierta && (
+        <motion.ul initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }}>
+          {lista.map(k => { const ok = vistos.includes(k); return (
+            <li key={k}><button className={ok ? 'ok' : ''} onClick={() => onIr(k)}>
+              <span className="est-check">{ok && <motion.svg viewBox="0 0 16 16" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 14 }}><path d="M3.5 8.4l3 3 6-6.6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></motion.svg>}</span>
+              <span className="est-n">{NOMBRE_CORTO[k] || k}</span></button></li>); })}
+          {corazon && <motion.li initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 14, delay: 0.3 }}>
+            <button className="est-cor" onClick={() => onIr('corazon')}><span className="est-check">♥</span><span className="est-n">Corazón</span></button></motion.li>}
+        </motion.ul>)}</AnimatePresence>
+    </motion.div>
+  );
+}
+/* ---------- juegos de la consola: capa sobre el cuarto (antes saltaban a la app antigua) ---------- */
+function CapaJuegos({ G, juego, onSalir }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const soy = G.soy || (G.prueba ? 'para' : null);
+    abrirJuego(ref.current, { slug: G.slug, ses: G.ses, soy, de: G.de, para: G.para, telDe: G.telDe, telPara: G.telPara, tipo: G.tipo, fotos: G.fotos, salir: onSalir }, juego);
+    return () => cerrarJuego();
+  }, [juego]);
+  return <motion.div className="cj" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}><div ref={ref} /></motion.div>;
+}
+
 /* ---------- interfaz ---------- */
 function App({ G }) {
   const lienzoRef = useRef(null), esc = useRef(null), musica = useRef(null), audio = useRef(null);
@@ -282,6 +354,34 @@ function App({ G }) {
   const [intro, setIntro] = useState(!SIN_INTRO);
   const [tour, setTour] = useState(-1);
   const [wrap, setWrap] = useState(false);
+  const [juego, setJuego] = useState(null);
+  /* tocadiscos: el video de YouTube avisa por mensajes (API del reproductor) si terminó (estado 0) o si no se puede ver
+     incrustado (errores 101/150: su dueño no lo permite; 100: borrado o privado). Al terminar pasa a la siguiente; con error, la salta */
+  const ytLista = useRef(null); const [fallo, setFallo] = useState(null); const modalLista = useRef(null);
+  const escucharYt = () => { const w = ytLista.current && ytLista.current.contentWindow; if (w) { w.postMessage(JSON.stringify({ event: 'listening', id: 'lista', channel: 'widget' }), '*'); w.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*'); } };
+  useEffect(() => {
+    const h = e => {
+      if (!/youtube(-nocookie)?\.com$/.test((() => { try { return new URL(e.origin).hostname; } catch (x) { return ''; } })()) || typeof e.data !== 'string') return;
+      let d; try { d = JSON.parse(e.data); } catch (x) { return; }
+      const m = modalLista.current; if (!m || m.tipo !== 'lista') return;
+      const sig = () => setModal(v => v && v.tipo === 'lista' && v.i === m.i ? { tipo: 'lista', i: (m.i + 1) % G.canciones.length } : v);
+      const estado = d.event === 'onStateChange' ? d.info : d.event === 'infoDelivery' && d.info ? d.info.playerState : undefined;
+      if (estado === 0 && G.canciones.length > 1) sig();
+      if (d.event === 'onError') { setFallo(m.i); if (G.canciones.length > 1) setTimeout(sig, 3500); }
+    };
+    addEventListener('message', h); return () => removeEventListener('message', h);
+  }, []);
+  /* videocasetera del televisor: Play / Pausa / Stop sobre el video grabado (<video>) o el de YouTube (mensajes postMessage de su API) */
+  const vidRef = useRef(null), ytRef = useRef(null);
+  const [vhs, setVhs] = useState('play');
+  const vcr = op => {
+    const v = vidRef.current, y = ytRef.current && ytRef.current.contentWindow;
+    const yt = (func, args = []) => y && y.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+    if (op === 'play') { if (v) v.play().catch(() => {}); else yt('playVideo'); setVhs('play'); }
+    if (op === 'pausa') { if (v) v.pause(); else yt('pauseVideo'); setVhs('pausa'); }
+    if (op === 'stop') { setVhs('stop'); if (v) { v.pause(); v.currentTime = 0; } else { yt('pauseVideo'); yt('seekTo', [0, true]); } }
+  };
+  const abrirJuegoCuarto = h => { setMas(false); setModal(null); detenerTourRef.current && detenerTourRef.current(); setJuego(h); };
   /* la llave: guía que presenta el cuarto (se abre sola la primera vez que quien recibe entra) */
   const [guia, setGuia] = useState(-1);
   const abrirGuia = () => { setMas(false); setModal(null); setFoco(null); detenerTourRef.current && detenerTourRef.current(); setGuia(0); };
@@ -298,6 +398,22 @@ function App({ G }) {
   };
   const irCabina = () => { setModal(null); setMas(false); detenerTour(); if (!esc.current) return; esc.current.enfocar('cabina'); setFoco('cabina'); setTimeout(() => accionRef.current('cabina'), 1800); };
   const ESTS = ESTACIONES.filter(e => !G.apagadas.includes(e[0]) && (e[0] !== 'librero' || G.mensajes.length));
+  /* estaciones vistas (se guardan en este celular) y el corazón, que aparece al verlas todas.
+     Quien regala, la vista previa del editor y la portada lo ven siempre; quien ya resolvió el corazón, también. */
+  const LISTA = ESTS.map(e => e[0]).filter(k => k !== 'corazon');
+  const claveV = 'amor-vistas-' + (G.slug || 'muestra');
+  const [vistos, setVistos] = useState(() => { try { return JSON.parse(leer(claveV) || '[]').filter(k => LISTA.includes(k)); } catch (e) { return []; } });
+  const todoVisto = LISTA.every(k => vistos.includes(k));
+  const corLibre = AUTO || !!G.vista || G.soy === 'de' || desb || !ESTS.some(e => e[0] === 'corazon');
+  const corOn = corLibre || todoVisto;
+  const corOnRef = useRef(corOn);
+  const [avisoCor, setAvisoCor] = useState(false);
+  const marcar = k => { if (!LISTA.includes(k)) return; setVistos(v => { if (v.includes(k)) return v; const n = [...v, k]; if (!G.vista && !AUTO) guardar(claveV, JSON.stringify(n)); return n; }); };
+  useEffect(() => {
+    if (corOn === corOnRef.current) return; corOnRef.current = corOn;
+    if (!esc.current) return; esc.current.corazon(corOn, true);
+    if (corOn && !corLibre) { setAvisoCor(true); const t = setTimeout(() => setAvisoCor(false), 5200); return () => clearTimeout(t); }
+  }, [corOn]);
   const iniciarTour = () => { setMas(false); setModal(null); setFoco(null); esc.current.rapido(AUTO); esc.current.recorrido(ESTS.map(e => e[0]), AUTO ? 2.2 : 1.2); setTour(0); };
   const iniciarTourRef = useRef(null); iniciarTourRef.current = iniciarTour;
   /* en el recorrido (no en la portada) cada estación se activa sola: se abre, suena o se muestra unos segundos y sigue */
@@ -308,10 +424,10 @@ function App({ G }) {
   const luego = (fn, ms) => { const t = setTimeout(fn, ms); timers.current.push(t); return t; };
   const limpiarT = () => { clearTimeout(timerAct.current); timers.current.forEach(clearTimeout); timers.current = []; finVideo.current = null; };
   const activar = k => {
-    const e = esc.current; if (!e || AUTO) return; e.pausarRecorrido(true); limpiarT();
+    const e = esc.current; if (!e || AUTO) return; e.pausarRecorrido(true); limpiarT(); marcar(k);
     if (k === 'corazon') { accion('corazon'); luego(() => e.detenerRecorrido(), 300); return; }
     if (k === 'ventana') { if (G.wrapped && G.fecha) { if (e.persianaAbajo()) setWrap(true); else e.persiana(true); } else { e.persiana(!e.persianaAbajo()); luego(() => { e.persiana(false); e.pausarRecorrido(false); }, 4000); } return; }
-    if (k === 'radio') { if (voz || G.voz) { tocarVoz(voz || G.voz); const a = audio.current; const fin = () => { limpiarT(); e.pausarRecorrido(false); }; if (a) a.addEventListener('ended', fin); luego(() => { pararTodo(); fin(); }, 25000); } else { accion('radio'); luego(seguir, 3500); } return; }
+    if (k === 'radio') { if (voz || G.voz) { marcar('radio'); tocarVoz(voz || G.voz); setModal({ tipo: 'casete' }); const a = audio.current; const fin = () => { limpiarT(); luego(seguir, 600); }; if (a) a.addEventListener('ended', fin); luego(() => { pararTodo(); seguir(); }, 90000); } else { accion('radio'); luego(seguir, 3500); } return; }
     if (k === 'tv') {
       accion('tv');
       if (G.video) {
@@ -366,6 +482,8 @@ function App({ G }) {
     a.play().then(() => { a.pause(); a.currentTime = 0; setTimeout(() => { if (audio.current === a) a.play().catch(() => {}); }, 1300); })
       .catch(() => { esc.current.radio(false); setSuena(false); });
   };
+  const pausarVoz = () => { const a = audio.current; if (!a) return; a.pause(); esc.current && esc.current.radio(false); setSuena(false); };
+  const seguirVoz = () => { const a = audio.current; if (!a) return tocarVoz(voz || G.voz); esc.current && esc.current.radio(true); setSuena(true); a.play().catch(() => { esc.current && esc.current.radio(false); setSuena(false); }); };
   const tocarEjemplo = () => {
     pararTodo(); setModal(null);
     if (!musica.current) musica.current = cajaDeMusica();
@@ -373,6 +491,7 @@ function App({ G }) {
   };
 
   const accion = a => {
+    if (LISTA.includes(a)) marcar(a); else if (a.startsWith('libro:')) marcar('librero'); else if (a === 'persiana:abajo') marcar('ventana');
     if (a === 'listo') { if (AUTO) setTimeout(() => iniciarTourRef.current(), 1500); return setListo(true); }
     if (a.startsWith('tour:')) return setTour(+a.slice(5));
     if (a === 'tourfin') { limpiarT(); setTour(-1); if (AUTO) setTimeout(() => iniciarTourRef.current(), 2500); return; }
@@ -381,12 +500,12 @@ function App({ G }) {
     if (a === 'ventana') { const abajo = esc.current.persianaAbajo(); if (abajo && G.wrapped && G.fecha) return setModal({ tipo: 'persiana' }); esc.current.persiana(!abajo); if (abajo || !(G.wrapped && G.fecha)) esc.current.pausarRecorrido(false); return; }
     if (a.startsWith('foco:')) { const k = a.slice(5); setFoco(k); if (esc.current && esc.current.enRecorrido()) activar(k); return; }
     if (a === 'sinfoco') return setFoco(null);
+    if (a === 'corazon' && !corOnRef.current) return setModal({ tipo: 'corFalta' });
     if (a === 'corazon') { esc.current.latir(); setTimeout(() => setModal({ tipo: 'corazon' }), 1100); return; }
     if (a === 'carta') return setModal({ tipo: 'carta' });
     if (a === 'cabina') { if (!cabOkRef.current) return setModal({ tipo: 'cabinaCerrada' }); esc.current.cabinaPuerta(true); return setModal({ tipo: 'cabina' }); }
     if (a === 'radio') {
-      if (suena) return pararTodo();
-      if (voz || G.voz) return tocarVoz(voz || G.voz);
+      if (voz || G.voz) { if (!suena && !audio.current) tocarVoz(voz || G.voz); return setModal({ tipo: 'casete' }); }
       if (G.slug) return setModal({ tipo: 'sinvoz' });
       return setModal({ tipo: 'voz' });
     }
@@ -397,7 +516,7 @@ function App({ G }) {
       return tocarEjemplo();
     }
     if (a === 'cuadro') return setModal({ tipo: 'cuadro', i: esc.current.cuadroIndice() });
-    if (a === 'tv') { esc.current.tv(true); return setModal({ tipo: 'tv' }); }
+    if (a === 'tv') { esc.current.tv(true); setVhs('play'); return setModal({ tipo: 'tv' }); }
     if (['reloj', 'telescopio', 'calendario', 'consola'].includes(a)) return setModal({ tipo: a });
     if (a.startsWith('libro:')) return setModal({ tipo: 'libro', i: +a.slice(6) });
   };
@@ -406,7 +525,7 @@ function App({ G }) {
   useEffect(() => {
     esc.current = crearEscena(lienzoRef.current, a => accionRef.current(a), { nLibros: G.mensajes.length, apagadas: G.apagadas, temporada: G.temporada });
     if (G.fotos.length) esc.current.cargarFotos(G.fotos.map(f => f.url));
-    esc.current.cabina(cabOkRef.current);
+    esc.current.cabina(cabOkRef.current); esc.current.corazon(corOnRef.current, false);
     esc.current.progreso(0); esc.current.libre(true); if (!SIN_INTRO) esc.current.entrada();
     if (G.wrapped && G.fecha) { const pinta = () => esc.current && esc.current.persianaTexto(infoPersiana(G)); (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(pinta); }
     if (G.slug && !G.vista && G.soy !== 'de') { guardar('amor-abierto-' + G.slug, '1'); if (!G.abierto) fetch('/api/regalo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'abierto', r: G.slug, s: G.ses }) }).catch(() => {}); } if (location.hash === '#prueba') { window.__rincon = esc.current; window.__accion = a => accionRef.current(a); }
@@ -414,10 +533,11 @@ function App({ G }) {
   }, []);
 
   const [leidos, setLeidos] = useState(0);
-  const modalRef = useRef(null); modalRef.current = modal;
-  useEffect(() => { if (!listo || intro || AUTO || G.vista || G.soy === 'de' || location.hash === '#cabina') return;
+  const modalRef = useRef(null); modalRef.current = modal; modalLista.current = modal;
+  useEffect(() => { if (!listo || intro || AUTO || G.vista || G.soy === 'de' || location.hash === '#cabina' || location.hash.startsWith('#juego')) return;
     const k = 'amor-guia-' + (G.slug || 'muestra'); if (leer(k)) return; guardar(k, '1'); const t = setTimeout(() => { if (!modalRef.current && !(esc.current && esc.current.enRecorrido())) setGuia(0); }, 900); return () => clearTimeout(t); }, [listo, intro]);
   /* el aviso de la cabina abre /amor/cuarto/?r=…#cabina: al terminar la llegada va directo a la cabina */
+  useEffect(() => { const m = location.hash.match(/^#juego=(\w+)/); if (listo && !intro && m && G.slug && !G.vista) { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => abrirJuegoCuarto(m[1]), 500); } }, [listo, intro]);
   useEffect(() => { if (listo && !intro && location.hash === '#cabina') { history.replaceState(null, '', location.pathname + location.search); setTimeout(irCabina, 600); } }, [listo, intro]);
   const cerrar = () => { if (modal && modal.tipo === 'corazon' && desb && !cabOkRef.current) setTimeout(desbloquearCabina, 400); if (modal && modal.tipo === 'cabina' && esc.current) esc.current.cabinaPuerta(false);
     limpiarT(); if (esc.current) { esc.current.pausarRecorrido(false); if (modal && modal.tipo === 'lista') esc.current.musica(false); } if (modal && modal.tipo === 'tv') esc.current.tv(false); if (modal && modal.tipo === 'libro') setLeidos(esc.current.guardarLibro() || 0); setModal(null); };
@@ -437,9 +557,9 @@ function App({ G }) {
           <motion.div className="hoja menu-mas" onClick={e => e.stopPropagation()} initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 18 }}>
             <p className="saludo">Nuestro rincón</p>
             <button className="item-mas" onClick={iniciarTour}><span>🚶</span><b>Recorrido automático</b></button>
-            {!G.prueba && <><button className="item-mas" onClick={() => ir('preguntas')}><span>💬</span><b>¿Qué tanto nos conocemos?</b></button>
-            <button className="item-mas" onClick={() => ir('prefieres')}><span>🤔</span><b>¿Qué preferirías?</b></button>
-            <button className="item-mas" onClick={() => ir('minijuegos')}><span>🕹️</span><b>Minijuegos</b></button></>}
+            <button className="item-mas" onClick={() => abrirJuegoCuarto('preguntas')}><span>💬</span><b>¿Qué tanto nos conocemos?</b></button>
+            <button className="item-mas" onClick={() => abrirJuegoCuarto('prefieres')}><span>🤔</span><b>¿Qué preferirías?</b></button>
+            <button className="item-mas" onClick={() => abrirJuegoCuarto('minijuegos')}><span>🕹️</span><b>Minijuegos</b></button>
             <div className="item-mas off"><span>🥚</span><b>VirPet Monster</b><small>Próximamente</small></div>
             <div className="item-mas off"><span>🗝️</span><b>Escape Room</b><small>Próximamente</small></div>
             {(G.soy === 'de' || cabOk) && <button className="item-mas" onClick={irCabina}><span>📞</span><b>{G.soy === 'de' ? 'Mensajes de ' + (G.para || 'quien recibe') : 'Responder desde la cabina'}</b>{G.soy === 'de' && G.nuevas > 0 && <small>{G.nuevas} {G.nuevas === 1 ? 'nuevo' : 'nuevos'}</small>}</button>}
@@ -460,7 +580,7 @@ function App({ G }) {
         {G.slug && !G.vista && <button className="herr" onClick={() => setMas(true)} aria-label="Más opciones"><span>☰</span><small>Más</small></button>}
       </div>
       {listo && <Flechas esc={esc} oculto={!!foco || !!modal || tour >= 0 || guia >= 0} />}
-      <AnimatePresence>{guia >= 0 && <Guia paso={guia} setPaso={setGuia} G={G} ests={ESTS} cabina={G.soy !== 'de' && !G.apagadas.includes('cabina')}
+      <AnimatePresence>{guia >= 0 && <Guia paso={guia} setPaso={setGuia} G={G} ests={corOn ? ESTS : ESTS.filter(e => e[0] !== 'corazon')} cabina={G.soy !== 'de' && !G.apagadas.includes('cabina')}
         onIr={k => { setGuia(-1); if (!esc.current) return; esc.current.enfocar(k); setFoco(k); }} onRecorrido={() => { setGuia(-1); iniciarTour(); }} />}</AnimatePresence>
       <AnimatePresence>{(avisoGiro || (pista && listo && tour < 0 && guia < 0) || (foco && !modal && tour < 0)) && <motion.div className="pista" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>{avisoGiro || (foco ? 'Toca otra vez para abrir · toca fuera para volver' : 'Desliza para girar · arriba o abajo para caminar · toca el piso para ir ahí · toca lo dorado')}</motion.div>}</AnimatePresence>
 
@@ -483,7 +603,7 @@ function App({ G }) {
               </motion.div>
             ) : modal.tipo === 'consola' ? (
               <motion.div onClick={e => e.stopPropagation()} initial={{ y: 120, rotate: 8, opacity: 0 }} animate={{ y: 0, rotate: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 15 }}>
-                <Consola demo={!!modal.demo} conectada={!!G.slug} onAbrir={([, h]) => { if (G.slug && !G.vista) setTimeout(() => { location.href = '/amor/?r=' + encodeURIComponent(G.slug) + '#' + h; }, 500); }} /><div className="fila-sec centro"><button className="boton" onClick={cerrar}>Guardar la consola</button></div>
+                <Consola demo={!!modal.demo} conectada={!!G.slug && !G.vista} onAbrir={([, h]) => { if (G.slug && !G.vista) setTimeout(() => abrirJuegoCuarto(h), 450); }} /><div className="fila-sec centro"><button className="boton" onClick={cerrar}>Guardar la consola</button></div>
               </motion.div>
             ) : modal.tipo === 'cabina' ? (
               <motion.div onClick={e => e.stopPropagation()} initial={{ y: 90, opacity: 0, rotate: 3 }} animate={{ y: 0, opacity: 1, rotate: 0 }} exit={{ y: 50, opacity: 0 }} transition={{ type: 'spring', stiffness: 150, damping: 17 }}>
@@ -495,12 +615,19 @@ function App({ G }) {
               <motion.div className="tele" onClick={e => e.stopPropagation()} initial={{ scaleY: 0.02, scaleX: 0.6, opacity: 0 }} animate={{ scaleY: 1, scaleX: 1, opacity: 1 }} exit={{ scaleY: 0.02, scaleX: 0.4, opacity: 0, transition: { duration: 0.25 } }} transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}>
                 <div className="tele-pantalla">
                   {G.video
-                    ? <video src={G.video} controls autoPlay playsInline onEnded={() => finVideo.current && finVideo.current()} />
+                    ? <video ref={vidRef} src={G.video} autoPlay playsInline onPlay={() => setVhs('play')} onPause={() => setVhs(v => v === 'stop' ? 'stop' : 'pausa')} onEnded={() => { setVhs('stop'); finVideo.current && finVideo.current(); }} onClick={() => vcr(vhs === 'play' ? 'pausa' : 'play')} />
                     : id
-                    ? <iframe title="Video" src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+                    ? <iframe ref={ytRef} title="Video" src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
                     : <div className="tele-vacia"><p className="saludo claro">Un video para ti</p><p>{G.slug ? 'Todavía no hay un video en este regalo.' : 'En el regalo aquí se ve el video de YouTube que elija quien regala. Pega un enlace para probar:'}</p></div>}
                   <div className="lineas" aria-hidden />
+                  <AnimatePresence>{(G.video || id) && vhs !== 'play' && <motion.div className="vhs-osd" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>{vhs === 'stop' ? '■ STOP' : 'II PAUSA'}</motion.div>}</AnimatePresence>
                 </div>
+                {(G.video || id) && <div className="vhs" role="group" aria-label="Videocasetera">
+                  <span className="vhs-boca" aria-hidden><i /></span>
+                  <span className={'vhs-led' + (vhs === 'play' ? ' on' : '')} aria-hidden />
+                  <button className={'vhs-b' + (vhs === 'play' ? ' on' : '')} onClick={() => vcr(vhs === 'play' ? 'pausa' : 'play')} aria-label={vhs === 'play' ? 'Pausa' : 'Play'}>{vhs === 'play' ? <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden><rect x="6" y="5" width="4.2" height="14" rx="1" fill="currentColor" /><rect x="13.8" y="5" width="4.2" height="14" rx="1" fill="currentColor" /></svg> : <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden><path d="M7 5v14l12-7z" fill="currentColor" /></svg>}<small>{vhs === 'play' ? 'PAUSA' : 'PLAY'}</small></button>
+                  <button className="vhs-b" onClick={() => vcr('stop')} aria-label="Stop"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" /></svg><small>STOP</small></button>
+                </div>}
                 {G.slug ? <div className="tele-form"><button className="boton chico claro" type="button" onClick={cerrar}>Apagar</button></div> : <form className="tele-form" onSubmit={e => { e.preventDefault(); const v = e.target.url.value.trim(); setVideo(v); guardar('rincon-video', v); }}>
                   <input name="url" defaultValue={video} placeholder="Enlace de YouTube" aria-label="Enlace de YouTube" />
                   <button className="boton chico" type="submit">Ver</button>
@@ -518,13 +645,16 @@ function App({ G }) {
                 })()}
                 {modal.tipo === 'corazon' && <Corazon G={G} desbloqueado={desb} onListo={desbloquear} />}
                 {modal.tipo === 'cancion' && <><p className="saludo">Nuestra canción</p>{spotify(G.cancion) ? <iframe className="embed-cancion" src={spotify(G.cancion)} allow="encrypted-media; autoplay" title="Canción" /> : <iframe className="embed-cancion yt" src={`https://www.youtube-nocookie.com/embed/${idYoutube(G.cancion)}?autoplay=1&playsinline=1`} allow="autoplay; encrypted-media" title="Canción" />}</>}
+                {modal.tipo === 'casete' && <Casete audio={audio} suena={suena} de={G.de} para={G.para} onPlay={seguirVoz} onPausa={pausarVoz} onStop={pararTodo} />}
+                {modal.tipo === 'corFalta' && <><p className="saludo">Todavía no…</p><p>El corazón aparece cuando hayas visto todas las estaciones del cuarto. Revisa la lista de la derecha para ver cuáles te faltan.</p></>}
                 {modal.tipo === 'sinvoz' && <><p className="saludo">La radiocasetera</p><p>Todavía no hay un mensaje de voz en este regalo.</p></>}
                 {modal.tipo === 'sinlista' && <><p className="saludo">El tocadiscos</p><p>Todavía no hay canciones en este regalo.</p></>}
                 {modal.tipo === 'lista' && <><p className="saludo">Nuestra lista</p>
                   <Vinilo i={modal.i} />
                   <ListaCanciones urls={G.canciones} i={modal.i} onElegir={k => setModal({ tipo: 'lista', i: k })} />
                   <AnimatePresence mode="wait"><motion.div key={modal.i} initial={{ opacity: 0, rotate: -8, scale: 0.9 }} animate={{ opacity: 1, rotate: 0, scale: 1 }} exit={{ opacity: 0, rotate: 8, scale: 0.9 }} transition={{ duration: 0.3 }}>
-                    {spotify(G.canciones[modal.i]) ? <iframe className="embed-cancion" src={spotify(G.canciones[modal.i])} allow="encrypted-media; autoplay" title={'Canción ' + (modal.i + 1)} /> : <iframe className="embed-cancion yt" src={`https://www.youtube-nocookie.com/embed/${idYoutube(G.canciones[modal.i])}?playsinline=1`} allow="autoplay; encrypted-media" title={'Canción ' + (modal.i + 1)} />}
+                    {spotify(G.canciones[modal.i]) ? <iframe className="embed-cancion" src={spotify(G.canciones[modal.i])} allow="encrypted-media; autoplay" title={'Canción ' + (modal.i + 1)} /> : <iframe ref={ytLista} className="embed-cancion yt" src={`https://www.youtube-nocookie.com/embed/${idYoutube(G.canciones[modal.i])}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`} allow="autoplay; encrypted-media" title={'Canción ' + (modal.i + 1)} onLoad={escucharYt} />}
+                    {fallo != null && fallo === modal.i && <p className="cancion-falla">Esta canción no deja que la reproduzcan fuera de YouTube. {G.canciones.length > 1 ? 'Pasamos a la siguiente…' : ''} <a href={G.canciones[modal.i]} target="_blank" rel="noopener">Abrir en YouTube</a></p>}
                   </motion.div></AnimatePresence>
                   {G.canciones.length > 1 && <div className="fila-sec"><button className="enlace" onClick={() => setModal({ tipo: 'lista', i: (modal.i + G.canciones.length - 1) % G.canciones.length })}>← Anterior</button><span className="contador">{modal.i + 1} / {G.canciones.length}</span><button className="enlace" onClick={() => setModal({ tipo: 'lista', i: (modal.i + 1) % G.canciones.length })}>Siguiente →</button></div>}
                 </>}
@@ -546,6 +676,13 @@ function App({ G }) {
           </motion.div>
         )}
       </AnimatePresence>
+      <AnimatePresence>{suena && !modal && !juego && <motion.button className="voz-flotante" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} onClick={() => setModal({ tipo: 'casete' })}>
+        <span className="eq" aria-hidden><i /><i /><i /></span>Sonando<b role="button" aria-label="Detener" onClick={e => { e.stopPropagation(); pararTodo(); }}>■ Stop</b></motion.button>}</AnimatePresence>
+      <AnimatePresence>{listo && !intro && !AUTO && !modal && guia < 0 && !juego && !wrap && LISTA.length > 0 && <Estaciones lista={LISTA} vistos={vistos} corazon={corOn && ESTS.some(e => e[0] === 'corazon')}
+        onIr={k => { detenerTour(); if (!esc.current) return; esc.current.enfocar(k); setFoco(k); }} />}</AnimatePresence>
+      <AnimatePresence>{avisoCor && <motion.div className="aviso-cor" initial={{ opacity: 0, y: -16, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10 }} transition={{ type: 'spring', stiffness: 220, damping: 16 }}>
+        <span aria-hidden>♥</span><div><b>¡Viste todo el cuarto!</b><small>Apareció el corazón en el centro. Tócalo.</small></div></motion.div>}</AnimatePresence>
+      <AnimatePresence>{juego && <CapaJuegos G={G} juego={juego} onSalir={() => setJuego(null)} />}</AnimatePresence>
       {voz && !modal && <button className="regrabar" onClick={() => { pararTodo(); setModal({ tipo: 'voz' }); }}>Grabar otro mensaje</button>}
     </>
   );

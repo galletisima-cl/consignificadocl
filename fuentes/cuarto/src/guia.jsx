@@ -33,7 +33,7 @@ export function Guia({ paso, setPaso, G, ests, cabina, onIr, onRecorrido }) {
   const para = G.para || 'tú', de = G.de || 'alguien que te quiere';
   const PASOS = [
     { t: `¡Hola, ${para}!`, x: <>Soy <b>la Llave</b> de este rincón. {de} lo armó pensando en ti, y yo te voy a mostrar cómo recorrerlo.</> },
-    { t: 'El objetivo', x: <>Cada objeto del cuarto guarda una sorpresa: una carta, fotos, canciones, mensajes… <b>Descúbrelas todas</b> y deja el <b>corazón</b> para el final: ahí está la sorpresa más grande.{cabina && <> Al terminarlo se abre la <b>cabina telefónica</b> para que le respondas.</>}</> },
+    { t: 'El objetivo', x: <>Cada objeto del cuarto guarda una sorpresa: una carta, fotos, canciones, mensajes… <b>Descúbrelas todas</b>: cuando las hayas visto todas, aparece el <b>corazón</b> con la sorpresa más grande. En la orilla de la pantalla verás cuáles te faltan.{cabina && <> Al terminarlo se abre la <b>cabina telefónica</b> para que le respondas.</>}</> },
     { t: 'Cómo funciona', x: <><span className="g-brillo">✨</span> Lo que <b>brilla en dorado</b> se puede tocar.<br />Tócalo <b>una vez</b> para acercarte y <b>otra vez</b> para abrirlo. Toca fuera para volver.</> },
     { t: 'Cómo moverte', x: <ul className="g-lista">
       <li><span>👆</span>Desliza el dedo para mirar alrededor.</li>

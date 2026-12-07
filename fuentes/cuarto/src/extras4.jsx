@@ -63,16 +63,47 @@ export function Telescopio({ fecha = DESDE, lugar = 'Santiago, Región Metropoli
     const c = ref.current, d = Math.min(2, window.devicePixelRatio || 1), W = c.clientWidth; c.width = c.height = W * d;
     const x = c.getContext('2d'); x.scale(d, d);
     let sem = 7; const r = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
-    const est = Array.from({ length: 520 }, () => ({ a: r() * W, b: r() * W, s: r() * r() * 2.2 + 0.3, f: r() * 6 }));
+    /* 7 dic: cielo más real. Se pinta una vez en un lienzo aparte (offscreen canvas): fondo con brillo del cielo hacia el borde,
+       Vía Láctea con nubes de polvo y miles de estrellas débiles; cada estrella con su color según la temperatura
+       (azuladas, blancas, amarillas y anaranjadas) y una distribución de brillo real (muchas débiles, pocas brillantes). */
+    const COLS = ['#a9c4ff', '#cad8ff', '#ffffff', '#fff4e0', '#ffe2b0', '#ffc78a'];
+    const colorE = () => { const k = r(); return COLS[k < 0.12 ? 0 : k < 0.3 ? 1 : k < 0.62 ? 2 : k < 0.8 ? 3 : k < 0.93 ? 4 : 5]; };
+    const fondo = document.createElement('canvas'); fondo.width = fondo.height = W * d; const f = fondo.getContext('2d'); f.scale(d, d);
+    { const g = f.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2); g.addColorStop(0, '#0a1030'); g.addColorStop(0.7, '#0d1438'); g.addColorStop(1, '#1a1c40'); f.fillStyle = g; f.fillRect(0, 0, W, W);
+      /* Vía Láctea: banda diagonal hecha de muchas manchas suaves, con polvo oscuro al medio */
+      f.save(); f.translate(W / 2, W / 2); f.rotate(-0.62); f.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 260; i++) { const u = (r() - 0.5) * W * 1.5, v = (r() + r() + r() - 1.5) * W * 0.09, R = W * (0.03 + r() * 0.08); const gg = f.createRadialGradient(u, v, 0, u, v, R); gg.addColorStop(0, `rgba(${170 + r() * 50 | 0},${160 + r() * 40 | 0},${200 + r() * 55 | 0},${0.035 + r() * 0.03})`); gg.addColorStop(1, 'rgba(0,0,0,0)'); f.fillStyle = gg; f.fillRect(u - R, v - R, R * 2, R * 2); }
+      for (let i = 0; i < 2600; i++) { const u = (r() - 0.5) * W * 1.5, v = (r() + r() + r() + r() - 2) * W * 0.07; f.globalAlpha = 0.25 + r() * 0.5; f.fillStyle = colorE(); f.fillRect(u, v, 0.7, 0.7); }
+      f.globalCompositeOperation = 'source-over'; f.globalAlpha = 1;
+      for (let i = 0; i < 70; i++) { const u = (r() - 0.5) * W * 1.3, v = (r() - 0.5) * W * 0.035, R = W * (0.02 + r() * 0.04); const gg = f.createRadialGradient(u, v, 0, u, v, R); gg.addColorStop(0, 'rgba(6,8,22,.35)'); gg.addColorStop(1, 'rgba(6,8,22,0)'); f.fillStyle = gg; f.fillRect(u - R, v - R, R * 2, R * 2); }
+      f.restore();
+      for (let i = 0; i < 1400; i++) { f.globalAlpha = 0.2 + r() * 0.55; f.fillStyle = colorE(); const s0 = r() < 0.85 ? 0.6 : 1; f.fillRect(r() * W, r() * W, s0, s0); }
+      f.globalAlpha = 1;
+      /* nebulosa tenue (rosada, como las de hidrógeno) */
+      const neb = f.createRadialGradient(W * 0.28, W * 0.66, 0, W * 0.28, W * 0.66, W * 0.12); neb.addColorStop(0, 'rgba(255,120,170,.09)'); neb.addColorStop(1, 'rgba(255,120,170,0)'); f.fillStyle = neb; f.fillRect(0, 0, W, W); }
+    /* estrellas brillantes: se dibujan en cada cuadro porque titilan (centelleo: el brillo y el tamaño cambian rápido y un poco el color) */
+    const est = Array.from({ length: 150 }, () => { const m = Math.pow(r(), 3); return { a: r() * W, b: r() * W, s: 0.6 + m * 2.2, m, f: r() * 6, v: 1.5 + r() * 3, c: colorE() }; });
+    /* la luna: disco con sombra (terminador), mares oscuros y cráteres, pintada una vez */
+    const LR = W * 0.05, luna = document.createElement('canvas'); luna.width = luna.height = LR * 4 * d; { const l = luna.getContext('2d'); l.scale(d, d); const C = LR * 2;
+      const halo = l.createRadialGradient(C, C, LR * 0.9, C, C, LR * 2); halo.addColorStop(0, 'rgba(255,246,220,.25)'); halo.addColorStop(1, 'rgba(255,246,220,0)'); l.fillStyle = halo; l.fillRect(0, 0, C * 2, C * 2);
+      l.save(); l.beginPath(); l.arc(C, C, LR, 0, 7); l.clip();
+      const base = l.createRadialGradient(C - LR * 0.3, C - LR * 0.3, 0, C, C, LR); base.addColorStop(0, '#fffaf0'); base.addColorStop(1, '#d9d2c2'); l.fillStyle = base; l.fillRect(0, 0, C * 2, C * 2);
+      [[-0.3, -0.2, 0.35], [0.15, -0.35, 0.25], [0.2, 0.15, 0.3], [-0.1, 0.35, 0.2]].forEach(([u, v, q]) => { l.fillStyle = 'rgba(120,115,110,.28)'; l.beginPath(); l.ellipse(C + u * LR, C + v * LR, q * LR, q * LR * 0.8, u, 0, 7); l.fill(); });
+      for (let i = 0; i < 14; i++) { const u = (r() - 0.5) * 1.7 * LR, v = (r() - 0.5) * 1.7 * LR, q = LR * (0.04 + r() * 0.08); l.strokeStyle = 'rgba(90,85,80,.35)'; l.lineWidth = 0.8; l.beginPath(); l.arc(C + u, C + v, q, 0, 7); l.stroke(); }
+      const sombra = l.createLinearGradient(C - LR * 0.1, 0, C + LR, 0); sombra.addColorStop(0, 'rgba(4,6,20,0)'); sombra.addColorStop(0.35, 'rgba(4,6,20,.92)'); l.fillStyle = sombra; l.fillRect(0, 0, C * 2, C * 2);
+      l.restore(); }
     const largo = tr => tr.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - tr[i][0], p[1] - tr[i][1]), 0);
     let vivo = true, t0 = null;
     const pintar = t => {
       if (!vivo) return; if (t0 == null) t0 = t; const ts = (t - t0) / 1000;
       { let k = -1; SUBS.forEach(([s0], i) => { if (ts >= s0) k = i; }); if (k !== subRef.current) { subRef.current = k; setSub(k); } }
-      const g = x.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2); g.addColorStop(0, '#16204a'); g.addColorStop(1, '#05081c');
-      x.fillStyle = g; x.fillRect(0, 0, W, W);
-      x.fillStyle = 'rgba(190,180,255,.07)'; x.save(); x.translate(W / 2, W / 2); x.rotate(-0.6); x.beginPath(); x.ellipse(0, 0, W * 0.6, W * 0.12, 0, 0, 7); x.fill(); x.restore();
-      est.forEach(e => { x.globalAlpha = 0.5 + 0.5 * Math.sin(t / 700 + e.f); x.fillStyle = '#fff'; x.beginPath(); x.arc(e.a, e.b, e.s, 0, 7); x.fill(); });
+      x.drawImage(fondo, 0, 0, W, W);
+      est.forEach(e => {
+        const cen = 0.72 + 0.28 * Math.sin(t / 1000 * e.v + e.f) * Math.sin(t / 1000 * e.v * 2.3 + e.f * 2);
+        x.globalAlpha = Math.min(1, (0.45 + e.m * 0.6) * cen); x.fillStyle = e.c; x.beginPath(); x.arc(e.a, e.b, e.s * (0.85 + 0.15 * cen), 0, 7); x.fill();
+        if (e.m > 0.35) { const R = e.s * 5 * cen; const gg = x.createRadialGradient(e.a, e.b, 0, e.a, e.b, R); gg.addColorStop(0, e.c); gg.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = 0.28 * cen; x.fillStyle = gg; x.fillRect(e.a - R, e.b - R, R * 2, R * 2);
+          if (e.m > 0.6) { x.globalAlpha = 0.25 * cen; x.strokeStyle = e.c; x.lineWidth = 0.6; x.beginPath(); x.moveTo(e.a - R * 1.6, e.b); x.lineTo(e.a + R * 1.6, e.b); x.moveTo(e.a, e.b - R * 1.6); x.lineTo(e.a, e.b + R * 1.6); x.stroke(); } }
+      });
       x.globalAlpha = 1;
       /* cada constelación se dibuja trazo a trazo cuando su subtítulo aparece, resplandece (glow) y queda encendida */
       lista.forEach((k, n) => {
@@ -91,7 +122,7 @@ export function Telescopio({ fecha = DESDE, lugar = 'Santiago, Región Metropoli
         if (p >= 1) { const [a, b] = k.l[0][0]; x.shadowBlur = 0; x.globalAlpha = 0.85; x.fillStyle = '#ffe9c4'; x.font = `600 ${Math.max(11, W * 0.03)}px Mulish, sans-serif`; x.fillText(k.n[0].toUpperCase() + k.n.slice(1), a * W + 6, b * W - 8); x.globalAlpha = 1; }
         x.restore();
       });
-      x.fillStyle = '#fff6d8'; x.beginPath(); x.arc(W * 0.8, W * 0.78, W * 0.045, 0, 7); x.fill(); x.fillStyle = '#05081c'; x.beginPath(); x.arc(W * 0.82, W * 0.765, W * 0.04, 0, 7); x.fill();
+      x.drawImage(luna, W * 0.8 - LR * 2, W * 0.78 - LR * 2, LR * 4, LR * 4);
       requestAnimationFrame(pintar);
     };
     requestAnimationFrame(pintar);
@@ -100,7 +131,8 @@ export function Telescopio({ fecha = DESDE, lugar = 'Santiago, Región Metropoli
   return (
     <div className="telescopio-vista">
       <motion.div className="ocular" initial={{ clipPath: 'circle(0% at 50% 50%)' }} animate={{ clipPath: 'circle(50% at 50% 50%)' }} transition={{ duration: 1.1, ease: [0.3, 0.7, 0.2, 1] }}>
-        <canvas ref={ref} />
+        <motion.canvas ref={ref} initial={{ filter: 'blur(7px)', scale: 1.06 }} animate={{ filter: 'blur(0px)', scale: 1 }} transition={{ duration: 1.8, delay: 0.5, ease: [0.3, 0.7, 0.2, 1] }} />
+        <div className="ocular-vineta" aria-hidden /><div className="ocular-reflejo" aria-hidden />
         <div className="ocular-borde" />
         <div className="ocular-titulo"><p className="saludo claro">El cielo de esa noche</p><p className="cielo-txt">{fechaTxt}</p><p className="cielo-lugar">📍 {lugar}</p></div>
       </motion.div>
@@ -188,7 +220,7 @@ export function Planner({ slug = null, ses = '', lista = false }) {
 
 /* ---------- consola portátil ---------- */
 const JUEGOS = [
-  ['¿Qué tanto nos conocemos?', 'preguntas'], ['¿Qué preferirías?', 'prefieres'], ['Pégale al topo', 'minijuegos'], ['Miso Rush', 'minijuegos'], ['Puzzle de fotos', 'minijuegos'],
+  ['¿Qué tanto nos conocemos?', 'preguntas'], ['¿Qué preferirías?', 'prefieres'], ['Pégale al topo', 'topo'], ['Miso Rush', 'miso'], ['Puzzle de fotos', 'puzzle'],
 ];
 function Previa({ i }) {
   const n = JUEGOS[i][0];
@@ -219,7 +251,7 @@ export function Consola({ onAbrir, conectada = false, demo = false }) {
         <div className="gb-pantalla">
           <p className="gb-titulo">JUEGOS PARA DOS</p>
           {demo ? <AnimatePresence mode="wait"><motion.div key={sel} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}><Previa i={sel} /></motion.div></AnimatePresence> : <>
-          {JUEGOS.map(([n], i) => <p key={i} className={'gb-op' + (i === sel ? ' sel' : '')} onClick={() => { setSel(i); }}>{i === sel ? '▶ ' : '  '}{n}</p>)}
+          {JUEGOS.map(([n], i) => <p key={i} className={'gb-op' + (i === sel ? ' sel' : '')} onClick={() => { if (i === sel) abrir(); else { setSel(i); setMsg(''); } }}>{i === sel ? '▶ ' : '  '}{n}</p>)}
           {msg && <p className="gb-msg">{msg}</p>}</>}
         </div>
         <p className="gb-marca">ConSignificado <i>COLOR</i></p>
@@ -232,7 +264,7 @@ export function Consola({ onAbrir, conectada = false, demo = false }) {
         </div>
         <div className="botones-ab"><button className="gb-b" aria-label="B">B</button><button className="gb-a" aria-label="A, abrir" onClick={abrir}>A</button></div>
       </div>
-      <p className="gb-ayuda">Usa la cruz para elegir y A para jugar.{conectada ? '' : ' En el regalo abre el juego directo.'}</p>
+      <p className="gb-ayuda">Usa la cruz para elegir y A para jugar.{conectada ? '' : ' En el regalo se abre el juego aquí mismo.'}</p>
     </div>
   );
 }

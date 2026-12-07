@@ -460,6 +460,12 @@ body.teclado .lam-barra{top:12px}
 /* "Más objetos": la regla ".mas-item span:first-of-type" (columna, flex:1) también agarraba la perilla del interruptor,
    así que se estiraba y la bolita no se movía hacia la derecha al encender. */
 .mas-item .perilla{flex:none;flex-direction:row}
+.estado-ico{display:inline-grid;place-items:center;width:26px;height:22px;margin-left:6px;color:rgba(255,255,255,.55);transition:color .25s}
+.estado-ico.ok{color:#7ed99a}.estado-ico.pend{color:#FF8C12}.estado-ico.mal{color:#ff6b6b}
+.estado-ico svg{display:block}
+.lam-top .der{align-items:center;flex:none}
+.lam-top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.editor.laminas.claro .estado-ico{color:var(--mute)}.editor.laminas.claro .estado-ico.ok{color:#2e8b57}.editor.laminas.claro .estado-ico.pend{color:#B05A08}
 </style>
 </head>
 <body>

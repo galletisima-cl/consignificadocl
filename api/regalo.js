@@ -618,7 +618,7 @@ module.exports = async (req, res) => {
         return { cambio: { datos: Object.assign({}, fila.datos, { _prefieres: lista }) }, ok: { lista } };
       }, "No se pudo guardar");
       if (out.status === 200 && filaOk && aviso)
-        await avisar(filaOk, [{ para: quien === "de" ? "Ella" : "Él", aviso: Object.assign(aviso, { url: "/amor/?r=" + slug + "#prefieres" }) }], String(b.ep || ""));
+        await avisar(filaOk, [{ para: quien === "de" ? "Ella" : "Él", aviso: Object.assign(aviso, { url: "/amor/cuarto/?r=" + slug + "#juego=prefieres" }) }], String(b.ep || ""));
       res.status(out.status).json(out.j);
       return;
     }
@@ -652,7 +652,7 @@ module.exports = async (req, res) => {
       if (out.status === 200 && filaOk && nuevoTop) {
         const d = filaOk.datos, yo = quien === "de" ? d.de : d.para, nom = { topo: "Pégale al topo", miso: "Miso Rush", puzzle: "Puzzle" }[juego];
         await avisar(filaOk, [{ para: quien === "de" ? "Ella" : "Él", aviso: { title: "🏆 " + txtAviso(yo || "Alguien", 30) + " te superó en " + nom,
-          body: "Nuevo récord: " + (menos ? v + " s" : v + " puntos") + ". ¿Le ganas?", url: "/amor/?r=" + slug + "#minijuegos", tag: "record-" + slug + "-" + juego } }], String(b.ep || ""));
+          body: "Nuevo récord: " + (menos ? v + " s" : v + " puntos") + ". ¿Le ganas?", url: "/amor/cuarto/?r=" + slug + "#juego=minijuegos", tag: "record-" + slug + "-" + juego } }], String(b.ep || ""));
       }
       res.status(out.status).json(out.j);
       return;
@@ -687,7 +687,7 @@ module.exports = async (req, res) => {
         const d = filaOk.datos, yo = quien === "de" ? d.de : d.para, otro = quien === "de" ? "para" : "de";
         const ambos = out.j.resp && out.j.resp[otro] && out.j.resp[otro][cat];
         await avisar(filaOk, [{ para: otro === "de" ? "Él" : "Ella", aviso: { title: ambos ? "💬 ¡Ya están los resultados!" : "💬 " + txtAviso(yo || "Alguien", 30) + " respondió sus preguntas",
-          body: ambos ? "Miren cuántas respuestas coincidieron." : "Te toca a ti: responde y comparen.", url: "/amor/?r=" + slug + "#preguntas", tag: "preguntas-" + slug } }], String(b.ep || ""));
+          body: ambos ? "Miren cuántas respuestas coincidieron." : "Te toca a ti: responde y comparen.", url: "/amor/cuarto/?r=" + slug + "#juego=preguntas", tag: "preguntas-" + slug } }], String(b.ep || ""));
       }
       res.status(out.status).json(out.j);
       return;

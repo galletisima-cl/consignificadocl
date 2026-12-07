@@ -79,6 +79,35 @@ async function atender(url, opt) {
       const items = []; for (const x of e.cabina.slice().reverse()) items.push({ id: x.id, k: x.k, t: x.t, at: x.at, visto: x.visto, url: x.ruta ? await aUrl(x.ruta) : '' });
       return resp({ n: e.cabina.length, max: 30, items });
     }
+    /* 7 dic: juegos de la consola (igual que el servidor, pero en este navegador). Con «PRUEBA ⇄» se cambia de rol y se responde como el otro */
+    case 'preguntas': {
+      const pr = Object.assign({ de: {}, para: {} }, e.datos._preguntas || {});
+      if (b.op === 'leer') return resp({ resp: pr });
+      const q = de ? 'de' : (b.quien === 'de' || b.quien === 'para' ? b.quien : ''); if (!q) return resp({ error: 'Falta saber quién eres' }, 400);
+      if (!pr[q][b.cat]) { pr[q] = Object.assign({}, pr[q], { [b.cat]: (b.resp || []).map(x => Math.round(+x)) }); e.datos._preguntas = pr; escribir(e); }
+      return resp({ resp: pr });
+    }
+    case 'record': {
+      const rc = Object.assign({ de: {}, para: {} }, e.datos._records || {});
+      if (b.op === 'leer') return resp({ records: rc });
+      const q = de ? 'de' : (b.quien === 'de' || b.quien === 'para' ? b.quien : ''); if (!q) return resp({ error: 'Falta saber quién eres' }, 400);
+      const menos = b.juego === 'puzzle', v = Math.round(+b.valor), ant = rc[q][b.juego];
+      if (ant != null && (menos ? v >= ant : v <= ant)) return resp({ records: rc, mejor: false });
+      rc[q] = Object.assign({}, rc[q], { [b.juego]: v }); e.datos._records = rc; escribir(e); return resp({ records: rc, mejor: true });
+    }
+    case 'prefieres': {
+      const lista = (e.datos._prefieres || []).slice();
+      if (b.op === 'leer') return resp({ lista });
+      const q = de ? 'de' : (b.quien === 'de' || b.quien === 'para' ? b.quien : ''); if (!q) return resp({ error: 'Falta saber quién eres' }, 400);
+      if (b.op === 'enviar') {
+        if (lista.some(x => x.k === b.k && x.de === q && x.adivina == null)) return resp({ error: 'Ya le mandaste esa pregunta' }, 409);
+        lista.push({ id: rand().slice(0, 4), k: b.k, de: q, elige: b.elige, adivina: null, at: Date.now() });
+      } else if (b.op === 'adivinar') {
+        const it = lista.find(x => x.id === String(b.id || '')); if (!it || it.de === q) return resp({ error: 'Esa pregunta no es para ti' }, 400);
+        if (it.adivina == null) Object.assign(it, { adivina: b.adivina, atR: Date.now() });
+      }
+      e.datos._prefieres = lista; escribir(e); return resp({ lista });
+    }
     default: return resp({ ok: true });
   }
 }
