@@ -304,26 +304,20 @@ function Casete({ audio, suena, onPlay, onPausa, onStop, de, para }) {
    Cada estación queda marcada al abrirla (también en el recorrido automático). Cuando están todas, aparece el corazón.
    Se puede plegar a una píldora con el avance (anillo con conic-gradient). */
 const NOMBRE_CORTO = { reloj: 'Reloj', calendario: 'Calendario', carta: 'Carta', cuadro: 'Fotos', librero: 'Librero', consola: 'Consola', disco: 'Tocadiscos', telescopio: 'Telescopio', tv: 'Televisor', ventana: 'Ventana', radio: 'Radiocasetera', corazon: 'Corazón' };
-function Estaciones({ lista, vistos, corazon, onIr }) {
-  const [abierta, setAbierta] = useState(() => leer('amor-lista-plegada') !== '1');
+function Estaciones({ lista, vistos, finales, onIr, onCerrar }) {
   const n = lista.filter(k => vistos.includes(k)).length, tot = lista.length, todo = n >= tot;
-  const plegar = v => { setAbierta(v); guardar('amor-lista-plegada', v ? '0' : '1'); };
+  useEffect(() => { const h = e => { if (!e.target.closest('.estaciones,.herr-est')) onCerrar(); }; const t = setTimeout(() => addEventListener('pointerdown', h), 50); return () => { clearTimeout(t); removeEventListener('pointerdown', h); }; }, []);
   return (
-    <motion.div className={'estaciones' + (abierta ? '' : ' plegada') + (todo ? ' completa' : '')} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} transition={{ type: 'spring', stiffness: 200, damping: 24 }}>
-      <button className="est-cab" onClick={() => plegar(!abierta)} aria-expanded={abierta} aria-label={`Estaciones vistas: ${n} de ${tot}. ${abierta ? 'Plegar' : 'Ver la lista'}`}>
-        <span className="est-anillo" style={{ '--k': n / tot }}><i>{todo ? '✓' : n}</i></span>
-        {abierta ? <b>{todo ? '¡Todo visto!' : 'Estaciones'}</b> : <b>{n}/{tot}</b>}
-        {abierta && !todo && <small>{n}/{tot}</small>}
-      </button>
-      <AnimatePresence initial={false}>{abierta && (
-        <motion.ul initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }}>
-          {lista.map(k => { const ok = vistos.includes(k); return (
-            <li key={k}><button className={ok ? 'ok' : ''} onClick={() => onIr(k)}>
-              <span className="est-check">{ok && <motion.svg viewBox="0 0 16 16" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 14 }}><path d="M3.5 8.4l3 3 6-6.6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></motion.svg>}</span>
-              <span className="est-n">{NOMBRE_CORTO[k] || k}</span></button></li>); })}
-          {corazon && <motion.li initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 14, delay: 0.3 }}>
-            <button className="est-cor" onClick={() => onIr('corazon')}><span className="est-check">♥</span><span className="est-n">Corazón</span></button></motion.li>}
-        </motion.ul>)}</AnimatePresence>
+    <motion.div className={'estaciones' + (todo ? ' completa' : '')} initial={{ opacity: 0, y: -10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8, scale: 0.97 }} transition={{ type: 'spring', stiffness: 320, damping: 26 }} style={{ transformOrigin: 'top right' }}>
+      <div className="est-cab"><b>{todo ? '¡Todo abierto!' : 'Estaciones'}</b><small>{n}/{tot}</small></div>
+      <ul>
+        {lista.map(k => { const ok = vistos.includes(k); return (
+          <li key={k}><button className={ok ? 'ok' : ''} onClick={() => onIr(k)}>
+            <span className="est-check">{ok && <svg viewBox="0 0 16 16"><path d="M3.5 8.4l3 3 6-6.6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>}</span>
+            <span className="est-n">{NOMBRE_CORTO[k] || k}</span></button></li>); })}
+        {finales.map(k => <li key={k}><button className="est-cor" onClick={() => onIr(k)}><span className="est-check">{k === 'corazon' ? '♥' : '★'}</span><span className="est-n">{NOMBRE_CORTO[k]}</span></button></li>)}
+        {!todo && <li className="est-pista">Ábrelas todas y aparecen la consola y el corazón.</li>}
+      </ul>
     </motion.div>
   );
 }
@@ -384,7 +378,7 @@ function App({ G }) {
     if (op === 'stop') { setVhs('stop'); if (v) { v.pause(); v.currentTime = 0; } else { yt('pauseVideo'); yt('seekTo', [0, true]); } }
   };
   /* pantalla de quien regala con lo que le respondió quien recibe (mensajes de la cabina y resultados de los juegos) */
-  const [resp, setResp] = useState(false); const volverResp = useRef(false);
+  const [resp, setResp] = useState(false); const volverResp = useRef(false), volverConsola = useRef(null);
   const abrirResp = () => { setMas(false); setModal(null); detenerTourRef.current && detenerTourRef.current(); setResp(true); };
   const abrirJuegoCuarto = h => { setMas(false); setModal(null); detenerTourRef.current && detenerTourRef.current(); setJuego(h); };
   /* la llave: guía que presenta el cuarto (se abre sola la primera vez que quien recibe entra) */
@@ -405,7 +399,9 @@ function App({ G }) {
   const ESTS = ESTACIONES.filter(e => !G.apagadas.includes(e[0]) && (e[0] !== 'librero' || G.mensajes.length));
   /* estaciones vistas (se guardan en este celular) y el corazón, que aparece al verlas todas.
      Quien regala, la vista previa del editor y la portada lo ven siempre; quien ya resolvió el corazón, también. */
-  const LISTA = ESTS.map(e => e[0]).filter(k => k !== 'corazon');
+  /* 7 dic: el corazón y la consola son el premio: aparecen cuando se abrieron todas las demás estaciones */
+  const FINALES = ['consola', 'corazon'];
+  const LISTA = ESTS.map(e => e[0]).filter(k => !FINALES.includes(k));
   const claveV = 'amor-vistas-' + (G.slug || 'muestra');
   const [vistos, setVistos] = useState(() => { try { return JSON.parse(leer(claveV) || '[]').filter(k => LISTA.includes(k)); } catch (e) { return []; } });
   const todoVisto = LISTA.every(k => vistos.includes(k));
@@ -414,12 +410,28 @@ function App({ G }) {
   const corOnRef = useRef(corOn);
   const [avisoCor, setAvisoCor] = useState(false);
   const marcar = k => { if (!LISTA.includes(k)) return; setVistos(v => { if (v.includes(k)) return v; const n = [...v, k]; if (!G.vista && !AUTO) guardar(claveV, JSON.stringify(n)); return n; }); };
+  /* al completar: se espera a que no haya nada abierto y se hace la aparición (la cámara va a la consola, aparece con giro y
+     destellos; luego al corazón, que sube del pedestal girando; al final se suelta la cámara). En el recorrido no se mueve la cámara */
+  const [pendAparece, setPendAparece] = useState(false);
+  const [verLista, setVerLista] = useState(false);
+  const conLista = !AUTO && G.soy !== 'de' && LISTA.length > 0;
   useEffect(() => {
     if (corOn === corOnRef.current) return; corOnRef.current = corOn;
-    if (!esc.current) return; esc.current.corazon(corOn, true);
-    if (corOn && !corLibre) { setAvisoCor(true); const t = setTimeout(() => setAvisoCor(false), 5200); return () => clearTimeout(t); }
+    if (!esc.current) return;
+    if (corOn && !corLibre) setPendAparece(true); else { esc.current.corazon(corOn, false); esc.current.consola(corOn, false); }
   }, [corOn]);
-  const iniciarTour = () => { setMas(false); setModal(null); setFoco(null); esc.current.rapido(AUTO); esc.current.recorrido(ESTS.map(e => e[0]), AUTO ? 2.2 : 1.2); setTour(0); };
+  useEffect(() => {
+    if (!pendAparece || modal || juego || wrap || !esc.current) return;
+    setPendAparece(false); const e = esc.current, enTour = e.enRecorrido(), ts = [];
+    setAvisoCor(true); ts.push(setTimeout(() => setAvisoCor(false), 6500));
+    const conOn = ESTS.some(x => x[0] === 'consola'), corEnc = ESTS.some(x => x[0] === 'corazon');
+    if (!enTour && conOn) { e.enfocar('consola'); setFoco('consola'); }
+    ts.push(setTimeout(() => conOn && e.consola(true, true), enTour ? 0 : 1200));
+    ts.push(setTimeout(() => { if (!enTour && corEnc) { e.enfocar('corazon'); setFoco('corazon'); } }, conOn ? 4200 : 0));
+    ts.push(setTimeout(() => corEnc && e.corazon(true, true), conOn ? 5000 : 800));
+    if (!enTour) ts.push(setTimeout(() => { e.soltarFoco(); setFoco(null); }, conOn ? 9800 : 5000));
+  }, [pendAparece, modal, juego, wrap]);
+  const iniciarTour = () => { setMas(false); setModal(null); setFoco(null); esc.current.rapido(AUTO); const ks = ESTS.map(e => e[0]); esc.current.recorrido(corOnRef.current ? ks : [...ks.filter(k => !FINALES.includes(k)), ...ks.filter(k => FINALES.includes(k))], AUTO ? 2.2 : 1.2); setTour(0); };
   const iniciarTourRef = useRef(null); iniciarTourRef.current = iniciarTour;
   /* en el recorrido (no en la portada) cada estación se activa sola: se abre, suena o se muestra unos segundos y sigue */
   const timerAct = useRef(null);
@@ -505,7 +517,7 @@ function App({ G }) {
     if (a === 'ventana') { const abajo = esc.current.persianaAbajo(); if (abajo && G.wrapped && G.fecha) return setModal({ tipo: 'persiana' }); esc.current.persiana(!abajo); if (abajo || !(G.wrapped && G.fecha)) esc.current.pausarRecorrido(false); return; }
     if (a.startsWith('foco:')) { const k = a.slice(5); setFoco(k); if (esc.current && esc.current.enRecorrido()) activar(k); return; }
     if (a === 'sinfoco') return setFoco(null);
-    if (a === 'corazon' && !corOnRef.current) return setModal({ tipo: 'corFalta' });
+    if (FINALES.includes(a) && !corOnRef.current) return setModal({ tipo: 'corFalta' });
     if (a === 'corazon') { esc.current.latir(); setTimeout(() => setModal({ tipo: 'corazon' }), 1100); return; }
     if (a === 'carta') return setModal({ tipo: 'carta' });
     if (a === 'cabina') { if (!cabOkRef.current) return setModal({ tipo: 'cabinaCerrada' }); esc.current.cabinaPuerta(true); return setModal({ tipo: 'cabina' }); }
@@ -530,7 +542,7 @@ function App({ G }) {
   useEffect(() => {
     esc.current = crearEscena(lienzoRef.current, a => accionRef.current(a), { nLibros: G.mensajes.length, apagadas: G.apagadas, temporada: G.temporada });
     if (G.fotos.length) esc.current.cargarFotos(G.fotos.map(f => f.url));
-    esc.current.cabina(cabOkRef.current); esc.current.corazon(corOnRef.current, false);
+    esc.current.cabina(cabOkRef.current); esc.current.corazon(corOnRef.current, false); esc.current.consola(corOnRef.current, false);
     esc.current.progreso(0); esc.current.libre(true); if (!SIN_INTRO) esc.current.entrada();
     if (G.wrapped && G.fecha) { const pinta = () => esc.current && esc.current.persianaTexto(infoPersiana(G)); (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(pinta); }
     if (G.slug && !G.vista && G.soy !== 'de') { guardar('amor-abierto-' + G.slug, '1'); if (!G.abierto) fetch('/api/regalo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'abierto', r: G.slug, s: G.ses }) }).catch(() => {}); } if (location.hash === '#prueba') { window.__rincon = esc.current; window.__accion = a => accionRef.current(a); }
@@ -557,7 +569,7 @@ function App({ G }) {
       <canvas ref={lienzoRef} className="lienzo" />
       {SIN_INTRO ? <AnimatePresence>{!listo && <motion.div className="cargando" exit={{ opacity: 0, transition: { duration: 1.2 } }}><span className="mano">Preparando el rincón…</span></motion.div>}</AnimatePresence>
         : intro && <Llegada para={G.para} de={G.de} listo={listo} onFin={() => setIntro(false)} />}
-      <div className="marca"><span className="mano">Para {G.para || "ti"}</span><span>con cariño, {G.de || "alguien que te quiere"}</span>{leidos > 0 && <span className="leidos">{leidos} de {G.mensajes.length} libros abiertos</span>}</div>
+      <div className="marca"><span className="mano">Para {G.para || "ti"}</span><span>con cariño, {G.de || "alguien que te quiere"}</span></div>
       <AnimatePresence>{mas && (
         <motion.div className="velo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMas(false)}>
           <motion.div className="hoja menu-mas" onClick={e => e.stopPropagation()} initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 18 }}>
@@ -579,15 +591,19 @@ function App({ G }) {
       )}</AnimatePresence>
       <AnimatePresence>{wrap && <Wrapped G={G} onCerrar={fin => { setWrap(false); if (esc.current) { esc.current.persiana(false); esc.current.pausarRecorrido(false); } }} />}</AnimatePresence>
       {/* barra de herramientas a la altura del logo: guía (la llave), recorrido automático (play), mover con el celular y más */}
-      <div className="herramientas" role="toolbar" aria-label="Herramientas del cuarto">
+      <div className={'herramientas' + (conLista ? ' cinco' : '')} role="toolbar" aria-label="Herramientas del cuarto">
         {!AUTO && <button className={'herr herr-llave' + (guia >= 0 ? ' on' : '')} onClick={() => guia >= 0 ? setGuia(-1) : abrirGuia()} aria-label="La llave: tu guía del cuarto"><LlaveIco /><small>Guía</small></button>}
         {!AUTO && <button className={'herr herr-play' + (tour >= 0 ? ' on' : '')} disabled={!listo} onClick={() => tour >= 0 ? detenerTour() : iniciarTour()} aria-label={tour >= 0 ? 'Detener el recorrido' : 'Recorrido automático'}>
           <span className="play-ico"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>{tour >= 0 ? <rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor" /> : <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />}</svg></span><small>{tour >= 0 ? 'Detener' : 'Recorrido'}</small></button>}
+        {conLista && (() => { const n = LISTA.filter(k => vistos.includes(k)).length, tot = LISTA.length, todo = n >= tot; return (
+          <button className={'herr herr-est' + (verLista ? ' on' : '') + (todo ? ' todo' : '')} onClick={() => setVerLista(v => !v)} aria-expanded={verLista} aria-label={`Estaciones abiertas: ${n} de ${tot}`}>
+            <motion.span key={n} className="est-anillo" style={{ '--k': n / tot }} initial={{ scale: n ? 1.35 : 1 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 12 }}><i>{todo ? '✓' : n}</i></motion.span>
+            <small>{n}/{tot}</small></button>); })()}
         <button className={'herr' + (giro ? ' on' : '')} onClick={alternarGiro} aria-pressed={giro} aria-label="Mover con el celular"><span>📱</span><small>{giro ? 'Moviendo' : 'Mover'}</small></button>
         {G.slug && !G.vista && <button className="herr" onClick={() => setMas(true)} aria-label="Más opciones"><span>☰</span><small>Más</small></button>}
       </div>
       {listo && <Flechas esc={esc} oculto={!!foco || !!modal || tour >= 0 || guia >= 0} />}
-      <AnimatePresence>{guia >= 0 && <Guia paso={guia} setPaso={setGuia} G={G} ests={corOn ? ESTS : ESTS.filter(e => e[0] !== 'corazon')} cabina={G.soy !== 'de' && !G.apagadas.includes('cabina')}
+      <AnimatePresence>{guia >= 0 && <Guia paso={guia} setPaso={setGuia} G={G} ests={corOn ? ESTS : ESTS.filter(e => !FINALES.includes(e[0]))} cabina={G.soy !== 'de' && !G.apagadas.includes('cabina')}
         onIr={k => { setGuia(-1); if (!esc.current) return; esc.current.enfocar(k); setFoco(k); }} onRecorrido={() => { setGuia(-1); iniciarTour(); }} />}</AnimatePresence>
       <AnimatePresence>{(avisoGiro || (pista && listo && tour < 0 && guia < 0) || (foco && !modal && tour < 0)) && <motion.div className="pista" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>{avisoGiro || (foco ? 'Toca otra vez para abrir · toca fuera para volver' : 'Desliza para girar · arriba o abajo para caminar · toca el piso para ir ahí · toca lo dorado')}</motion.div>}</AnimatePresence>
 
@@ -610,7 +626,7 @@ function App({ G }) {
               </motion.div>
             ) : modal.tipo === 'consola' ? (
               <motion.div onClick={e => e.stopPropagation()} initial={{ y: 120, rotate: 8, opacity: 0 }} animate={{ y: 0, rotate: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 15 }}>
-                <Consola demo={!!modal.demo} conectada={!!G.slug && !G.vista} onAbrir={([, h]) => { if (G.slug && !G.vista) setTimeout(() => abrirJuegoCuarto(h), 450); }} /><div className="fila-sec centro"><button className="boton" onClick={cerrar}>Guardar la consola</button></div>
+                <Consola demo={!!modal.demo} inicio={modal.sel || 0} conectada={!!G.slug && !G.vista} onAbrir={([, h], sel) => { if (G.slug && !G.vista) setTimeout(() => { volverConsola.current = sel; abrirJuegoCuarto(h); }, 450); }} /><div className="fila-sec centro"><button className="boton" onClick={cerrar}>Guardar la consola</button></div>
               </motion.div>
             ) : modal.tipo === 'cabina' ? (
               <motion.div onClick={e => e.stopPropagation()} initial={{ y: 90, opacity: 0, rotate: 3 }} animate={{ y: 0, opacity: 1, rotate: 0 }} exit={{ y: 50, opacity: 0 }} transition={{ type: 'spring', stiffness: 150, damping: 17 }}>
@@ -653,7 +669,7 @@ function App({ G }) {
                 {modal.tipo === 'corazon' && <Corazon G={G} desbloqueado={desb} onListo={desbloquear} />}
                 {modal.tipo === 'cancion' && <><p className="saludo">Nuestra canción</p>{spotify(G.cancion) ? <iframe className="embed-cancion" src={spotify(G.cancion)} allow="encrypted-media; autoplay" title="Canción" /> : <iframe className="embed-cancion yt" src={`https://www.youtube-nocookie.com/embed/${idYoutube(G.cancion)}?autoplay=1&playsinline=1`} allow="autoplay; encrypted-media" title="Canción" />}</>}
                 {modal.tipo === 'casete' && <Casete audio={audio} suena={suena} de={G.de} para={G.para} onPlay={seguirVoz} onPausa={pausarVoz} onStop={pararTodo} />}
-                {modal.tipo === 'corFalta' && <><p className="saludo">Todavía no…</p><p>El corazón aparece cuando hayas visto todas las estaciones del cuarto. Revisa la lista de la derecha para ver cuáles te faltan.</p></>}
+                {modal.tipo === 'corFalta' && <><p className="saludo">Todavía no…</p><p>El corazón y la consola aparecen cuando hayas abierto todas las estaciones del cuarto. Toca el contador de arriba para ver cuáles te faltan.</p></>}
                 {modal.tipo === 'sinvoz' && <><p className="saludo">La radiocasetera</p><p>Todavía no hay un mensaje de voz en este regalo.</p></>}
                 {modal.tipo === 'sinlista' && <><p className="saludo">El tocadiscos</p><p>Todavía no hay canciones en este regalo.</p></>}
                 {modal.tipo === 'lista' && <><p className="saludo">Nuestra lista</p>
@@ -685,11 +701,15 @@ function App({ G }) {
       </AnimatePresence>
       <AnimatePresence>{suena && !modal && !juego && <motion.button className="voz-flotante" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} onClick={() => setModal({ tipo: 'casete' })}>
         <span className="eq" aria-hidden><i /><i /><i /></span>Sonando<b role="button" aria-label="Detener" onClick={e => { e.stopPropagation(); pararTodo(); }}>■ Stop</b></motion.button>}</AnimatePresence>
-      <AnimatePresence>{listo && !intro && !AUTO && !modal && guia < 0 && !juego && !resp && !wrap && G.soy !== 'de' && LISTA.length > 0 && <Estaciones lista={LISTA} vistos={vistos} corazon={corOn && ESTS.some(e => e[0] === 'corazon')}
-        onIr={k => { detenerTour(); if (!esc.current) return; esc.current.enfocar(k); setFoco(k); }} />}</AnimatePresence>
+      <AnimatePresence>{verLista && !modal && guia < 0 && !juego && !resp && !wrap && <Estaciones lista={LISTA} vistos={vistos} finales={corOn ? ESTS.map(e => e[0]).filter(k => FINALES.includes(k)) : []} onCerrar={() => setVerLista(false)}
+        onIr={k => { setVerLista(false); detenerTour(); if (!esc.current) return; esc.current.enfocar(k); setFoco(k); }} />}</AnimatePresence>
+      <AnimatePresence>{(foco === 'librero' || (modal && modal.tipo === 'libro')) && G.mensajes.length > 0 && (
+        <motion.div className="libros-cont" initial={{ opacity: 0, y: -12, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ type: 'spring', stiffness: 260, damping: 20 }}>
+          <span aria-hidden>📖</span><div><b><motion.em key={leidos} initial={{ scale: 1.6, color: '#FF8C12' }} animate={{ scale: 1, color: '#ffffff' }} transition={{ duration: 0.5 }}>{leidos}</motion.em> de {G.mensajes.length}</b><small>{leidos >= G.mensajes.length ? '¡Leíste todos los libros!' : 'libros abiertos'}</small></div>
+          <i className="libros-barra"><i style={{ width: Math.min(100, leidos / G.mensajes.length * 100) + '%' }} /></i></motion.div>)}</AnimatePresence>
       <AnimatePresence>{avisoCor && <motion.div className="aviso-cor" initial={{ opacity: 0, y: -16, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10 }} transition={{ type: 'spring', stiffness: 220, damping: 16 }}>
-        <span aria-hidden>♥</span><div><b>¡Viste todo el cuarto!</b><small>Apareció el corazón en el centro. Tócalo.</small></div></motion.div>}</AnimatePresence>
-      <AnimatePresence>{juego && <CapaJuegos G={G} juego={juego} onSalir={() => { setJuego(null); if (volverResp.current) { volverResp.current = false; setResp(true); } }} />}</AnimatePresence>
+        <span aria-hidden>♥</span><div><b>¡Abriste todo el cuarto!</b><small>{ESTS.some(x => x[0] === 'consola') ? 'Aparecieron la consola y el corazón. ¡Tócalos!' : 'Apareció el corazón en el centro. Tócalo.'}</small></div></motion.div>}</AnimatePresence>
+      <AnimatePresence>{juego && <CapaJuegos G={G} juego={juego} onSalir={() => { setJuego(null); if (volverResp.current) { volverResp.current = false; setResp(true); } else if (volverConsola.current != null) { const sel = volverConsola.current; volverConsola.current = null; setFoco('consola'); esc.current && esc.current.enfocar('consola'); setTimeout(() => setModal({ tipo: 'consola', sel }), 250); } }} />}</AnimatePresence>
       <AnimatePresence>{resp && <Respuestas G={G} onCerrar={() => { setResp(false); setNuevas(0); }} onJugar={h => { volverResp.current = true; setResp(false); setNuevas(0); setTimeout(() => setJuego(h), 250); }} />}</AnimatePresence>
       {/* quien regala: acceso directo a las respuestas, donde quien recibe ve la lista de estaciones */}
       <AnimatePresence>{G.soy === 'de' && listo && !intro && !AUTO && !G.vista && !modal && !juego && !resp && guia < 0 && (

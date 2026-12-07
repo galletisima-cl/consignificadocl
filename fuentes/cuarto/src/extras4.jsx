@@ -235,12 +235,12 @@ function Previa({ i }) {
     </div>
   );
 }
-export function Consola({ onAbrir, conectada = false, demo = false }) {
-  const [sel, setSel] = useState(0);
+export function Consola({ onAbrir, conectada = false, demo = false, inicio = 0 }) {
+  const [sel, setSel] = useState(inicio);
   useEffect(() => { if (!demo) return; const t = setInterval(() => setSel(s => Math.min(JUEGOS.length - 1, s + 1)), 3000); return () => clearInterval(t); }, [demo]);
   const [msg, setMsg] = useState('');
   const mover = d => { setSel(s => (s + d + JUEGOS.length) % JUEGOS.length); setMsg(''); };
-  const abrir = () => { setMsg('▶ ' + JUEGOS[sel][0]); onAbrir && onAbrir(JUEGOS[sel]); };
+  const abrir = () => { setMsg('▶ ' + JUEGOS[sel][0]); onAbrir && onAbrir(JUEGOS[sel], sel); };
   useEffect(() => {
     const k = e => { if (e.key === 'ArrowUp') mover(-1); if (e.key === 'ArrowDown') mover(1); if (e.key === 'Enter' || e.key === 'a') abrir(); };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);

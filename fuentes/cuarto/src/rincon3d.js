@@ -949,6 +949,8 @@ export function crearEscena(canvas, avisar, opts = {}) {
   corCT.magFilter = THREE.NearestFilter;
   const corazonesC = [0, 1, 2].map(k => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: corCT, transparent: true, depthWrite: false, toneMapped: false })); sp.scale.set(0.07, 0.07, 1); consola.add(sp); return sp; });
   [cuerpoC, pant, marcoP].forEach(m => { m.userData.accion = 'consola'; clic.push(m); });
+  /* 7 dic: la consola también aparece al final (junto con el corazón), con giro y rebote */
+  const conEst = { on: true, p: 1 };
   let pantPaso = -1;
   const consolaAnim = (t) => {
     corazonesC.forEach((sp, k) => { const f = (t * 0.28 + k / 3) % 1; sp.position.set(Math.sin((t + k * 2) * 1.7) * 0.06 + (k - 1) * 0.08, 0.6 + f * 0.45, 0.02); sp.material.opacity = Math.sin(f * Math.PI); });
@@ -1356,7 +1358,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     ray.setFromCamera(ptr, cam); const h = ray.intersectObjects(clic, false)[0];
     if (h) {
       const a = h.object.userData.accion, nl = h.object.userData.libro;
-      if (a === 'corazon' && !corEst.on) { if (st.foco) { st.foco = null; avisar('sinfoco'); } return; }
+      if ((a === 'corazon' && !corEst.on) || (a === 'consola' && !conEst.on)) { if (st.foco) { st.foco = null; avisar('sinfoco'); } return; }
       if (a === 'librero' && st.foco === 'librero') { if (nl !== undefined) sacarLibro(nl); return; }
       if (st.foco === a) avisar(a);
       else { st.foco = a; if (!st.libre) st.yaw = 0; st.yawVel = 0; st.destino = null; avisar('foco:' + a); }
@@ -1397,6 +1399,16 @@ export function crearEscena(canvas, avisar, opts = {}) {
 
   /* chispas de corazones */
   const corT = lienzo(64, 64, x => { x.fillStyle = '#ff6f8f'; x.font = '52px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('♥', 32, 36); });
+  /* estallido de destellos dorados al aparecer algo (stars burst) */
+  const estallido = (pos, k = 1) => {
+    for (let i = 0; i < 22; i++) {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: destelloT, color: i % 3 ? '#ffd27a' : '#ff8fb0', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      s.position.copy(pos); s.scale.setScalar((0.12 + Math.random() * 0.14) * k);
+      const a = Math.random() * Math.PI * 2, v = 0.8 + Math.random() * 1.4;
+      s.userData = { v: new THREE.Vector3(Math.cos(a) * v * k, (0.6 + Math.random() * 1.6) * k, Math.sin(a) * v * k), vida: 1 };
+      esc.add(s); st.chispas.push(s);
+    }
+  };
   const latir = () => {
     st.latido = 1;
     for (let i = 0; i < 14; i++) {
@@ -1435,6 +1447,8 @@ export function crearEscena(canvas, avisar, opts = {}) {
     if (paisaje.cuadro) paisaje.cuadro(t);
     CAB.cuadro(t, dt);
     aguaM.uniforms.t.value = t % 1000; consolaAnim(t);
+    conEst.p = Math.max(0, Math.min(1, conEst.p + (conEst.on ? dt / 1.2 : -dt / 0.4)));
+    { const u = conEst.p, c1 = 2.2, ap = u <= 0 ? 0 : 1 + (c1 + 1) * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); consola.visible = u > 0.001; consola.scale.setScalar(Math.max(0.0001, ap)); consola.rotation.y = 0.18 + (1 - u) * 6.3; }
     const enfocado = st.foco && FOCOS[st.foco];
     if (st.libre && !enfocado) {
       const x0 = st.x, z0 = st.z;
@@ -1497,7 +1511,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     const pulso = 0.5 + 0.5 * Math.sin(t * 2.4);
     auras.forEach(a => {
       const activo = st.foco === a.k, otro = st.foco && !activo;
-      if (a.k === 'corazon') { a.g.visible = corEst.p > 0.05; if (!a.g.visible) return; }
+      if (a.k === 'corazon' || a.k === 'consola') { a.g.visible = (a.k === 'corazon' ? corEst : conEst).p > 0.05; if (!a.g.visible) return; }
       /* 4 dic: más brillo en lo que se puede tocar (halo más fuerte y grande, chispas más grandes, material más encendido) */
       a.halo.material.opacity = otro ? 0.12 : (activo ? 0.08 : 0.62 + pulso * 0.38); /* 5 dic: al enfocar, el halo casi se apaga (cruzaba el objeto y lo teñía de amarillo) */
       a.halo.scale.setScalar(a.e * (activo ? 1.3 + pulso * 0.1 : 1.18 + pulso * 0.1));
@@ -1550,8 +1564,9 @@ export function crearEscena(canvas, avisar, opts = {}) {
     ...(location.hash.includes('prueba') ? { _st: st } : {}), /* solo para pruebas */
     progreso(p) { st.prog = p; },
     latir,
-    corazon(on, animar = false) { corEst.on = on; if (!animar) corEst.p = on ? 1 : 0; else if (on) setTimeout(latir, 1300); },
+    corazon(on, animar = false) { corEst.on = on; if (!animar) corEst.p = on ? 1 : 0; else if (on) { estallido(new THREE.Vector3(0, 1.4, 5), 1.2); setTimeout(latir, 1300); } },
     corazonVisible() { return corEst.on; },
+    consola(on, animar = false) { conEst.on = on; if (!animar) conEst.p = on ? 1 : 0; else if (on) estallido(new THREE.Vector3(0.1, 0.85, 10.15), 0.5); },
     enfocar(a) { st.foco = a; if (!st.libre) st.yaw = 0; st.yawVel = 0; },
     soltarFoco() { st.foco = null; },
     cabina(abierta) { CAB.poner(abierta); },

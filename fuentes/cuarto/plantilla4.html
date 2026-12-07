@@ -592,6 +592,24 @@ body:has(.cinta-prueba) .guia-velo{padding-bottom:calc(env(safe-area-inset-botto
 .r-rec-v{font-size:12.5px;color:#8A4306}.r-rec-v.top{color:#3b0a1c;font-weight:800}
 .r-wa{display:flex;justify-content:center;width:100%;margin-top:6px;background:#25d366!important;color:#0b2a17!important;text-decoration:none}
 @media (prefers-reduced-motion:reduce){.r-audio.on .r-onda i.ya{animation:none}}
+
+/* ===== 7 dic (2): contador de estaciones en el menú, lista desplegable y contador de libros ===== */
+.herramientas.cinco .herr{min-width:44px;padding:0 2px}
+.herramientas.cinco .herr small{font-size:10.5px}
+.herr-est .est-anillo{width:22px;height:22px}
+.herr-est.todo .est-anillo i{background:#B05A08;color:#fff}
+.herr-est.on .est-anillo i{background:#fff;color:#B05A08}
+.herr-est.todo{animation:est-brilla 1.6s ease-in-out 3}
+@keyframes est-brilla{50%{box-shadow:0 0 0 4px rgba(255,140,18,.35)}}
+.estaciones{top:calc(env(safe-area-inset-top) + 72px)!important;width:150px!important;max-height:calc(100dvh - 190px)!important;z-index:7!important}
+.estaciones .est-cab{cursor:default;padding:8px 10px 4px}
+.estaciones .est-pista{padding:6px 6px 2px;font:600 10.5px/1.3 Mulish,sans-serif;color:#8A4306}
+.libros-cont{position:fixed;z-index:45;left:0;right:0;top:calc(env(safe-area-inset-top) + 74px);margin:0 auto;width:max-content;min-width:190px;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:10px;padding:10px 16px 12px;border-radius:18px;background:rgba(59,10,28,.86);color:#fff;box-shadow:0 10px 26px rgba(0,0,0,.28);pointer-events:none}
+.libros-cont>span{font-size:30px;grid-row:1/3}
+.libros-cont b{display:block;font:800 18px/1.1 Mulish,sans-serif}.libros-cont b em{display:inline-block;font-style:normal;font-size:24px}
+.libros-cont small{font:600 12px Mulish,sans-serif;opacity:.85}
+.libros-barra{grid-column:1/3;display:block;height:5px;margin-top:8px;border-radius:9px;background:rgba(255,255,255,.2);overflow:hidden}
+.libros-barra i{display:block;height:100%;border-radius:9px;background:#FF8C12;transition:width .5s cubic-bezier(.3,.7,.2,1)}
 </style>
 </head>
 <body>
