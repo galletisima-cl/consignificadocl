@@ -89,7 +89,7 @@ async function pjCargar(){
 }
 function pjMarco(html){
   $('#regalo').innerHTML=`<section class="scene pj" data-modo="${PJ.modo}"><div class="pj-in">
-    <button class="ghost vmenu" id="pjMenu" type="button">← Volver al cuarto</button>${html}</div></section>`;
+    <button class="ghost vmenu" id="pjMenu" type="button">${esc(CTX.volverTxt || '← Volver al cuarto')}</button>${html}</div></section>`;
   $('#pjMenu').onclick=()=>CTX.salir&&CTX.salir();
 }
 async function renderPreguntas(){

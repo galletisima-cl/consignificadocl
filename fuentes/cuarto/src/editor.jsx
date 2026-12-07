@@ -4,6 +4,7 @@ import './prueba.js'; /* modo prueba: el regalo «modo-prueba» vive solo en est
 // Cada sección es un objeto del cuarto 3D. A la derecha (o en "Vista previa" en el celular) el cuarto real con marca de agua.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Respuestas } from './respuestas.jsx';
+import { abrirJuego, cerrarJuego } from './juegos.js';
 import { createRoot } from 'react-dom/client';
 import { createPortal } from 'react-dom';
 import { MotionConfig, motion, AnimatePresence } from 'motion/react';
@@ -390,7 +391,7 @@ function Editor({ ses, onInicio }) {
     </>,
     mas: <div className="mas-lista">
       {[['reloj', 'El reloj', 'Cuenta el tiempo juntos'], ['calendario', 'El calendario', 'Sus panoramas pendientes'], ['consola', 'La consola', 'Juegos para los dos']].map(([k, n, d]) =>
-        <div className={'mas-item' + (apagadas.includes(k) ? ' off' : '')} key={k}><img src={'/amor/crear/estaciones/' + k + '.webp'} alt="" width="64" height="64" /><span><b>{n}</b><small>{d}</small></span>
+        <div className={'mas-item' + (apagadas.includes(k) ? ' off' : '')} key={k}><img key={apagadas.includes(k) ? 'off' : 'on'} src={'/amor/crear/estaciones/' + k + '.webp'} alt="" width="64" height="64" /><span><b>{n}</b><small>{d}</small></span>
           <Interruptor on={!apagadas.includes(k)} onChange={() => onEst(k)}><span className="sr">{(apagadas.includes(k) ? 'Mostrar ' : 'Ocultar ') + n}</span></Interruptor></div>)}
       <div className="peso"><span>Espacio del regalo</span><div className="avance-barra"><motion.i animate={{ width: Math.min(100, usado / CUOTA * 100) + '%' }} /></div><span>{fmt(usado)} de 15 MB</span></div>
     </div>,
@@ -484,8 +485,8 @@ function Laminas({ lams, contenido, apagadas, onEst }) {
             <span className="vidrio" aria-hidden="true" />
             <span className="lam-num">{String(k + 1).padStart(2, '0')}</span>
             {off ? <span className="lam-listo oculto"><Ico n="ojo-no" t={13} strokeWidth="2.4" />Oculto</span> : L.listo && <span className="lam-listo"><Ico n="check" t={13} strokeWidth="3" />Listo</span>}
-            {L.img && <img className="lam-obj" src={'/amor/crear/estaciones/' + L.img + '.webp'} alt="" width="280" height="280" draggable="false" />}
-            {L.trio && <div className="lam-trio">{['reloj', 'calendario', 'consola'].map(x => <img key={x} src={'/amor/crear/estaciones/' + x + '.webp'} alt="" width="120" height="120" draggable="false" />)}</div>}
+            {L.img && <img key={off ? 'off' : 'on'} className="lam-obj" src={'/amor/crear/estaciones/' + L.img + '.webp'} alt="" width="280" height="280" draggable="false" />}
+            {L.trio && <div key={off ? 'off' : 'on'} className="lam-trio">{['reloj', 'calendario', 'consola'].map(x => <img key={x} src={'/amor/crear/estaciones/' + x + '.webp'} alt="" width="120" height="120" draggable="false" />)}</div>}
             {L.ico && <span className="lam-ico"><Ico n={L.ico} t={96} strokeWidth="1.4" /></span>}
           </div>
           <Cuerpo inert={k !== i}>
@@ -725,10 +726,10 @@ function Raiz() {
 
 /* ---------- 7 dic: pantalla principal de quien regala: Armar el regalo o Ver respuestas (en una cabina telefónica) ----------
    #armar = el editor, #respuestas = la cabina; sin hash = el inicio. El botón atrás del celular vuelve al inicio (history.pushState) */
-const vistaDeHash = () => location.hash === '#armar' ? 'armar' : location.hash === '#respuestas' ? 'respuestas' : 'inicio';
+const vistaDeHash = () => location.hash === '#armar' ? 'armar' : location.hash === '#respuestas' ? 'respuestas' : location.hash === '#juegos' ? 'juegos' : 'inicio';
 function Centro({ ses }) {
   const [vista, setVista] = useState(() => { const v = vistaDeHash(); if (v !== 'inicio') return v; try { if (sessionStorage.getItem('amor_bienvenida') || new URLSearchParams(location.search).get('editar')) return 'armar'; } catch (e) {} return 'inicio'; });
-  const [info, setInfo] = useState(null), [nuevos, setNuevos] = useState(0), [cuenta, setCuenta] = useState(false);
+  const [info, setInfo] = useState(null), [nuevos, setNuevos] = useState(0), [cuenta, setCuenta] = useState(false), [juego, setJuego] = useState(null), [jugando, setJugando] = useState(0);
   useEffect(() => { const h = () => setVista(vistaDeHash()); addEventListener('popstate', h); return () => removeEventListener('popstate', h); }, []);
   const ir = v => { history.pushState(null, '', location.pathname + location.search + (v === 'inicio' ? '' : '#' + v)); setVista(v); scrollTo(0, 0); };
   useEffect(() => {
@@ -743,8 +744,15 @@ function Centro({ ses }) {
   if (vista === 'respuestas') return info ? (
     <div className="cabina-amb">
       <div className="cabina-marco" aria-hidden="true"><span className="cabina-letrero-g">TELÉFONO</span></div>
-      <Respuestas G={{ slug: info.slug, ses: ses.token, de: info.de, para: info.para, telPara: info.telPara, tipo: info.tipo }} volver="← Inicio" titulo="Te llamó"
-        onCerrar={() => ir('inicio')} onJugar={h => { location.href = '/amor/cuarto/?r=' + encodeURIComponent(info.slug) + '#juego=' + h; }} />
+      <Respuestas G={{ slug: info.slug, ses: ses.token, de: info.de, para: info.para, telPara: info.telPara, tipo: info.tipo }} volver="← Inicio" titulo="Te llamó" solo="mensajes" onCerrar={() => ir('inicio')} />
+    </div>) : <CargaInicio />;
+  /* resultados de los juegos: pantalla aparte, dentro de una consola rosada; los juegos se abren aquí mismo (quien regala no entra al cuarto) */
+  if (vista === 'juegos') return info ? (
+    <div className="juegos-amb">
+      <div className="consola-marco" aria-hidden="true"><span className="consola-marca">ConSignificado <i>COLOR</i></span><span className="consola-cruz" /><span className="consola-ab"><i /><i /></span></div>
+      <Respuestas G={{ slug: info.slug, ses: ses.token, de: info.de, para: info.para, telPara: info.telPara, tipo: info.tipo }} volver="← Inicio" titulo="Resultados de los juegos" solo="juegos" key={'j' + jugando}
+        onCerrar={() => ir('inicio')} onJugar={h => setJuego(h)} />
+      <AnimatePresence>{juego && <CapaJuegosEd info={info} ses={ses} juego={juego} onSalir={() => { setJuego(null); setJugando(n => n + 1); }} />}</AnimatePresence>
     </div>) : <CargaInicio />;
   return (
     <div className="editor inicio">
@@ -752,7 +760,6 @@ function Centro({ ses }) {
       <div className="inicio-fondo" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><span className="grano" /></div>
       <header className="barra">
         <a className="logo" href="/">Con significado</a>
-        {info && <a className="boton chico claro icono" aria-label="Ver el cuarto" title="Ver el cuarto" href={'/amor/cuarto/?r=' + encodeURIComponent(info.slug)}><Ico n="ojo" t={20} /></a>}
         <button className="boton chico claro icono" aria-label="Mi cuenta" onClick={() => setCuenta(true)}><Ico n="persona" t={20} /></button>
       </header>
       {!info ? <CargaInicio /> : <main className="inicio-in">
@@ -766,8 +773,13 @@ function Centro({ ses }) {
           </motion.button>
           <motion.button className="inicio-op op-resp" onClick={() => ir('respuestas')} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.2, type: 'spring', stiffness: 160, damping: 18 } }} whileTap={{ scale: 0.97 }}>
             <span className="op-arte op-cabina" aria-hidden="true"><span className="mini-cabina"><i className="mc-letrero">TELÉFONO</i><i className="mc-vidrio" /><i className="mc-tel">📞</i></span></span>
-            <span className="op-txt"><b>Ver respuestas</b><small>Lo que {info.para || 'quien recibe'} te mandó desde la cabina y sus resultados en los juegos.</small></span>
+            <span className="op-txt"><b>Ver respuestas</b><small>Las cartas, mensajes de voz y fotos que {info.para || 'quien recibe'} te mandó desde la cabina.</small></span>
             {nuevos > 0 ? <motion.span className="op-nuevos" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 12, delay: 0.5 }}>{nuevos} {nuevos === 1 ? 'nuevo' : 'nuevos'}</motion.span> : <span className="op-ir" aria-hidden="true">→</span>}
+          </motion.button>
+          <motion.button className="inicio-op op-juegos" onClick={() => ir('juegos')} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.28, type: 'spring', stiffness: 160, damping: 18 } }} whileTap={{ scale: 0.97 }}>
+            <span className="op-arte" aria-hidden="true"><span className="mini-consola"><i className="mco-pant"><b>♥</b></i><i className="mco-cruz" /><i className="mco-a" /><i className="mco-b" /></span></span>
+            <span className="op-txt"><b>Resultados de los juegos</b><small>Cuánto se conocen, qué preferirían y quién tiene el récord. También puedes jugar.</small></span>
+            <span className="op-ir" aria-hidden="true">→</span>
           </motion.button>
         </div>
       </main>}
@@ -808,5 +820,10 @@ const Regalo3D = () => (
     <path d="M25 58 L25 88" stroke="rgba(255,255,255,.18)" strokeWidth="2" strokeLinecap="round" />
   </svg>
 );
+function CapaJuegosEd({ info, ses, juego, onSalir }) {
+  const ref = useRef(null);
+  useEffect(() => { abrirJuego(ref.current, { slug: info.slug, ses: ses.token, soy: 'de', de: info.de, para: info.para, telDe: '', telPara: info.telPara, tipo: info.tipo, fotos: [], salir: onSalir, volverTxt: '← Volver a los resultados' }, juego); return () => cerrarJuego(); }, [juego]);
+  return <motion.div className="cj" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}><div ref={ref} /></motion.div>;
+}
 const CargaInicio = () => <div className="cargando-inicio"><span className="mano">Abriendo tu regalo…</span></div>;
 createRoot(document.getElementById('app')).render(<MotionConfig reducedMotion="user"><Raiz /></MotionConfig>);

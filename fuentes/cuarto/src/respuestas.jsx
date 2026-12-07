@@ -147,8 +147,9 @@ function Juegos({ G, pr, pf, rc, onJugar }) {
   </>;
 }
 
-export function Respuestas({ G, onCerrar, onJugar, volver = '← Volver al cuarto', titulo = 'Lo que te respondió' }) {
-  const [tab, setTab] = useState('mensajes');
+export function Respuestas({ G, onCerrar, onJugar, volver = '← Volver al cuarto', titulo = 'Lo que te respondió', solo = '' }) {
+  /* solo: 'mensajes' o 'juegos' muestra una sola parte, sin pestañas (en el editor van en pantallas separadas) */
+  const [tab, setTab] = useState(solo || 'mensajes');
   const [cab, setCab] = useState(null), [errCab, setErrCab] = useState('');
   const [pr, setPr] = useState(null), [pf, setPf] = useState(null), [rc, setRc] = useState(null);
   const [nuevos] = useState(() => new Set());
@@ -169,13 +170,13 @@ export function Respuestas({ G, onCerrar, onJugar, volver = '← Volver al cuart
           <button className="resp-volver" onClick={onCerrar}>{volver}</button>
           <p className="mano">{titulo}</p>
           <h2>{ella}</h2>
-          <div className="resp-tabs" role="tablist">
+          {!solo && <div className="resp-tabs" role="tablist">
             {[['mensajes', 'Mensajes', nuevos.size || 0, nMsg], ['juegos', 'Juegos', pendientes, 0]].map(([k, t, badge]) => (
               <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
                 {tab === k && <motion.span layoutId="resp-tab" className="resp-tab-fondo" transition={{ type: 'spring', stiffness: 380, damping: 30 }} />}
                 <span className="resp-tab-t">{t}{badge > 0 && <i>{badge}</i>}</span>
               </button>))}
-          </div>
+          </div>}
         </header>
         <AnimatePresence mode="wait">
           <motion.div key={tab} initial={{ opacity: 0, x: tab === 'juegos' ? 24 : -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: tab === 'juegos' ? -24 : 24 }} transition={{ duration: 0.2 }}>

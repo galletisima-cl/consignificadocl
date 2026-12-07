@@ -738,6 +738,8 @@ function Cargador() {
       .then(r => r.json().then(j => ({ ok: r.ok, j })))
       .then(({ ok, j }) => {
         if (!ok || j.bloqueado || j.off || j.tarjeta || j.registro === false || !j.datos) { location.replace('/amor/?r=' + encodeURIComponent(slug) + '&v=1'); return; }
+        /* 7 dic: quien regala no ve el regalo final (solo la vista previa del editor): con su sesión se va al editor */
+        if (j.soy === 'de') { location.replace('/amor/crear/' + (location.hash === '#cabina' || location.hash === '#respuestas' ? '#respuestas' : /^#juego/.test(location.hash) ? '#juegos' : '')); return; }
         const g = armarDatos(j); g.ses = ses; setG(g);
         document.title = 'Nuestro rincón · ' + (g.para || 'Regalo');
       })
