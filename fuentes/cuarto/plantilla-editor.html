@@ -466,6 +466,9 @@ body.teclado .lam-barra{top:12px}
 .lam-top .der{align-items:center;flex:none}
 .lam-top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .editor.laminas.claro .estado-ico{color:var(--mute)}.editor.laminas.claro .estado-ico.ok{color:#2e8b57}.editor.laminas.claro .estado-ico.pend{color:#B05A08}
+/* 7 dic: estación apagada desde el editor → «Oculto» (ojo tachado, gris) en vez de «Listo» */
+.lam-listo.oculto,.sec-listo.oculto{background:rgba(120,110,130,.85)!important;color:#fff!important;box-shadow:none!important}
+.lamina.apagada .lam-listo.oculto{opacity:1!important;filter:none!important}
 </style>
 </head>
 <body>

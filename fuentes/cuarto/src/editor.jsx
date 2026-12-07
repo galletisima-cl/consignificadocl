@@ -210,7 +210,7 @@ function Seccion({ id, ico, titulo, objeto, listo, abierta, onAbrir, children, e
   return (
     <motion.section layout className={'sec' + (abierta ? ' abierta' : '') + (off ? ' apagada' : '')} id={'s-' + id} transition={{ type: 'spring', stiffness: 260, damping: 30 }}>
       <button type="button" className="sec-cab" onClick={onAbrir} aria-expanded={abierta}>
-        <span className="sec-ico"><Ico n={ico} t={24} />{listo && !off && <span className="sec-listo" aria-label="Listo"><Ico n="check" t={12} strokeWidth="3" /></span>}</span>
+        <span className="sec-ico"><Ico n={ico} t={24} />{off ? <span className="sec-listo oculto" aria-label="Oculto"><Ico n="ojo-no" t={12} strokeWidth="2.6" /></span> : listo && <span className="sec-listo" aria-label="Listo"><Ico n="check" t={12} strokeWidth="3" /></span>}</span>
         <span className="sec-tit"><b>{titulo}</b><small>{off ? 'Oculto en el cuarto' : objeto}</small></span>
         {est ? <span className={'mini-sw' + (off ? '' : ' on')} role="switch" aria-checked={!off} aria-label={(off ? 'Mostrar ' : 'Ocultar ') + titulo + ' en el cuarto'} tabIndex={0}
           onClick={e => { e.stopPropagation(); onEst(est); }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onEst(est); } }}><i /></span>
@@ -480,7 +480,7 @@ function Laminas({ lams, contenido, apagadas, onEst }) {
             <span className="orbes" aria-hidden="true"><i className="orbe o1" /><i className="orbe o2" /></span>
             <span className="vidrio" aria-hidden="true" />
             <span className="lam-num">{String(k + 1).padStart(2, '0')}</span>
-            {L.listo && !off && <span className="lam-listo"><Ico n="check" t={13} strokeWidth="3" />Listo</span>}
+            {off ? <span className="lam-listo oculto"><Ico n="ojo-no" t={13} strokeWidth="2.4" />Oculto</span> : L.listo && <span className="lam-listo"><Ico n="check" t={13} strokeWidth="3" />Listo</span>}
             {L.img && <img className="lam-obj" src={'/amor/crear/estaciones/' + L.img + '.webp'} alt="" width="280" height="280" draggable="false" />}
             {L.trio && <div className="lam-trio">{['reloj', 'calendario', 'consola'].map(x => <img key={x} src={'/amor/crear/estaciones/' + x + '.webp'} alt="" width="120" height="120" draggable="false" />)}</div>}
             {L.ico && <span className="lam-ico"><Ico n={L.ico} t={96} strokeWidth="1.4" /></span>}
