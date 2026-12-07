@@ -147,7 +147,7 @@ function Juegos({ G, pr, pf, rc, onJugar }) {
   </>;
 }
 
-export function Respuestas({ G, onCerrar, onJugar }) {
+export function Respuestas({ G, onCerrar, onJugar, volver = '← Volver al cuarto', titulo = 'Lo que te respondió' }) {
   const [tab, setTab] = useState('mensajes');
   const [cab, setCab] = useState(null), [errCab, setErrCab] = useState('');
   const [pr, setPr] = useState(null), [pf, setPf] = useState(null), [rc, setRc] = useState(null);
@@ -166,8 +166,8 @@ export function Respuestas({ G, onCerrar, onJugar }) {
     <motion.div className="resp" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 30 }} transition={{ type: 'spring', stiffness: 200, damping: 24 }}>
       <div className="resp-in">
         <header className="resp-cab">
-          <button className="resp-volver" onClick={onCerrar}>← Volver al cuarto</button>
-          <p className="mano">Lo que te respondió</p>
+          <button className="resp-volver" onClick={onCerrar}>{volver}</button>
+          <p className="mano">{titulo}</p>
           <h2>{ella}</h2>
           <div className="resp-tabs" role="tablist">
             {[['mensajes', 'Mensajes', nuevos.size || 0, nMsg], ['juegos', 'Juegos', pendientes, 0]].map(([k, t, badge]) => (

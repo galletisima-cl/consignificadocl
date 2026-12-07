@@ -188,7 +188,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   /* ambiente de temporada del regalo (datos.temporada): navidad o verano. ?temporada=navidad|verano lo fuerza para probar */
   const TEMP = (() => { try { const q = new URLSearchParams(location.search).get('temporada'); if (q === 'navidad' || q === 'verano') return q; } catch (e) {} return ['navidad', 'verano'].includes(opts.temporada) ? opts.temporada : ''; })();
   /* modo estudio (?estudio=tv): saca una foto con fondo transparente de un solo objeto, para las láminas del editor */
-  const EST = (() => { const t = new URLSearchParams(location.search).get('estudio'); return t ? { tag: t, n: 0, giro: +(new URLSearchParams(location.search).get('giro') || 0.45) } : null; })();
+  const EST = (() => { const t = new URLSearchParams(location.search).get('estudio'); return t ? { tag: t, n: 0, t0: performance.now(), giro: +(new URLSearchParams(location.search).get('giro') || 0.45) } : null; })();
   const ren = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: !!EST, preserveDrawingBuffer: !!EST });
   /* en el celular: menos píxeles (1,3× se ve igual de nítido en una pantalla chica) y sombras más simples, para que no se caliente */
   ren.setPixelRatio(Math.min(window.devicePixelRatio, movil ? 1.3 : 2));
@@ -235,9 +235,11 @@ export function crearEscena(canvas, avisar, opts = {}) {
     n.material = Array.isArray(n.material) ? n.material.map(q => { const c = q.clone(); c.visible = false; return c; }) : Object.assign(n.material.clone(), { visible: false }); });
   /* vestir: pone el modelo real DENTRO de un grupo que ya existe (así hereda su posición, giro y animaciones), con el tamaño de
      las piezas de "medir", y esconde las de "ocultar". o: giro, rotX, porAncho, estirar, centrar, atras, escala, esconder */
+  /* 7 dic: el modo estudio también carga los modelos reales, para que las láminas del editor muestren lo mismo que el cuarto */
+  let pendEst = 0;
   const vestir = (raiz, ocultar, url, o = {}) => {
-    if (EST) return Promise.resolve(null);
-    return modelo('/modelos/' + url).then(m => {
+    pendEst++;
+    return modelo('/modelos/' + url).finally(() => { pendEst--; }).then(m => {
       raiz.updateMatrixWorld(true); const inv = raiz.matrixWorld.clone().invert(), b = new THREE.Box3();
       (o.medir || ocultar).forEach(x => { x.updateMatrixWorld(true); x.traverse(n => { if (!n.isMesh) return; n.geometry.computeBoundingBox(); b.union(n.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld))); }); });
       const obj = m.clone(true), rot = new THREE.Group(); rot.add(obj); rot.rotation.set(o.rotX || 0, o.giro || 0, 0); rot.updateMatrixWorld(true);
@@ -285,7 +287,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const piso = add(new THREE.PlaneGeometry(16.4, 23), new THREE.MeshStandardMaterial({ map: texPiso(), roughness: 0.8 }), [0, 0, 5.2], { cast: false, rot: [-Math.PI / 2, 0, 0] });
   /* piso y muros reales (texturas de Poly Haven, CC0): parquet en espiga con relieve y brillo, y estuco en los muros.
      Mientras cargan se ve el piso dibujado; si no cargan, se queda ese. */
-  if (!EST) {
+  {
     const tl = new THREE.TextureLoader(), rep = (t, x, y, srgb) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(x, y); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
     Promise.all(['parquet_diff', 'parquet_nor', 'parquet_rough'].map(n => tl.loadAsync('/modelos/tex/' + n + '.webp'))).then(([d, n, r]) => {
       const pm = piso.material; pm.map = rep(d, 6.5, 9, true); pm.normalMap = rep(n, 6.5, 9); pm.roughnessMap = rep(r, 6.5, 9); pm.roughness = 1; pm.normalScale.set(0.8, 0.8); pm.needsUpdate = true;
@@ -1539,7 +1541,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     { const r = st0.reloj, d = new Date(), sg = d.getSeconds() + d.getMilliseconds() / 1000, mi = d.getMinutes() + sg / 60, ho = (d.getHours() % 12) + mi / 60;
       r.agS.rotation.z = -sg / 60 * Math.PI * 2; r.agM.rotation.z = -mi / 60 * Math.PI * 2; r.agH.rotation.z = -ho / 12 * Math.PI * 2; }
     if (st.deco) { st.deco.aro1.rotation.z = t * 0.2; st.deco.aro2.rotation.z = -t * 0.12; st.deco.pts.forEach((m, i) => { m.position.y += Math.sin(t + i) * 0.0015; }); }
-    if (EST && ++EST.n === 45) fotoEstudio();
+    if (EST && !EST.hecho && ++EST.n >= 45 && pendEst === 0 && performance.now() - EST.t0 > 7000) { EST.hecho = true; fotoEstudio(); }
     if (!st.pausa) { if (fx && !window.__sinEfectos) { /* __sinEfectos: botón "Efectos" del modo prueba */ fx.acabado.uniforms.t.value = t; fx.c.render(dt); } else ren.render(esc, cam); }
     if (!listo) { listo = true; avisar('listo'); }
     requestAnimationFrame(loop);

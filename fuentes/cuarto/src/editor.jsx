@@ -3,6 +3,7 @@ import './prueba.js'; /* modo prueba: el regalo «modo-prueba» vive solo en est
 // Editor del regalo (quien regala) en React: /amor/crear/
 // Cada sección es un objeto del cuarto 3D. A la derecha (o en "Vista previa" en el celular) el cuarto real con marca de agua.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Respuestas } from './respuestas.jsx';
 import { createRoot } from 'react-dom/client';
 import { createPortal } from 'react-dom';
 import { MotionConfig, motion, AnimatePresence } from 'motion/react';
@@ -275,7 +276,7 @@ function Entrar() {
 }
 
 /* ---------- editor ---------- */
-function Editor({ ses }) {
+function Editor({ ses, onInicio }) {
   const [D, setD] = useState(null), [base, setBase] = useState(''), [perfil, setPerfil] = useState(null), [slug, setSlug] = useState(ses.slug);
   const [estado, setEstado] = useState(''), [error, setError] = useState(''), [abierta, setAbierta] = useState('para');
   const [vistaMovil, setVistaMovil] = useState(false), [ancho, setAncho] = useState(innerWidth), [cuenta, setCuenta] = useState(false);
@@ -408,8 +409,9 @@ function Editor({ ses }) {
       <span className="destellos-fondo" aria-hidden="true">{DESTELLOS.map((d, i) => <i key={i} style={d} />)}</span>
       <header className="barra">
         <a className="logo" href="/">Con significado</a>
-        {!ancha && <button className="boton chico" onClick={() => setVistaMovil(true)}><Ico n="vista" t={18} />Ver<span className="vp-txt">&nbsp;cómo queda</span></button>}
-        {slug && <a className="boton chico claro icono" aria-label={'Respuestas de ' + (D.para || 'quien recibe')} title="Lo que te respondió" href={'/amor/cuarto/?r=' + encodeURIComponent(slug) + '#respuestas'}><Ico n="carta" t={20} /></a>}
+        {/* 7 dic: «Ver cómo queda» queda solo con el ojo */}
+        {!ancha && <button className="boton chico icono" aria-label="Ver cómo queda" title="Ver cómo queda" onClick={() => setVistaMovil(true)}><Ico n="ojo" t={20} /></button>}
+        {onInicio && <button className="boton chico claro icono" aria-label="Volver al inicio" title="Inicio" onClick={onInicio}><Ico n="casa" t={20} /></button>}
         <button className="boton chico claro icono" aria-label="Mi cuenta" onClick={() => setCuenta(true)}><Ico n="persona" t={20} /></button>
       </header>
       <div className="columnas">
@@ -718,6 +720,66 @@ function Cuenta({ ses, slug, perfil, setPerfil, tx }) {
 function Raiz() {
   const p = new URLSearchParams(location.search);
   const ses = p.get('editar') && p.get('k') ? { id: p.get('editar'), token: p.get('k') } : store.get();
-  return ses && ses.id && ses.token ? <Editor ses={ses} /> : <Entrar />;
+  return ses && ses.id && ses.token ? <Centro ses={ses} /> : <Entrar />;
 }
+
+/* ---------- 7 dic: pantalla principal de quien regala: Armar el regalo o Ver respuestas (en una cabina telefónica) ----------
+   #armar = el editor, #respuestas = la cabina; sin hash = el inicio. El botón atrás del celular vuelve al inicio (history.pushState) */
+const vistaDeHash = () => location.hash === '#armar' ? 'armar' : location.hash === '#respuestas' ? 'respuestas' : 'inicio';
+function Centro({ ses }) {
+  const [vista, setVista] = useState(() => { const v = vistaDeHash(); if (v !== 'inicio') return v; try { if (sessionStorage.getItem('amor_bienvenida') || new URLSearchParams(location.search).get('editar')) return 'armar'; } catch (e) {} return 'inicio'; });
+  const [info, setInfo] = useState(null), [nuevos, setNuevos] = useState(0), [cuenta, setCuenta] = useState(false);
+  useEffect(() => { const h = () => setVista(vistaDeHash()); addEventListener('popstate', h); return () => removeEventListener('popstate', h); }, []);
+  const ir = v => { history.pushState(null, '', location.pathname + location.search + (v === 'inicio' ? '' : '#' + v)); setVista(v); scrollTo(0, 0); };
+  useEffect(() => {
+    if (vista !== 'inicio') return;
+    fetch(API + '?id=' + encodeURIComponent(ses.id) + '&k=' + encodeURIComponent(ses.token)).then(r => r.json().then(j => ({ ok: r.ok, j }))).then(({ ok, j }) => {
+      if (!ok) throw new Error(j.error || 'No se pudo abrir');
+      const d = j.datos || {}; setInfo({ slug: j.slug, de: d.de || '', para: d.para || '', telPara: d.telPara || '', tipo: d.tipo || 'amor', temporada: d.temporada || '', perfil: j.perfil || null });
+      api({ accion: 'cabina', op: 'leer', r: j.slug, s: ses.token }).then(c => setNuevos((c.items || []).filter(x => !x.visto).length)).catch(() => {});
+    }).catch(() => { store.set(null); location.reload(); });
+  }, [vista]);
+  if (vista === 'armar') return <Editor ses={ses} onInicio={() => ir('inicio')} />;
+  if (vista === 'respuestas') return info ? (
+    <div className="cabina-amb">
+      <div className="cabina-marco" aria-hidden="true"><span className="cabina-letrero-g">TELÉFONO</span></div>
+      <Respuestas G={{ slug: info.slug, ses: ses.token, de: info.de, para: info.para, telPara: info.telPara, tipo: info.tipo }} volver="← Inicio" titulo="Te llamó"
+        onCerrar={() => ir('inicio')} onJugar={h => { location.href = '/amor/cuarto/?r=' + encodeURIComponent(info.slug) + '#juego=' + h; }} />
+    </div>) : <CargaInicio />;
+  return (
+    <div className={'editor inicio' + (info && info.tipo ? ' p-' + info.tipo : '')}>
+      <Figuras tipo={info && info.tipo} temporada={info && info.temporada} />
+      <header className="barra">
+        <a className="logo" href="/">Con significado</a>
+        {info && <a className="boton chico claro icono" aria-label="Ver el cuarto" title="Ver el cuarto" href={'/amor/cuarto/?r=' + encodeURIComponent(info.slug)}><Ico n="ojo" t={20} /></a>}
+        <button className="boton chico claro icono" aria-label="Mi cuenta" onClick={() => setCuenta(true)}><Ico n="persona" t={20} /></button>
+      </header>
+      {!info ? <CargaInicio /> : <main className="inicio-in">
+        <motion.p className="mano inicio-hola" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>Hola{info.de ? ', ' + info.de : ''}</motion.p>
+        <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.05 } }}>El regalo para <span className="nom">{info.para || 'quien quieres'}</span></motion.h1>
+        <div className="inicio-ops">
+          <motion.button className="inicio-op op-armar" onClick={() => ir('armar')} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.12, type: 'spring', stiffness: 160, damping: 18 } }} whileTap={{ scale: 0.97 }}>
+            <span className="op-arte" aria-hidden="true"><img src="/amor/crear/estaciones/reloj.webp" alt="" className="a1" /><img src="/amor/crear/estaciones/telescopio.webp" alt="" className="a2" /><img src="/amor/crear/estaciones/disco.webp" alt="" className="a3" /></span>
+            <span className="op-txt"><b>Armar regalo con significado</b><small>Carta, fotos, canciones, mensajes… cada estación del cuarto.</small></span>
+            <span className="op-ir" aria-hidden="true">→</span>
+          </motion.button>
+          <motion.button className="inicio-op op-resp" onClick={() => ir('respuestas')} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.2, type: 'spring', stiffness: 160, damping: 18 } }} whileTap={{ scale: 0.97 }}>
+            <span className="op-arte op-cabina" aria-hidden="true"><span className="mini-cabina"><i className="mc-letrero">TELÉFONO</i><i className="mc-vidrio" /><i className="mc-tel">📞</i></span></span>
+            <span className="op-txt"><b>Ver respuestas</b><small>Lo que {info.para || 'quien recibe'} te mandó desde la cabina y sus resultados en los juegos.</small></span>
+            {nuevos > 0 ? <motion.span className="op-nuevos" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 12, delay: 0.5 }}>{nuevos} {nuevos === 1 ? 'nuevo' : 'nuevos'}</motion.span> : <span className="op-ir" aria-hidden="true">→</span>}
+          </motion.button>
+        </div>
+      </main>}
+      <AnimatePresence>{cuenta && info && (
+        <motion.div className="hoja-fondo" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.3 } }} exit={{ opacity: 0, transition: { duration: 0.2 } }} onClick={e => { if (e.target === e.currentTarget) setCuenta(false); }}>
+          <motion.div className="hoja-cuenta" role="dialog" aria-modal="true" aria-label="Mi cuenta" initial={{ transform: 'translateY(100%)' }} animate={{ transform: 'translateY(0%)', transition: { duration: 0.5, ease: [0.32, 0.72, 0, 1] } }} exit={{ transform: 'translateY(100%)', transition: { duration: 0.25, ease: [0.23, 1, 0.32, 1] } }}>
+            <div className="vista-cab"><b>Mi cuenta</b><button className="boton chico claro" onClick={() => setCuenta(false)}>Cerrar</button></div>
+            <Cuenta ses={ses} slug={info.slug} perfil={info.perfil} setPerfil={pf => setInfo(x => ({ ...x, perfil: typeof pf === 'function' ? pf(x.perfil) : pf }))} tx={T({ tipo: info.tipo })} />
+            <p className="pie">¿Dudas? Escríbenos a contacto@consignificado.cl · <a href="/terminos">Términos y privacidad</a></p>
+          </motion.div>
+        </motion.div>)}</AnimatePresence>
+    </div>
+  );
+}
+const CargaInicio = () => <div className="cargando-inicio"><span className="mano">Abriendo tu regalo…</span></div>;
 createRoot(document.getElementById('app')).render(<MotionConfig reducedMotion="user"><Raiz /></MotionConfig>);
