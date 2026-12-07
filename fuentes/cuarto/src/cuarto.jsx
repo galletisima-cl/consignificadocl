@@ -8,6 +8,7 @@ import { TiempoJuntos, Telescopio, Planner, Consola } from './extras4.jsx';
 import { Cabina } from './cabina.jsx';
 import { Guia, LlaveIco, Vinilo, ListaCanciones } from './guia.jsx';
 import { abrirJuego, cerrarJuego } from './juegos.js';
+import { Respuestas } from './respuestas.jsx';
 
 /* ---------- datos del regalo ---------- */
 const spotify = u => { const m = String(u || '').match(/open\.spotify\.com\/(?:intl-\w+\/)?(track|album|playlist)\/(\w+)/); return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}` : null; };
@@ -355,6 +356,7 @@ function App({ G }) {
   const [tour, setTour] = useState(-1);
   const [wrap, setWrap] = useState(false);
   const [juego, setJuego] = useState(null);
+  const [nuevas, setNuevas] = useState(G.nuevas || 0);
   /* tocadiscos: el video de YouTube avisa por mensajes (API del reproductor) si terminó (estado 0) o si no se puede ver
      incrustado (errores 101/150: su dueño no lo permite; 100: borrado o privado). Al terminar pasa a la siguiente; con error, la salta */
   const ytLista = useRef(null); const [fallo, setFallo] = useState(null); const modalLista = useRef(null);
@@ -381,6 +383,9 @@ function App({ G }) {
     if (op === 'pausa') { if (v) v.pause(); else yt('pauseVideo'); setVhs('pausa'); }
     if (op === 'stop') { setVhs('stop'); if (v) { v.pause(); v.currentTime = 0; } else { yt('pauseVideo'); yt('seekTo', [0, true]); } }
   };
+  /* pantalla de quien regala con lo que le respondió quien recibe (mensajes de la cabina y resultados de los juegos) */
+  const [resp, setResp] = useState(false); const volverResp = useRef(false);
+  const abrirResp = () => { setMas(false); setModal(null); detenerTourRef.current && detenerTourRef.current(); setResp(true); };
   const abrirJuegoCuarto = h => { setMas(false); setModal(null); detenerTourRef.current && detenerTourRef.current(); setJuego(h); };
   /* la llave: guía que presenta el cuarto (se abre sola la primera vez que quien recibe entra) */
   const [guia, setGuia] = useState(-1);
@@ -538,7 +543,8 @@ function App({ G }) {
     const k = 'amor-guia-' + (G.slug || 'muestra'); if (leer(k)) return; guardar(k, '1'); const t = setTimeout(() => { if (!modalRef.current && !(esc.current && esc.current.enRecorrido())) setGuia(0); }, 900); return () => clearTimeout(t); }, [listo, intro]);
   /* el aviso de la cabina abre /amor/cuarto/?r=…#cabina: al terminar la llegada va directo a la cabina */
   useEffect(() => { const m = location.hash.match(/^#juego=(\w+)/); if (listo && !intro && m && G.slug && !G.vista) { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => abrirJuegoCuarto(m[1]), 500); } }, [listo, intro]);
-  useEffect(() => { if (listo && !intro && location.hash === '#cabina') { history.replaceState(null, '', location.pathname + location.search); setTimeout(irCabina, 600); } }, [listo, intro]);
+  useEffect(() => { if (listo && !intro && G.soy === 'de' && (location.hash === '#respuestas' || location.hash === '#cabina')) { history.replaceState(null, '', location.pathname + location.search); setTimeout(abrirResp, 500); } }, [listo, intro]);
+  useEffect(() => { if (listo && !intro && G.soy !== 'de' && location.hash === '#cabina') { history.replaceState(null, '', location.pathname + location.search); setTimeout(irCabina, 600); } }, [listo, intro]);
   const cerrar = () => { if (modal && modal.tipo === 'corazon' && desb && !cabOkRef.current) setTimeout(desbloquearCabina, 400); if (modal && modal.tipo === 'cabina' && esc.current) esc.current.cabinaPuerta(false);
     limpiarT(); if (esc.current) { esc.current.pausarRecorrido(false); if (modal && modal.tipo === 'lista') esc.current.musica(false); } if (modal && modal.tipo === 'tv') esc.current.tv(false); if (modal && modal.tipo === 'libro') setLeidos(esc.current.guardarLibro() || 0); setModal(null); };
   const cerrarRef = useRef(null); cerrarRef.current = cerrar;
@@ -562,7 +568,8 @@ function App({ G }) {
             <button className="item-mas" onClick={() => abrirJuegoCuarto('minijuegos')}><span>🕹️</span><b>Minijuegos</b></button>
             <div className="item-mas off"><span>🥚</span><b>VirPet Monster</b><small>Próximamente</small></div>
             <div className="item-mas off"><span>🗝️</span><b>Escape Room</b><small>Próximamente</small></div>
-            {(G.soy === 'de' || cabOk) && <button className="item-mas" onClick={irCabina}><span>📞</span><b>{G.soy === 'de' ? 'Mensajes de ' + (G.para || 'quien recibe') : 'Responder desde la cabina'}</b>{G.soy === 'de' && G.nuevas > 0 && <small>{G.nuevas} {G.nuevas === 1 ? 'nuevo' : 'nuevos'}</small>}</button>}
+            {G.soy === 'de' && <button className="item-mas" onClick={abrirResp}><span>📬</span><b>Respuestas de {G.para || 'quien recibe'}</b>{nuevas > 0 && <small>{nuevas} {nuevas === 1 ? 'nuevo' : 'nuevos'}</small>}</button>}
+            {G.soy !== 'de' && cabOk && <button className="item-mas" onClick={irCabina}><span>📞</span><b>Responder desde la cabina</b></button>}
             {G.telDe && G.soy !== 'de' && <a className="item-mas" target="_blank" rel="noopener" href={'https://wa.me/' + G.telDe.replace(/\D/g, '') + '?text=' + encodeURIComponent('¡Me encantó nuestro rincón! ' + (G.tipo === 'amistad' ? '🙌' : '❤️'))}><span>💌</span><b>Responder a {G.de} por WhatsApp</b></a>}
             {G.soy !== 'de' && !G.prueba && <button className="item-mas" onClick={() => ir('proteger')}><span>🔒</span><b>{G.protegido ? 'Mi contraseña' : 'Proteger con mi contraseña'}</b></button>}
             {G.prueba ? <a className="item-mas" href="/amor/prueba/"><span>🔁</span><b>Cambiar de rol (modo prueba)</b></a> : <button className="item-mas" onClick={() => G.soy === 'de' ? (location.href = '/amor/') : ir('quien')}><span>{G.soy === 'de' ? '✏️' : '👤'}</span><b>{G.soy === 'de' ? 'Editar mi regalo' : 'Quien regala'}</b></button>}
@@ -678,11 +685,16 @@ function App({ G }) {
       </AnimatePresence>
       <AnimatePresence>{suena && !modal && !juego && <motion.button className="voz-flotante" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} onClick={() => setModal({ tipo: 'casete' })}>
         <span className="eq" aria-hidden><i /><i /><i /></span>Sonando<b role="button" aria-label="Detener" onClick={e => { e.stopPropagation(); pararTodo(); }}>■ Stop</b></motion.button>}</AnimatePresence>
-      <AnimatePresence>{listo && !intro && !AUTO && !modal && guia < 0 && !juego && !wrap && LISTA.length > 0 && <Estaciones lista={LISTA} vistos={vistos} corazon={corOn && ESTS.some(e => e[0] === 'corazon')}
+      <AnimatePresence>{listo && !intro && !AUTO && !modal && guia < 0 && !juego && !resp && !wrap && G.soy !== 'de' && LISTA.length > 0 && <Estaciones lista={LISTA} vistos={vistos} corazon={corOn && ESTS.some(e => e[0] === 'corazon')}
         onIr={k => { detenerTour(); if (!esc.current) return; esc.current.enfocar(k); setFoco(k); }} />}</AnimatePresence>
       <AnimatePresence>{avisoCor && <motion.div className="aviso-cor" initial={{ opacity: 0, y: -16, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10 }} transition={{ type: 'spring', stiffness: 220, damping: 16 }}>
         <span aria-hidden>♥</span><div><b>¡Viste todo el cuarto!</b><small>Apareció el corazón en el centro. Tócalo.</small></div></motion.div>}</AnimatePresence>
-      <AnimatePresence>{juego && <CapaJuegos G={G} juego={juego} onSalir={() => setJuego(null)} />}</AnimatePresence>
+      <AnimatePresence>{juego && <CapaJuegos G={G} juego={juego} onSalir={() => { setJuego(null); if (volverResp.current) { volverResp.current = false; setResp(true); } }} />}</AnimatePresence>
+      <AnimatePresence>{resp && <Respuestas G={G} onCerrar={() => { setResp(false); setNuevas(0); }} onJugar={h => { volverResp.current = true; setResp(false); setNuevas(0); setTimeout(() => setJuego(h), 250); }} />}</AnimatePresence>
+      {/* quien regala: acceso directo a las respuestas, donde quien recibe ve la lista de estaciones */}
+      <AnimatePresence>{G.soy === 'de' && listo && !intro && !AUTO && !G.vista && !modal && !juego && !resp && guia < 0 && (
+        <motion.button className={'btn-resp' + (nuevas > 0 ? ' con' : '')} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} onClick={abrirResp}>
+          <span aria-hidden>📬</span><b>Respuestas</b>{nuevas > 0 && <motion.i initial={{ scale: 0 }} animate={{ scale: [0, 1.3, 1] }} transition={{ duration: 0.5 }}>{nuevas}</motion.i>}</motion.button>)}</AnimatePresence>
       {voz && !modal && <button className="regrabar" onClick={() => { pararTodo(); setModal({ tipo: 'voz' }); }}>Grabar otro mensaje</button>}
     </>
   );

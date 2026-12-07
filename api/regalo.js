@@ -759,7 +759,7 @@ module.exports = async (req, res) => {
           const quien = txtAviso(filaOk.datos.para || "Alguien", 30);
           const que = { carta: "una carta ✉️", voz: "un mensaje de voz 🎙️", foto: "una foto 📷" }[k];
           await avisar(filaOk, [{ para: "", aviso: { title: "📞 " + quien + " te respondió", body: "Te mandó " + que + " desde la cabina telefónica.",
-            url: "/amor/cuarto/?r=" + slug + "#cabina", tag: "cabina-" + slug } }], String(b.ep || ""));
+            url: "/amor/cuarto/?r=" + slug + "#respuestas", tag: "cabina-" + slug } }], String(b.ep || ""));
         }
         res.status(out.status).json(out.j);
         return;

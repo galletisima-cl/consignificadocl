@@ -409,6 +409,7 @@ function Editor({ ses }) {
       <header className="barra">
         <a className="logo" href="/">Con significado</a>
         {!ancha && <button className="boton chico" onClick={() => setVistaMovil(true)}><Ico n="vista" t={18} />Ver<span className="vp-txt">&nbsp;cómo queda</span></button>}
+        {slug && <a className="boton chico claro icono" aria-label={'Respuestas de ' + (D.para || 'quien recibe')} title="Lo que te respondió" href={'/amor/cuarto/?r=' + encodeURIComponent(slug) + '#respuestas'}><Ico n="carta" t={20} /></a>}
         <button className="boton chico claro icono" aria-label="Mi cuenta" onClick={() => setCuenta(true)}><Ico n="persona" t={20} /></button>
       </header>
       <div className="columnas">

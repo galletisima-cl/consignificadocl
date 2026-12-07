@@ -414,3 +414,4 @@ export function cerrarJuego() {
   VISTA = ''; PEND = ''; if (MJ.stop) MJ.stop(); MJ.stop = null;
   const ov = document.getElementById('mj'); if (ov) ov.remove(); document.body.style.overflow = '';
 }
+export { PREGUNTAS, PREFIERES, PREF_CATS, MJ_JUEGOS };
