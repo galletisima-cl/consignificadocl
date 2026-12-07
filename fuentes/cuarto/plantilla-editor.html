@@ -608,6 +608,41 @@ body.teclado .lam-barra{top:12px}
 .editor.inicio .barra .boton.claro{color:var(--seda);border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06)}
 .inicio-in h1 .nom{background:none!important;padding:0!important;text-decoration:none}
 .editor.inicio.p-familia .logo,.editor.inicio.p-amistad .logo{color:var(--ink)}
+
+/* ===== 7 dic (2): inicio con la paleta de la marca en pastel (ciruela, titanio y ámbar), igual siempre ===== */
+.editor.inicio{--seda:#2B1B36;--acento:#D9731A;--ink:#2B1B36;--mute:#6a5a74;position:relative;min-height:100dvh;background:#f7f2ee!important;color:#2B1B36;overflow:hidden;isolation:isolate}
+.inicio-fondo{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.inicio-fondo i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.75;animation:aurora 18s ease-in-out infinite alternate}
+.inicio-fondo .b1{width:70vmax;height:70vmax;left:-25vmax;top:-30vmax;background:#e4d6ef}
+.inicio-fondo .b2{width:60vmax;height:60vmax;right:-28vmax;top:10vh;background:#ffdcb8;animation-delay:-6s;animation-duration:22s}
+.inicio-fondo .b3{width:55vmax;height:55vmax;left:-10vmax;bottom:-30vmax;background:#e6e2dd;animation-delay:-11s}
+@keyframes aurora{50%{transform:translate(6vmax,4vmax) scale(1.08)}100%{transform:translate(-4vmax,8vmax) scale(.95)}}
+.inicio-fondo .grano{position:absolute;inset:0;opacity:.22;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .17 0 0 0 0 .1 0 0 0 0 .21 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.editor.inicio .barra{background:rgba(255,255,255,.5)!important;border-bottom:1px solid rgba(43,27,54,.08)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.editor.inicio .logo{color:#2B1B36!important}
+.editor.inicio .barra .boton.claro{color:#2B1B36!important;background:rgba(255,255,255,.7)!important;border:1px solid rgba(43,27,54,.12)!important;box-shadow:0 4px 12px rgba(43,27,54,.08)!important}
+.editor.inicio .inicio-hola{color:#D9731A!important}
+.editor.inicio .inicio-in h1{color:#2B1B36!important}
+.editor.inicio .inicio-in h1 .nom{color:#D9731A!important}
+.editor.inicio .inicio-op{background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.95);box-shadow:0 22px 44px rgba(43,27,54,.12),0 2px 6px rgba(43,27,54,.06),inset 0 1px 0 #fff;color:#2B1B36;transition:transform .35s cubic-bezier(.3,1.4,.5,1),box-shadow .35s}
+.editor.inicio .inicio-op:hover{transform:translateY(-3px);box-shadow:0 28px 52px rgba(43,27,54,.16),inset 0 1px 0 #fff}
+.editor.inicio .op-txt b{color:#2B1B36}
+.editor.inicio .op-txt small{color:#5A4B63;opacity:1}
+.editor.inicio .op-ir{color:#D9731A}
+.editor.inicio .op-armar::before{background:radial-gradient(circle,rgba(255,170,90,.45),transparent 70%)}
+.editor.inicio .op-resp::before{background:radial-gradient(circle,rgba(226,150,170,.5),transparent 70%)}
+/* brillo que cruza la tarjeta (shine sweep) */
+.editor.inicio .inicio-op::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.7),transparent);transform:skewX(-12deg);animation:brillo-op 6s ease-in-out infinite;pointer-events:none}
+.editor.inicio .op-resp::after{animation-delay:3s}
+@keyframes brillo-op{0%,70%{left:-60%}100%{left:130%}}
+.op-regalo{display:grid;place-items:center}
+.regalo-svg{filter:drop-shadow(0 10px 14px rgba(43,27,54,.25));animation:regalo-flota 4s ease-in-out infinite}
+.regalo-svg .rg-tapa{transform-box:fill-box;transform-origin:50% 100%;animation:regalo-tapa 4s ease-in-out infinite}
+@keyframes regalo-flota{50%{transform:translateY(-4px)}}
+@keyframes regalo-tapa{0%,78%,100%{transform:none}84%{transform:translateY(-7px) rotate(-4deg)}90%{transform:translateY(-2px) rotate(2deg)}}
+.editor.inicio .mini-cabina{animation:regalo-flota 4.6s ease-in-out infinite}
+.editor.inicio .cinta-prueba a{box-shadow:0 3px 8px rgba(0,0,0,.15)}
+@media (prefers-reduced-motion:reduce){.inicio-fondo i,.regalo-svg,.regalo-svg .rg-tapa,.editor.inicio .inicio-op::after,.editor.inicio .mini-cabina{animation:none}}
 </style>
 </head>
 <body>

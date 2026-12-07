@@ -747,8 +747,9 @@ function Centro({ ses }) {
         onCerrar={() => ir('inicio')} onJugar={h => { location.href = '/amor/cuarto/?r=' + encodeURIComponent(info.slug) + '#juego=' + h; }} />
     </div>) : <CargaInicio />;
   return (
-    <div className={'editor inicio' + (info && info.tipo ? ' p-' + info.tipo : '')}>
-      <Figuras tipo={info && info.tipo} temporada={info && info.temporada} />
+    <div className="editor inicio">
+      {/* 7 dic: colores de la marca en pastel, siempre los mismos (no cambian con el tipo de regalo): manchas de color que se mueven despacio (aurora) y grano */}
+      <div className="inicio-fondo" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><span className="grano" /></div>
       <header className="barra">
         <a className="logo" href="/">Con significado</a>
         {info && <a className="boton chico claro icono" aria-label="Ver el cuarto" title="Ver el cuarto" href={'/amor/cuarto/?r=' + encodeURIComponent(info.slug)}><Ico n="ojo" t={20} /></a>}
@@ -759,7 +760,7 @@ function Centro({ ses }) {
         <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.05 } }}>El regalo para <span className="nom">{info.para || 'quien quieres'}</span></motion.h1>
         <div className="inicio-ops">
           <motion.button className="inicio-op op-armar" onClick={() => ir('armar')} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.12, type: 'spring', stiffness: 160, damping: 18 } }} whileTap={{ scale: 0.97 }}>
-            <span className="op-arte" aria-hidden="true"><img src="/amor/crear/estaciones/reloj.webp" alt="" className="a1" /><img src="/amor/crear/estaciones/telescopio.webp" alt="" className="a2" /><img src="/amor/crear/estaciones/disco.webp" alt="" className="a3" /></span>
+            <span className="op-arte op-regalo" aria-hidden="true"><Regalo3D /></span>
             <span className="op-txt"><b>Armar regalo con significado</b><small>Carta, fotos, canciones, mensajes… cada estación del cuarto.</small></span>
             <span className="op-ir" aria-hidden="true">→</span>
           </motion.button>
@@ -781,5 +782,31 @@ function Centro({ ses }) {
     </div>
   );
 }
+/* regalo dibujado (SVG) con caja ciruela, cinta y moño ámbar, luz y sombra; la tapa salta un poco cada tanto */
+const Regalo3D = () => (
+  <svg className="regalo-svg" viewBox="0 0 120 120" width="104" height="104">
+    <defs>
+      <linearGradient id="rgCaja" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#6b4a86" /><stop offset="1" stopColor="#2B1B36" /></linearGradient>
+      <linearGradient id="rgLado" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#3a2549" /><stop offset="1" stopColor="#24152e" /></linearGradient>
+      <linearGradient id="rgTapa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#8a64a8" /><stop offset="1" stopColor="#4a3060" /></linearGradient>
+      <linearGradient id="rgCinta" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffc27a" /><stop offset=".55" stopColor="#FF8C12" /><stop offset="1" stopColor="#c86400" /></linearGradient>
+      <radialGradient id="rgSombra"><stop offset="0" stopColor="rgba(43,27,54,.35)" /><stop offset="1" stopColor="rgba(43,27,54,0)" /></radialGradient>
+    </defs>
+    <ellipse cx="60" cy="108" rx="42" ry="7" fill="url(#rgSombra)" />
+    <path d="M22 54 L60 66 L60 106 L22 94 Z" fill="url(#rgCaja)" />
+    <path d="M60 66 L98 54 L98 94 L60 106 Z" fill="url(#rgLado)" />
+    <path d="M39 59 L47 61.5 L47 101.5 L39 99 Z" fill="url(#rgCinta)" /><path d="M73 61.5 L81 59 L81 99 L73 101.5 Z" fill="#d97510" />
+    <g className="rg-tapa">
+      <path d="M18 46 L60 34 L102 46 L60 58 Z" fill="url(#rgTapa)" />
+      <path d="M18 46 L60 58 L60 66 L18 54 Z" fill="#5a3b74" /><path d="M60 58 L102 46 L102 54 L60 66 Z" fill="#3a2549" />
+      <path d="M37 40.5 L45 38.3 L87 50.3 L79 52.5 Z" fill="url(#rgCinta)" /><path d="M75 38.3 L83 40.5 L41 52.5 L33 50.3 Z" fill="#ffb15c" />
+      <path d="M60 44 C48 26 34 30 42 40 C46 45 55 45 60 44 Z" fill="url(#rgCinta)" stroke="#c86400" strokeWidth=".8" />
+      <path d="M60 44 C72 26 86 30 78 40 C74 45 65 45 60 44 Z" fill="url(#rgCinta)" stroke="#c86400" strokeWidth=".8" />
+      <circle cx="60" cy="43.5" r="4.2" fill="#ffb15c" stroke="#c86400" strokeWidth=".8" />
+      <path d="M24 46.5 L58 37" stroke="rgba(255,255,255,.35)" strokeWidth="1.4" strokeLinecap="round" />
+    </g>
+    <path d="M25 58 L25 88" stroke="rgba(255,255,255,.18)" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
 const CargaInicio = () => <div className="cargando-inicio"><span className="mano">Abriendo tu regalo…</span></div>;
 createRoot(document.getElementById('app')).render(<MotionConfig reducedMotion="user"><Raiz /></MotionConfig>);
