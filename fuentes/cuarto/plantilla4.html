@@ -618,6 +618,16 @@ body:has(.cinta-prueba) .guia-velo{padding-bottom:calc(env(safe-area-inset-botto
 .preparando .mano{margin:12px 0 0;font:700 28px Caveat,cursive;color:#ffb15c}
 .preparando h1{margin:4px 0 10px;font:700 26px/1.2 Arima,Georgia,serif}
 .preparando p{margin:0;opacity:.85;font:500 15px/1.5 Mulish,sans-serif}
+/* 8 dic: tarjeta del regalo con significado (sale del corazón) */
+.sentido-tarjeta{position:relative;text-align:center;margin:-4px 0 14px;padding:18px 16px 16px;border-radius:20px;background:linear-gradient(160deg,rgba(255,244,226,.95),rgba(255,226,214,.9));box-shadow:inset 0 0 0 1px rgba(176,90,8,.18),0 10px 28px -14px rgba(120,40,40,.45);overflow:hidden}
+.sentido-tarjeta::before{content:"";position:absolute;inset:-40% -20% auto;height:120%;background:radial-gradient(closest-side,rgba(255,200,120,.45),transparent);pointer-events:none}
+.sentido-e{display:block;font-size:40px;line-height:1;margin-bottom:6px;animation:sentido-flota 3.2s ease-in-out infinite}
+@keyframes sentido-flota{50%{transform:translateY(-5px) rotate(-4deg)}}
+.sentido-tarjeta .saludo{margin:2px 0 4px}
+.sentido-o{margin:-2px 0 6px;font-style:italic;font-size:13px;opacity:.75}
+.sentido-trad{margin:4px 0 0;text-transform:uppercase;letter-spacing:.08em;font-size:10.5px}
+.sentido-s{margin:4px 0 0;text-align:center;hyphens:none}
+.sentido-nota{margin:10px 0 0;font-size:20px;text-align:center}
 </style>
 </head>
 <body>

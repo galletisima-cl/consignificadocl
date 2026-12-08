@@ -9,11 +9,12 @@ import { Cabina } from './cabina.jsx';
 import { Guia, LlaveIco, Vinilo, ListaCanciones } from './guia.jsx';
 import { abrirJuego, cerrarJuego } from './juegos.js';
 import { Respuestas } from './respuestas.jsx';
+import { regaloDe } from './sentido3d.js';
 
 /* ---------- datos del regalo ---------- */
 const spotify = u => { const m = String(u || '').match(/open\.spotify\.com\/(?:intl-\w+\/)?(track|album|playlist)\/(\w+)/); return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}` : null; };
 const fechaLocal = (f, h = '00:00') => /^\d{4}-\d{2}-\d{2}$/.test(f || '') ? new Date(f + 'T' + (h || '00:00') + ':00') : null;
-const DEMO = { canciones: [], apagadas: [], qs: [], tl: [], fecha: '2024-11-17', rolPara: '', wrapped: true, ocultas: [], telDe: '', soy: null, protegido: false, abierto: true, slug: null, ses: '', de: 'Pedro', para: 'Ana', tipo: 'amor', desde: new Date('2024-11-17T20:30:00'), carta: null, mensajes: MENSAJES, fotos: [], voz: null, cancion: '', yt: '', video: null, notas: NOTAS, cieloFecha: new Date('2024-11-17T22:00:00'), lugar: 'Santiago, Chile', final: '', juegos: true };
+const DEMO = { canciones: [], apagadas: [], qs: [], tl: [], fecha: '2024-11-17', rolPara: '', wrapped: true, ocultas: [], telDe: '', soy: null, protegido: false, abierto: true, slug: null, ses: '', de: 'Pedro', para: 'Ana', tipo: 'amor', desde: new Date('2024-11-17T20:30:00'), carta: null, mensajes: MENSAJES, fotos: [], voz: null, cancion: '', yt: '', video: null, notas: NOTAS, cieloFecha: new Date('2024-11-17T22:00:00'), lugar: 'Santiago, Chile', final: '', juegos: true, sentido: { t: 'flor', k: 'copihue', nota: '' } };
 function armarDatos(j) {
   const d = j.datos || {}, base = j.base || '';
   const razones = (d.razones || []).map(r => r.t).filter(Boolean);
@@ -26,7 +27,7 @@ function armarDatos(j) {
     voz: d.voz ? base + d.voz.ruta : null, cancion: d.cancion || '', canciones: (d.canciones && d.canciones.length ? d.canciones : d.cancion ? [d.cancion] : []).filter(u => spotify(u) || idYoutube(u)), apagadas: d.apagadas || [], yt: d.yt || '', video: d.video ? base + d.video.ruta : null,
     notas: razones.length ? razones : NOTAS,
     cieloFecha: fechaLocal(c.f || d.fecha, c.h || '22:00') || new Date(), lugar: lugarTxt(c),
-    final: d.final || '', juegos: !!j.juegos,
+    final: d.final || '', juegos: !!j.juegos, sentido: d.sentido && d.sentido.t ? d.sentido : null,
     qs: (d.qs || []).map(q => ({ q: q.q, ops: (q.ops || []).map((o, i) => ({ o, ok: i === q.ok })).filter(x => String(x.o || '').trim()) })).filter(q => q.q && q.ops.length > 1 && q.ops.some(x => x.ok)),
     tl: (d.tl || []).filter(x => x.t && x.f).sort((a, b) => a.f < b.f ? -1 : 1), fecha: d.fecha || '', rolPara: d.rolPara || '',
     wrapped: !!d.wrapped && !(d.ocultas || []).includes('juegos'), ocultas: d.ocultas || [], telDe: d.telDe || '', telPara: d.telPara || '',
@@ -102,12 +103,24 @@ function Wrapped({ G, onCerrar }) {
   );
 }
 /* ---------- corazón: preguntas para desbloquear la sorpresa ---------- */
+/* fecha de la luna: la que eligió quien regala o, si no, la del cielo de esa noche */
+const fechaSentido = G => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((G.sentido && G.sentido.f) || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], 22) : G.cieloFecha; };
 const barajar = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
 function Corazon({ G, desbloqueado, onListo }) {
   const [qi, setQi] = useState(0); const [msg, setMsg] = useState(''); const [mal, setMal] = useState(-1);
   const ops = React.useMemo(() => desbloqueado || !G.qs[qi] ? [] : barajar(G.qs[qi].ops), [qi, desbloqueado]);
+  const R = regaloDe(G.sentido, fechaSentido(G));
   if (desbloqueado) return (<>
-    <p className="saludo">El último regalo</p>
+    {R && <div className="sentido-tarjeta">
+      <span className="sentido-e" aria-hidden>{R.e}</span>
+      <p className="nota-chica">{G.de ? G.de + ' eligió para ti' : 'Elegido para ti'}</p>
+      <p className="saludo">{R.n}</p>
+      {R.o && <p className="sentido-o">{R.o}</p>}
+      {R.trad && <p className="nota-chica sentido-trad">Según la tradición</p>}
+      <p className="sentido-s">{R.s}</p>
+      {G.sentido.nota && <p className="manuscrita sentido-nota">«{G.sentido.nota}»</p>}
+    </div>}
+    <p className="saludo">{R ? 'Y algo más…' : 'El último regalo'}</p>
     {G.final && <p className="manuscrita" style={{ whiteSpace: 'pre-wrap' }}>{G.final}</p>}
     <p><b>¡Se vienen 2 juegos!</b></p>
     <div className="item-mas off"><span>🥚</span><b>VirPet Monster</b><small>Próximamente</small></div>
@@ -467,8 +480,19 @@ function App({ G }) {
   const detenerTourRef = useRef(null); detenerTourRef.current = detenerTour;
   /* si la página queda en segundo plano (otra app, pantalla bloqueada), el recorrido se detiene: las animaciones no corren ahí y quedarían a medias */
   useEffect(() => { const v = () => { if (document.hidden && esc.current && esc.current.enRecorrido()) detenerTour(); }; document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v); }, []);
+  /* 8 dic: con regalo con significado, el corazón se abre (se parte en dos y sube el regalo) y después aparece su tarjeta */
+  const hayRegalo = !!regaloDe(G.sentido, fechaSentido(G));
+  const abriendo = useRef(false);
+  const abrirCorazon = () => {
+    const e = esc.current; if (!e) return;
+    if (abriendo.current) return; /* ya se está abriendo: la tarjeta aparece sola al final */
+    if (e.corazonAbierto()) return setModal({ tipo: 'corazon' });
+    abriendo.current = true; setModal(null); detenerTour(); e.enfocar('corazon'); setFoco('corazon'); e.abrirCorazon(true, true); e.latir();
+    setTimeout(() => { abriendo.current = false; if (!modalRef.current) setModal({ tipo: 'corazon' }); }, 4300);
+  };
   const desbloquear = () => {
     if (!G.vista) guardar('amor-ok-' + G.slug, '1'); setDesb(true); esc.current.latir();
+    if (hayRegalo) { setModal(null); setTimeout(abrirCorazon, 450); }
     if (G.slug && !G.vista && G.soy !== 'de') fetch('/api/regalo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'abierto', r: G.slug, s: G.ses, juegos: true }) }).catch(() => {});
   };
   const ir = h => { if (G.vista) return; location.href = '/amor/?r=' + encodeURIComponent(G.slug) + '#' + h; };
@@ -518,7 +542,7 @@ function App({ G }) {
     if (a.startsWith('foco:')) { const k = a.slice(5); setFoco(k); if (esc.current && esc.current.enRecorrido()) activar(k); return; }
     if (a === 'sinfoco') return setFoco(null);
     if (FINALES.includes(a) && !corOnRef.current) return setModal({ tipo: 'corFalta' });
-    if (a === 'corazon') { esc.current.latir(); setTimeout(() => setModal({ tipo: 'corazon' }), 1100); return; }
+    if (a === 'corazon') { if (desb && hayRegalo) return abrirCorazon(); esc.current.latir(); setTimeout(() => setModal({ tipo: 'corazon' }), 1100); return; }
     if (a === 'carta') return setModal({ tipo: 'carta' });
     if (a === 'cabina') { if (!cabOkRef.current) return setModal({ tipo: 'cabinaCerrada' }); esc.current.cabinaPuerta(true); return setModal({ tipo: 'cabina' }); }
     if (a === 'radio') {
@@ -543,6 +567,7 @@ function App({ G }) {
     esc.current = crearEscena(lienzoRef.current, a => accionRef.current(a), { nLibros: G.mensajes.length, apagadas: G.apagadas, temporada: G.temporada });
     if (G.fotos.length) esc.current.cargarFotos(G.fotos.map(f => f.url));
     esc.current.cabina(cabOkRef.current); esc.current.corazon(corOnRef.current, false); esc.current.consola(corOnRef.current, false);
+    if (G.sentido) esc.current.sentido(G.sentido, { fecha: fechaSentido(G) });
     esc.current.progreso(0); esc.current.libre(true); if (!SIN_INTRO) esc.current.entrada();
     if (G.wrapped && G.fecha) { const pinta = () => esc.current && esc.current.persianaTexto(infoPersiana(G)); (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(pinta); }
     if (G.slug && !G.vista && G.soy !== 'de') { guardar('amor-abierto-' + G.slug, '1'); if (!G.abierto) fetch('/api/regalo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accion: 'abierto', r: G.slug, s: G.ses }) }).catch(() => {}); } if (location.hash === '#prueba') { window.__rincon = esc.current; window.__accion = a => accionRef.current(a); }

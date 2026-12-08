@@ -9,6 +9,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { crearRegalo3D } from './sentido3d.js';
 /* ---------- datos ---------- */
 export const PASOS = [
   { t: 'Nuestro rincón', x: 'Pasa, este lugar lo armé pensando en ti. Lo que brilla en dorado se puede tocar.', b: null },
@@ -628,6 +629,22 @@ export function crearEscena(canvas, avisar, opts = {}) {
   /* 7 dic: el corazón aparece solo cuando quien recibe recorrió todas las estaciones (corazon(on, animar)); mientras, el pedestal espera vacío.
      p = avance de la aparición (0 → 1) y escala con rebote (ease-out-back) */
   const corEst = { on: true, p: 1 };
+  /* 8 dic: el corazón se parte en dos mitades y desde adentro sube el regalo con significado.
+     Las mitades usan la misma forma del corazón; un shader descarta la mitad que no corresponde (recorte por shader) y pinta
+     el interior (las caras de atrás) con un brillo dorado */
+  const caraCor = corazon.children.filter(o => o !== hm);
+  const mitadMat = s => { const m = hm.material.clone(); m.side = THREE.DoubleSide; m.customProgramCacheKey = () => 'mitad' + s;
+    m.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLX;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLX = position.x;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLX;')
+        .replace('#include <color_fragment>', `#include <color_fragment>\nif (vLX * ${s.toFixed(1)} < 0.0) discard;\nif (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb * 0.5, vec3(1.0, 0.78, 0.4), 0.6);`)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (!gl_FrontFacing) totalEmissiveRadiance += vec3(1.0, 0.6, 0.22) * 0.55;');
+    }; return m; };
+  /* cada mitad gira desde la punta de abajo (bisagra), como un corazón que se parte y se abre hacia los lados */
+  const mitades = [-1, 1].map(s => { const piv = new THREE.Group(); piv.position.y = -0.58; piv.visible = false; corazon.add(piv); const m = new THREE.Mesh(hg, mitadMat(s)); m.scale.setScalar(0.62); m.position.y = 0.58; m.castShadow = true; m.userData = { accion: 'corazon', sinDorado: true }; piv.add(m); clic.push(m); return { m, piv, s }; });
+  const SEN = { obj: null, on: false, ab: 0, p: 0, t0: 0, mallas: [] };
+  const senG = new THREE.Group(); senG.position.set(0, 1.8, 5.0); senG.visible = false; esc.add(senG);
+  const luzSen = new THREE.PointLight('#ffd27a', 0, 3.4, 1.6); luzSen.position.set(0, 2.7, 5.7); esc.add(luzSen);
 
   tag = null; /* mesa y carta */
   reemplazar('round_wooden_table_01.glb', () => {
@@ -1494,7 +1511,19 @@ export function crearEscena(canvas, avisar, opts = {}) {
     corEst.p = Math.max(0, Math.min(1, corEst.p + (corEst.on ? dt / 1.4 : -dt / 0.4)));
     { const u = corEst.p, c1 = 1.9, ap = u <= 0 ? 0 : 1 + (c1 + 1) * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); corazon.visible = u > 0.001;
       corazon.scale.set(0.72 * lat * (1 + 0.05 * st.latido) * ap, 0.72 * lat * ap, 0.72 * lat * ap); }
-    corazon.position.y = 1.8 + Math.sin(t * 1.3) * 0.05 - (1 - corEst.p) * 0.6; corazon.rotation.y = Math.sin(t * 0.6) * 0.35 + (1 - corEst.p) * 4;
+    corazon.position.y = 1.8 + Math.sin(t * 1.3) * 0.05 - (1 - corEst.p) * 0.6; corazon.rotation.y = Math.sin(t * 0.6) * 0.35 * (1 - SEN.ab) + (1 - corEst.p) * 4;
+    /* corazón que se abre: las mitades se separan girando y el regalo sube con rebote (ease-out-back), con su luz */
+    { SEN.ab = Math.max(0, Math.min(1, SEN.ab + (SEN.on ? dt / 1.3 : -dt / 0.5))); const a = 1 - Math.pow(1 - SEN.ab, 3);
+      const abierto = SEN.ab > 0.001; hm.visible = !abierto; caraCor.forEach(o => { o.visible = SEN.ab < 0.08; });
+      mitades.forEach(({ piv, s }) => { piv.visible = abierto; piv.position.set(s * 0.32 * a, -0.58 - 0.18 * a, 0); piv.rotation.set(-0.15 * a, s * 0.5 * a, -s * 0.72 * a); });
+      if (SEN.on && SEN.t0 && !SEN.pFijo) SEN.p = Math.max(0, Math.min(1, (ahora - SEN.t0) / 1000 / 3.2 - 0.25));
+      if (!SEN.on) SEN.p = Math.max(0, SEN.p - dt * 2);
+      const u = SEN.p, up = u <= 0 ? 0 : 1 + 2.70158 * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 1, 2);
+      senG.visible = !!SEN.obj && u > 0.001 && corEst.p > 0.5;
+      senG.position.y = 1.85 + 1.05 * (1 - Math.pow(1 - Math.min(1, u * 1.4), 3)) + Math.sin(t * 1.1) * 0.03; senG.scale.setScalar(Math.max(0.001, up) * 0.95);
+      senG.rotation.y = Math.sin(t * 0.4) * 0.3;
+      if (SEN.obj && senG.visible) SEN.obj.anim(t, dt, Math.min(1, u * 1.15));
+      luzSen.intensity = 3.2 * Math.min(1, u * 1.5) * (1 + Math.sin(t * 2) * 0.08); }
     st.chispas = st.chispas.filter(s => { s.userData.vida -= dt * 0.55; s.userData.v.y -= dt * 0.9; s.position.addScaledVector(s.userData.v, dt); s.material.opacity = Math.max(0, s.userData.vida); if (s.userData.vida <= 0) { esc.remove(s); s.material.dispose(); return false; } return true; });
     /* disco */
     { const r = st0.radio, on = st.radioSuena; st.rVel = (st.rVel || 0) + ((on ? 1 : 0) - (st.rVel || 0)) * Math.min(1, dt * 3);
@@ -1568,6 +1597,24 @@ export function crearEscena(canvas, avisar, opts = {}) {
     latir,
     corazon(on, animar = false) { corEst.on = on; if (!animar) corEst.p = on ? 1 : 0; else if (on) { estallido(new THREE.Vector3(0, 1.4, 5), 1.2); setTimeout(latir, 1300); } },
     corazonVisible() { return corEst.on; },
+    /* 8 dic: el regalo con significado (sen = { t, k }); fecha = la de la luna */
+    sentido(sen, ctx = {}) {
+      if (SEN.obj) { senG.remove(SEN.obj.g); SEN.obj.liberar(); SEN.obj = null; }
+      for (let i = clic.length - 1; i >= 0; i--) if (SEN.mallas.includes(clic[i])) clic.splice(i, 1);
+      SEN.mallas = [];
+      const r = sen && sen.t ? crearRegalo3D(sen, ctx) : null; if (!r) return false;
+      SEN.obj = r; senG.add(r.g); luzSen.color.set(r.luz || '#ffd27a');
+      r.g.traverse(o => { if (o.isMesh) { o.userData.accion = 'corazon'; o.castShadow = true; clic.push(o); SEN.mallas.push(o); } });
+      return true;
+    },
+    abrirCorazon(on, animar = true) {
+      SEN.on = on; SEN.pFijo = !animar;
+      if (!animar) { SEN.ab = on ? 1 : 0; SEN.p = on ? 1 : 0; }
+      else if (on) { SEN.t0 = performance.now(); SEN.p = 0; estallido(new THREE.Vector3(0, 1.9, 5), 1.3); setTimeout(() => estallido(new THREE.Vector3(0, 2.6, 5), 0.9), 1300); }
+      /* con el regalo afuera, la cámara mira un poco más arriba para que se vea entero */
+      if (FOCOS.corazon) { FOCOS.corazon.c = on ? [0, 2.4, 5.0] : [0, 1.8, 5.0]; FOCOS.corazon.p = on ? [0, 2.75, 8.3] : [0, 2.15, 7.3]; }
+    },
+    corazonAbierto() { return SEN.on; },
     consola(on, animar = false) { conEst.on = on; if (!animar) conEst.p = on ? 1 : 0; else if (on) estallido(new THREE.Vector3(0.1, 0.85, 10.15), 0.5); },
     enfocar(a) { st.foco = a; if (!st.libre) st.yaw = 0; st.yawVel = 0; },
     soltarFoco() { st.foco = null; },
@@ -1604,7 +1651,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     persianaTexto(info) { const n = texPersiana(info); n.repeat.y = telaT.repeat.y; telaT.dispose(); telaT = n; tela.material.map = n; tela.material.needsUpdate = true; },
     empujar(dYaw, dAv) { finTour(); st.yawVel += dYaw * 0.55; st.avVel += dAv * 0.55; st.destino = null; if (st.foco) { st.foco = null; avisar('sinfoco'); } },
     acento(hex, corazonHex, texto) {
-      if (corazonHex && st0.hm) st0.hm.material.color.set(corazonHex);
+      if (corazonHex && st0.hm) { st0.hm.material.color.set(corazonHex); mitades.forEach(x => x.m.material.color.set(corazonHex)); }
       if (!st.deco) return;
       st.deco.lac.color.set(hex); st.deco.aro2.material.color.set(hex);
       const tex = lienzo(512, 128, x => { x.fillStyle = hex; x.beginPath(); x.roundRect(8, 16, 496, 96, 48); x.fill(); x.fillStyle = '#fff'; x.font = '700 50px Mulish, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(texto, 256, 66); });

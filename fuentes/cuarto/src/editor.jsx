@@ -11,6 +11,7 @@ import { MotionConfig, motion, AnimatePresence } from 'motion/react';
 import qrcode from 'qrcode-generator';
 import { PLANTILLAS_CARTA, armarPlantilla } from './plantillas-carta.js';
 import { Ico } from './iconos.jsx';
+import { SENTIDO, CATEGORIAS, opcionesDe, regaloDe, constelacionesDe } from './sentido-datos.js';
 
 const API = '/api/regalo';
 /* cambio de perfil o ambiente: inmediato. Antes usaba View Transitions (foto de toda la página + fundido de 450 ms),
@@ -389,6 +390,7 @@ function Editor({ ses, onInicio }) {
     corazon: <>
       <Preguntas D={D} cambiar={cambiar} />
       <Campo label="Mensaje de la sorpresa final" hint="Aparece cuando responde bien todas las preguntas."><textarea rows={4} maxLength={1500} value={D.final || ''} onChange={e => cambiar('final', e.target.value)} /></Campo>
+      <Sentido D={D} cambiar={cambiar} />
     </>,
     mas: <div className="mas-lista">
       {[['reloj', 'El reloj', 'Cuenta el tiempo juntos'], ['calendario', 'El calendario', 'Sus panoramas pendientes'], ['consola', 'La consola', 'Juegos para los dos']].map(([k, n, d]) =>
@@ -673,6 +675,45 @@ function Preguntas({ D, cambiar }) {
       </motion.div>))}</AnimatePresence>
     <div className="fila-acc"><button type="button" className="boton chico claro" disabled={qs.length >= 10} onClick={() => cambiar('qs', [...qs, { q: '', ops: ['', '', '', ''], ok: 0 }])}>+ Agregar una pregunta</button><span className="hint">{qs.length} de 10</span></div>
   </>);
+}
+
+/* 8 dic: el regalo con significado. Quien regala elige UNO (una flor, una gema, una constelación…) y sale del corazón en 3D
+   cuando quien recibe responde las preguntas. Vista previa en un iframe liviano (/amor/crear/sentido.html) para no cargar three.js aquí */
+const fechaTxt = f => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(f || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], 22) : null; };
+const CORTO = { flor: 'Flor', gema: 'Gema', constelacion: 'Estrellas', luna: 'Luna', arbol: 'Árbol', animal: 'Animal', nudo: 'Lazo', origami: 'Origami', amuleto: 'Amuleto', palabra: 'Palabra', color: 'Color' };
+function Sentido({ D, cambiar }) {
+  const sen = D.sentido || {}, tipo = D.tipo || 'amor';
+  const fechaCielo = (D.cielo && D.cielo.f) || D.fecha || '';
+  const fLuna = sen.f || fechaCielo;
+  const [cat, setCat] = useState(sen.t || '');
+  const ifr = useRef(null), listoIfr = useRef(false);
+  const ops = cat === 'constelacion' ? opcionesDe(cat, tipo).filter(o => constelacionesDe(fechaTxt(fechaCielo) || new Date()).includes(o.k)) : opcionesDe(cat, tipo);
+  const elegido = sen.t ? regaloDe(sen, fechaTxt(fLuna) || new Date()) : null;
+  const poner = (t, k) => cambiar('sentido', x => ({ ...(x || {}), t, k: k || '', f: t === 'luna' ? ((x && x.f) || '') : '' }));
+  /* al cambiar de regalo, la vista previa lo cambia sin recargar (postMessage) y repite la aparición */
+  useEffect(() => { if (listoIfr.current && ifr.current && ifr.current.contentWindow) ifr.current.contentWindow.postMessage({ sentido: sen.t ? { t: sen.t, k: sen.k } : null, fecha: fLuna }, location.origin); }, [sen.t, sen.k, fLuna]);
+  const src = useMemo(() => '/amor/crear/sentido.html?t=' + (sen.t || '') + '&k=' + (sen.k || '') + '&f=' + (fLuna || ''), []); // solo la primera vez
+  return (<div className="sentido">
+    <div className="sentido-cab"><b>Su regalo con significado</b><span className="hint">Elige uno. Cuando {D.para || 'quien recibe'} responda las preguntas, el corazón se abre y sale este regalo en 3D, con lo que significa.</span></div>
+    <div className="sentido-cats" role="tablist">{CATEGORIAS.map(c => { const C = SENTIDO[c]; if (!opcionesDe(c, tipo).length) return null;
+      return <button type="button" key={c} role="tab" aria-selected={cat === c} className={'sentido-cat' + (cat === c ? ' on' : '') + (sen.t === c ? ' elegida' : '')}
+        onClick={() => { setCat(c); if (c === 'luna') poner('luna', 'luna'); }}><span aria-hidden>{C.e}</span>{CORTO[c]}</button>; })}</div>
+    <AnimatePresence mode="wait">{cat && <motion.div key={cat} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }}>
+      <p className="hint">{SENTIDO[cat].d}</p>
+      {cat === 'luna' ? <Campo label="¿La luna de qué fecha?" hint={fechaCielo ? 'Si lo dejas vacío, se usa la fecha del cielo de esa noche.' : 'Pon la fecha de ese día especial.'}>
+          <input type="date" value={sen.f || ''} onChange={e => cambiar('sentido', x => ({ ...(x || {}), t: 'luna', k: 'luna', f: e.target.value }))} /></Campo>
+        : <div className="sentido-ops">{ops.map(o => <button type="button" key={o.k} className={'sentido-op' + (sen.t === cat && sen.k === o.k ? ' on' : '')} aria-pressed={sen.t === cat && sen.k === o.k} onClick={() => poner(cat, o.k)}>
+            {o.c && <i style={{ background: o.c }} aria-hidden />}<b>{o.n}</b></button>)}</div>}
+      {cat === 'constelacion' && <p className="hint">Solo aparecen las que se veían en el cielo de esa fecha ({fechaCielo ? fechaTxt(fechaCielo).toLocaleDateString('es-CL', { month: 'long' }) : 'hoy'}).</p>}
+    </motion.div>}</AnimatePresence>
+    <div className={'sentido-vista' + (elegido ? '' : ' vacia')}>
+      <iframe ref={ifr} src={src} title="Vista previa del regalo en 3D" loading="lazy" onLoad={() => { listoIfr.current = true; ifr.current.contentWindow.postMessage({ sentido: sen.t ? { t: sen.t, k: sen.k } : null, fecha: fLuna }, location.origin); }} />
+      {!elegido && <span className="sentido-vacio">Elige un regalo para verlo aquí</span>}
+    </div>
+    {elegido && <div className="sentido-sig"><b>{elegido.n}</b>{elegido.o && <i> · {elegido.o}</i>}<span>{elegido.trad ? 'Según la tradición: ' : ''}{elegido.s}</span></div>}
+    {elegido && <Campo label="¿Por qué lo elegiste? (opcional)" hint="Aparece debajo del significado, con tu letra."><textarea rows={2} maxLength={160} value={sen.nota || ''} placeholder="Lo elegí porque…" onChange={e => cambiar('sentido', x => ({ ...(x || {}), nota: e.target.value }))} /></Campo>}
+    {sen.t && <button type="button" className="boton chico claro" onClick={() => { cambiar('sentido', null); setCat(''); }}>Quitar el regalo</button>}
+  </div>);
 }
 
 function Compartir({ slug, D, porPagar, onInicio }) {

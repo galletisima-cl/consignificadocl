@@ -248,6 +248,7 @@ function slugDe(d) {
   return s || "regalo";
 }
 
+const SENTIDO_T = ["flor", "gema", "constelacion", "luna", "arbol", "animal", "nudo", "origami", "amuleto", "palabra", "color"];
 function limpiar(d, id) {
   d = d && typeof d === "object" ? d : {};
   const txt = (s, n) => String(s == null ? "" : s).slice(0, n);
@@ -260,6 +261,10 @@ function limpiar(d, id) {
     de: txt(d.de, 40), para: txt(d.para, 40), fecha: fecha(d.fecha),
     cancion: txt(d.cancion, 300), yt: txt(d.yt, 300),
     carta: txt(d.carta, 5000), final: txt(d.final, 1500),
+    // 8 dic: regalo con significado que sale del corazón (una categoría y una opción; la luna puede llevar su fecha)
+    sentido: d.sentido && typeof d.sentido === "object" && SENTIDO_T.includes(d.sentido.t)
+      ? { t: d.sentido.t, k: /^[a-z0-9]{1,30}$/.test(d.sentido.k || "") ? d.sentido.k : "", f: fecha(d.sentido.f), nota: txt(d.sentido.nota, 160) }
+      : null,
     tl: lista(d.tl, 30).map(x => ({ f: fecha(x.f), t: txt(x.t, 200) })),
     qs: lista(d.qs, 10).map(x => {
       // Formato nuevo: { q, ops: [4 opciones], ok: índice }. El antiguo { q, ok: texto, no: "a|b" } se convierte.
