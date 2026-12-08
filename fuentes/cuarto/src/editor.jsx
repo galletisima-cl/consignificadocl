@@ -252,7 +252,7 @@ const ES_ADMIN = new URLSearchParams(location.search).get('acceso') === '7iajst3
 const ADMIN_COD = (() => { try { return localStorage.getItem('cs-admin-codigo') || 'demo-admin'; } catch (e) { return 'demo-admin'; } })();
 /* 8 dic (noche): banner de marca — logo (caja) + "ConSignificado.cl" en Arima: Con y .cl en seda, Significado en ámbar, sobre barra oscura */
 function Marca() {
-  return <a className="logo marca-cs" href="/"><img src="/amor/logo-caja-128.png" alt="" width="32" height="32" /><span>Con<em>Significado</em>.cl</span></a>;
+  return <a className="logo marca-cs" href="/"><img src="/amor/logo-regalo.svg" alt="" width="32" height="32" /><span>Con<em>Significado</em>.cl</span></a>;
 }
 
 function Entrar() {
