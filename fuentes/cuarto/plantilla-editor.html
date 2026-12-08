@@ -871,6 +871,25 @@ body.teclado .lam-barra{top:12px}
 .envio-form input:focus,.envio-form select:focus{outline:none;border-color:#FF8C12;box-shadow:0 0 0 3px rgba(255,140,18,.2)}
 .envio-form .ef-calle{grid-column:1}.envio-form .ef-num{grid-column:2}
 @media (max-width:420px){.envio-form{grid-template-columns:1fr 1fr}.envio-form .ef-calle{grid-column:1/-1}.envio-form .ef-num{grid-column:1/-1}}
+/* 8 dic: regalo con significado (lámina del corazón) */
+.sentido{margin-top:18px;padding-top:16px;border-top:1px solid rgba(var(--inkR,28,25,23),.12);display:grid;gap:12px}
+.sentido-cab{display:grid;gap:4px}.sentido-cab b{font:700 18px/1.2 Arima,Georgia,serif}
+.sentido-cats{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scroll-snap-type:x proximity;scrollbar-width:none}.sentido-cats::-webkit-scrollbar{display:none}
+.sentido-cat{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:74px;padding:10px 8px;border-radius:16px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.4);color:inherit;font:700 12px Mulish,sans-serif;cursor:pointer;transition:transform .15s,background .2s,border-color .2s}
+.sentido-cat span{font-size:24px;line-height:1}.sentido-cat:active{transform:scale(.96)}
+.sentido-cat.on{background:rgba(255,255,255,.85);border-color:#B05A08;box-shadow:0 6px 18px -10px rgba(176,90,8,.7)}
+.sentido-cat.elegida::after{content:"";width:6px;height:6px;border-radius:50%;background:#B05A08}
+.sentido-ops{display:flex;flex-wrap:wrap;gap:8px}
+.sentido-op{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:99px;border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.45);color:inherit;font:600 13.5px Mulish,sans-serif;cursor:pointer;transition:transform .15s,background .2s}
+.sentido-op i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}.sentido-op b{font-weight:700}
+.sentido-op.on{background:#B05A08;border-color:#B05A08;color:#fff}.sentido-op:active{transform:scale(.96)}
+.sentido-vista{position:relative;height:230px;border-radius:20px;overflow:hidden;background:radial-gradient(120% 90% at 50% 30%,#4a2c57,#2B1B36);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.sentido-vista iframe{width:100%;height:100%;border:0;display:block;background:transparent}
+.sentido-vacio{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,236,214,.75);font:600 13px Mulish,sans-serif}
+.sentido-sig{display:grid;gap:3px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.5)}.sentido-sig b{font:700 16px Arima,Georgia,serif}.sentido-sig span{font-size:14px;line-height:1.45}
+.editor.laminas:not(.claro) .sentido-cat,.editor.laminas:not(.claro) .sentido-op,.editor.laminas:not(.claro) .sentido-sig{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
+.editor.laminas:not(.claro) .sentido-cat.on{background:rgba(255,255,255,.2);border-color:#FFB25C}.editor.laminas:not(.claro) .sentido-op.on{background:#B05A08}
+@media (prefers-reduced-motion:reduce){.sentido-cat,.sentido-op{transition:none}}
 </style>
 <script src="/pixel.js" async></script>
 </head>
