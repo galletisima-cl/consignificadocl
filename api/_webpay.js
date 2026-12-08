@@ -1,10 +1,15 @@
-// Webpay Plus (Transbank): el mismo tipo de conexión que galletisima.cl (lib/webpay.ts), con las mismas variables de entorno.
-//   WEBPAY_ENVIRONMENT = "production" para cobrar de verdad; cualquier otro valor (o sin definir) = ambiente de integración (pruebas)
-//   WEBPAY_COMMERCE_CODE y WEBPAY_API_KEY = código de comercio y llave secreta (solo en producción; se configuran en Vercel, nunca en el código)
+// Webpay Plus (Transbank). Tres formas de cobrar, en este orden:
+//   1. Claves propias: WEBPAY_ENVIRONMENT="production" + WEBPAY_COMMERCE_CODE + WEBPAY_API_KEY en Vercel (cuando ConSignificado tenga las suyas).
+//   2. PUENTE (sitio publicado sin claves propias): galletisima.cl crea y confirma el pago con SUS claves
+//      (app/api/webpay/consignificado en el repo galletisima-cl). Las órdenes llevan "CS-" para distinguirlas de las de la tienda.
+//   3. Ambiente de integración (pruebas de Transbank): en vistas previas y en este computador.
 // Precio: el regalo se arma gratis y se paga al activarlo para que quien recibe lo pueda abrir.
 const { Environment, IntegrationApiKeys, IntegrationCommerceCodes, Options, WebpayPlus } = require("transbank-sdk");
 
 const PRODUCCION = String(process.env.WEBPAY_ENVIRONMENT || "").trim() === "production";
+const PUENTE = String(process.env.WEBPAY_PUENTE || "https://www.galletisima.cl/api/webpay/consignificado").trim();
+const SITIO_PUBLICADO = process.env.VERCEL_ENV === "production";
+const MODO = PRODUCCION ? "propio" : SITIO_PUBLICADO ? "puente" : "integracion";
 const PRECIO_NORMAL = 24990;
 // Oferta de Navidad: solo el regalo digital. Vence al terminar el 31 de diciembre (hora de Chile).
 const OFERTA = { nombre: "Oferta de Navidad", precio: 4990, hasta: "2026-12-31T23:59:59-03:00" };
@@ -23,6 +28,22 @@ function transaccion() {
   }
   return new WebpayPlus.Transaction(new Options(IntegrationCommerceCodes.WEBPAY_PLUS, IntegrationApiKeys.WEBPAY, Environment.Integration));
 }
+async function puente(body) {
+  const r = await fetch(PUENTE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "El puente de pagos respondió " + r.status);
+  return j;
+}
+/* crear y confirmar iguales en los tres modos; confirmar devuelve los campos de commit de Transbank */
+async function crear(buyOrder, sessionId, monto, retorno) {
+  if (MODO === "puente") return puente({ op: "crear", buyOrder, sessionId, amount: monto, returnUrl: retorno });
+  return transaccion().create(buyOrder, sessionId, monto, retorno);
+}
+async function confirmar(token) {
+  if (MODO === "puente") { const j = await puente({ op: "confirmar", token }); return Object.assign(j, { card_detail: { card_number: j.card_number || "" } }); }
+  return transaccion().commit(token);
+}
+const nuevaOrden = () => ("CS-" + Date.now().toString(36) + require("crypto").randomBytes(3).toString("hex")).toUpperCase().slice(0, 26);
 // ¿Este regalo necesita pago para que quien recibe lo abra? Solo los gratuitos (QR) nuevos; las tarjetas NFC ya vienen pagadas.
 function porPagar(d) {
   const p = (d && d._priv) || {};
@@ -35,4 +56,4 @@ const retorno = req => {
   const proto = /^localhost|^127\./.test(h) ? "http" : "https";
   return proto + "://" + h + "/api/pago";
 };
-module.exports = { PRODUCCION, precio, transaccion, porPagar, retorno };
+module.exports = { PRODUCCION, MODO, precio, transaccion, crear, confirmar, nuevaOrden, porPagar, retorno };
