@@ -6,7 +6,8 @@
 //   GET  /api/regalo?id=ID&k=TOKEN   → regalo para editar (solo quien regala)
 //   POST {accion:"registrar", r | gratis:true, acepto:true, tipo, rolDe?, rolPara?, de:{nombre,email,tel}, para:{nombre,tel}, pass} → registra la tarjeta
 //        tipo: "amor" (pareja) | "familia" (rolDe/rolPara: hijo, hija, padre, madre) | "amistad"
-//   POST {accion:"entrar", r, pass}  → inicia sesión de quien regala (devuelve id y token de sesión)
+//   POST {accion:"entrar", r | email, pass}  → inicia sesión de quien regala con el código de la tarjeta o con su correo (devuelve id y token de sesión)
+//   (8 dic: un regalo por correo; registrar y cambiar el correo en el perfil rechazan un correo que ya tiene regalo)
 //   POST {accion:"perfil", id, token, email?, off?, passActual?, passNueva?} → perfil, contraseña y deshabilitar
 //   POST {accion:"crear", datos}     → (antiguo) crea un regalo sin tarjeta, con link secreto de edición
 //   POST {accion:"guardar"|"subir"|"borrar", id, token, ...}
@@ -163,6 +164,12 @@ async function llamar(base, path, opt = {}) {
   return { ok: r.ok, status: r.status, j };
 }
 const db = (p, o) => llamar("/rest/v1/", p, o);
+// 8 dic: regalos registrados con un correo (el correo vive en datos._priv.email). Un regalo por correo.
+const regalosDeCorreo = async email => {
+  const r = await db("amor_regalos?select=id,slug,token_hash,registrado:datos->_priv->>registrado&datos->_priv->>email=eq." + encodeURIComponent(email));
+  return r.ok && Array.isArray(r.j) ? r.j : null;
+};
+const TXT_CORREO_USADO = "Ya hay un regalo con este correo. Para seguir armándolo, entra con tu correo y tu contraseña.";
 const st = (p, o) => llamar("/storage/v1/", p, o);
 
 /* Cambia una fila sin pisar lo que otro guardó entremedio: lee, aplica fn y guarda solo si updated_at sigue igual.
@@ -525,6 +532,16 @@ module.exports = async (req, res) => {
     if (b.accion === "registrar" || b.accion === "entrar") {
       // Versión gratuita (solo QR, sin tarjeta): el código lo crea el servidor
       const gratis = b.accion === "registrar" && b.gratis === true;
+      // Entrar con el correo (sirve para el regalo gratis, que no tiene tarjeta, y para el de tarjeta)
+      if (b.accion === "entrar" && b.email != null && !b.r) {
+        const email = String(b.email || "").trim().toLowerCase().slice(0, 120), pass = String(b.pass || "");
+        const filas = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? await regalosDeCorreo(email) : [];
+        if (filas === null) { res.status(502).json({ error: "No se pudo entrar. Intenta de nuevo." }); return; }
+        // Si hay más de uno (regalos anteriores a la regla de uno por correo), entra al más reciente cuya contraseña coincida
+        const ok = filas.filter(f => passOk(pass, f.token_hash)).sort((x, y) => String(y.registrado || "").localeCompare(String(x.registrado || "")))[0];
+        if (!ok) { res.status(401).json({ error: filas.length ? "La contraseña no es correcta" : "No encontramos un regalo con ese correo" }); return; }
+        res.status(200).json({ id: ok.id, slug: ok.slug, token: sesion(ok.id, ok.token_hash) }); return;
+      }
       const slug = gratis ? nuevoCodigo() : String(b.r || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60);
       const pass = String(b.pass || "");
       const r0 = await db("amor_regalos?select=id,token_hash&slug=eq." + slug);
@@ -544,6 +561,9 @@ module.exports = async (req, res) => {
       if (!TIPOS_REGALO.includes(b.tipo)) { res.status(400).json({ error: "Elige el tipo de regalo" }); return; }
       if (b.tipo === "familia" && !rolesOk(b.rolDe, b.rolPara)) { res.status(400).json({ error: "Elige quién eres tú y a quién se lo regalas" }); return; }
       if (b.acepto !== true) { res.status(400).json({ error: "Para seguir, acepta los Términos y la Política de privacidad" }); return; }
+      { const ya = await regalosDeCorreo(email);
+        if (ya === null) { res.status(502).json({ error: "No se pudo registrar" }); return; }
+        if (ya.length) { res.status(409).json({ error: TXT_CORREO_USADO, correoUsado: true }); return; } }
       const id = crypto.randomUUID(), th = passHash(pass);
       const datos = limpiar(Object.assign({ tema: "pasion", wrapped: true }, b.datos || {}, {
         de: de.nombre, para: para.nombre, telDe: de.tel, telPara: para.tel,
@@ -914,12 +934,15 @@ module.exports = async (req, res) => {
     }
 
     if (b.accion === "perfil") {
+      const correoNuevo = "email" in b ? String(b.email || "").trim().toLowerCase().slice(0, 120) : "";
+      const otrosCorreo = correoNuevo ? (await regalosDeCorreo(correoNuevo)) || [] : [];
       const out = await cambiar("id=eq." + row.id, fila => {
         if (!fila || quienEs(fila, b.token) !== "de") return corta(401, "El link de edición no es válido");
         const pv = Object.assign({}, privDe(fila.datos)), cambio = {};
         if ("email" in b) {
           const email = String(b.email || "").trim().toLowerCase().slice(0, 120);
           if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return corta(400, "Revisa el correo");
+          if (email && email !== String(pv.email || "").toLowerCase() && otrosCorreo.some(f => f.id !== fila.id)) return corta(409, "Ese correo ya tiene un regalo. Usa otro.");
           pv.email = email;
         }
         if ("off" in b) pv.off = !!b.off;

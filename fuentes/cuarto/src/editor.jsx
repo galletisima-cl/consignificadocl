@@ -259,7 +259,7 @@ function Entrar() {
   const [cod, setCod] = useState(ES_ADMIN ? ADMIN_COD : ''), [pass, setPass] = useState(''), [msg, setMsg] = useState(''), [env, setEnv] = useState(false);
   const enviar = async e => {
     e.preventDefault(); setMsg(''); setEnv(true);
-    try { const j = await api({ accion: 'entrar', r: cod.trim().toLowerCase(), pass }); store.set({ id: j.id, token: j.token, slug: j.slug }); if (ES_ADMIN) try { localStorage.setItem('cs-admin-codigo', j.slug); } catch (e) {} location.reload(); }
+    try { const c = cod.trim().toLowerCase(); const j = await api(c.includes('@') ? { accion: 'entrar', email: c, pass } : { accion: 'entrar', r: c, pass }); store.set({ id: j.id, token: j.token, slug: j.slug }); if (ES_ADMIN) try { localStorage.setItem('cs-admin-codigo', j.slug); } catch (e) {} location.reload(); }
     catch (err) { setMsg(err.message); setEnv(false); }
   };
   return (
@@ -268,17 +268,18 @@ function Entrar() {
     <header className="barra"><Marca /></header>
     <main className="entrar">
       <motion.div className="hoja" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 16 }}>
-        <p className="mano">Hola</p>
-        <h1>Arma tu regalo</h1>
-        <p>Si tienes una tarjeta, acércala a tu celular para registrarla. Si ya la registraste, entra con el código y tu contraseña.</p>
+        <p className="mano">Hola de nuevo</p>
+        <h1>Sigue armando tu regalo</h1>
+        <p>Entra con el correo y la contraseña que usaste al crearlo. Da lo mismo si tienes tarjeta o no.</p>
         <form onSubmit={enviar}>
-          <Campo label="Código de la tarjeta"><input value={cod} onChange={e => setCod(e.target.value)} placeholder="k7f3-q9x2-m4p8" autoCapitalize="none" required /></Campo>
+          <Campo label="Tu correo"><input value={cod} onChange={e => setCod(e.target.value)} type={ES_ADMIN ? 'text' : 'email'} inputMode="email" autoComplete="email" placeholder="tu@correo.cl" autoCapitalize="none" required /></Campo>
           <Campo label="Contraseña"><Clave value={pass} onChange={e => setPass(e.target.value)} autoComplete="current-password" required autoFocus={ES_ADMIN} /></Campo>
           <button className="boton" disabled={env}>{env ? 'Entrando…' : 'Entrar'}</button>
           {msg && <p className="error">{msg}</p>}
         </form>
         <div className="o"><span>o</span></div>
-        <a className="boton claro" href="/amor/?gratis=1"><Ico n="regalo" t={20} />Crear mi regalo</a>
+        <a className="boton claro" href="/amor/?gratis=1"><Ico n="regalo" t={20} />Crear un regalo nuevo</a>
+        <p className="entrar-nota">¿Tienes una tarjeta nueva? Acércala a tu celular para registrarla.</p>
         {ES_ADMIN && <p className="enlace admin"><Ico n="llave" t={16} />Acceso admin · regalo de demostración</p>}
       </motion.div>
     </main>

@@ -202,6 +202,10 @@ body::after{opacity:.35;mix-blend-mode:multiply;background-image:url("data:image
 .privado h2{color:var(--acento)}
 .privado a{color:var(--acento-txt)}
 footer{color:var(--gris);border-top-color:rgba(43,27,54,.12)}
+.seguir{margin:10px 0 0;font:600 14px/1.4 Mulish,system-ui,sans-serif;color:var(--gris)}
+.seguir a{color:var(--acento-txt);font-weight:800}
+.hero .seguir{opacity:0;animation:aparece 700ms var(--facil) 1.1s forwards}
+@media (prefers-reduced-motion:reduce){.hero .seguir{animation:none;opacity:1}}
 </style>
 <script src="/pixel.js" async></script>
 </head>
@@ -210,7 +214,7 @@ footer{color:var(--gris);border-top-color:rgba(43,27,54,.12)}
   <iframe id="cuarto" title="Un rincón 3D de ejemplo, recorriéndose solo" tabindex="-1" aria-hidden="true" src="/amor/cuarto/?fondo=1"></iframe>
   <div class="cab">
     <a class="marca" href="/"><img src="/amor/logo-regalo.svg" alt="" width="34" height="34"><span>Con<em>Significado</em>.cl</span></a>
-    <nav><a href="/amor/">Entrar al editor</a></nav>
+    <nav><a href="/amor/crear/">Seguir mi regalo</a></nav>
   </div>
   <div class="hero-txt">
     <h1 class="revela" aria-label="Un regalo que se abre con un toque"><span class="pal" aria-hidden="true" style="--i:0">Un</span> <span class="pal" aria-hidden="true" style="--i:1">regalo</span> <span class="pal" aria-hidden="true" style="--i:2">que</span> <span class="pal" aria-hidden="true" style="--i:3">se</span> <span class="pal" aria-hidden="true" style="--i:4">abre</span> <span class="pal" aria-hidden="true" style="--i:5">con</span> <span class="pal" aria-hidden="true" style="--i:6">un</span> <span class="pal" aria-hidden="true" style="--i:7">toque</span></h1>
@@ -219,6 +223,7 @@ footer{color:var(--gris);border-top-color:rgba(43,27,54,.12)}
       <a class="btn sec" href="#pasos">Ver cómo se abre</a>
     </div>
     <p class="precio-nota">Ármalo gratis y actívalo por <s>$24.990</s> <b>$4.990</b> · 🎄 Oferta de Navidad</p>
+    <p class="seguir">¿Ya empezaste tu regalo? <a href="/amor/crear/">Sigue armándolo con tu correo →</a></p>
   </div>
 </header>
 
@@ -344,7 +349,7 @@ footer{color:var(--gris);border-top-color:rgba(43,27,54,.12)}
     <h2>¿A quién se lo vas a regalar?</h2>
     <div class="acciones">
       <a class="btn pri" href="/amor/?gratis=1">Crear mi regalo</a>
-      <a class="btn sec" href="/amor/">¿Tienes una tarjeta? Regístrala</a>
+      <a class="btn sec" href="/amor/crear/">Seguir armando mi regalo</a>
     </div>
   </section>
 
