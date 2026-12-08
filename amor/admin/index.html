@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Panel · ConSignificado</title>
+<link rel="icon" href="/amor/icono-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Arima:wght@600;700&family=Mulish:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2B1B36;--mute:#7d7085;--line:#ece6ef;--bg:#f8f5f2;--amb:#FF8C12;--amb-t:#A8530A;--amb-s:#fff1e2;--lila:#efe8f6;--ok:#1f7a45;--ok-s:#e3f5ea;--err:#b3243f;--err-s:#fde8ec;--azul:#2c4f9c;--azul-s:#e6edfc}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Mulish,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3{font-family:Arima,Georgia,serif;margin:0}
+.oculto{display:none!important}
+/* ===== Ingreso ===== */
+.login{min-height:100svh;display:grid;place-items:center;padding:24px;background:radial-gradient(60% 50% at 15% 10%,#ffe3c4 0,transparent 70%),radial-gradient(50% 50% at 90% 90%,#e9dcf5 0,transparent 70%),var(--bg)}
+.login form{width:min(400px,100%);background:#fff;border:1px solid var(--line);border-radius:24px;padding:38px 32px 30px;box-shadow:0 24px 70px #2b1b3618}
+.marca{display:flex;align-items:center;gap:10px;font:700 21px Arima,serif}.marca img{width:38px;height:38px;border-radius:10px}.marca span{color:var(--amb-t)}
+.login h1{font-size:25px;margin:26px 0 6px}.login p{color:var(--mute);margin:0 0 22px}
+.login label{display:block;font-size:12px;font-weight:800;margin-bottom:7px}
+.login input{width:100%;min-height:50px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;outline:none}
+.login input:focus,.campo:focus{border-color:var(--amb);box-shadow:0 0 0 3px #ff8c1222}
+.btn{border:0;border-radius:12px;min-height:44px;padding:0 18px;font-weight:800;background:var(--amb);color:var(--ink);box-shadow:0 8px 20px #ff8c1233}
+.btn.full{width:100%;margin-top:20px;min-height:52px}.btn:disabled{opacity:.55}
+.btn.sec{background:#fff;border:1px solid var(--line);box-shadow:none}
+.btn.peligro{background:var(--err-s);color:var(--err);box-shadow:none}
+.msg-err{color:var(--err);font-weight:700;margin:12px 0 0;min-height:1em}
+/* ===== Armazón (como el panel de Galletísima: barra lateral + contenido) ===== */
+.shell{min-height:100vh;display:grid;grid-template-columns:230px 1fr}
+.side{background:#fff;border-right:1px solid var(--line);padding:28px 18px 18px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.side .marca{margin:0 6px 34px}
+.side nav{display:flex;flex-direction:column;gap:4px}
+.side nav button{border:0;background:none;border-radius:11px;color:var(--mute);text-align:left;padding:11px 14px;font-weight:800;display:flex;align-items:center;gap:12px}
+.side nav button svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.side nav button.on{background:var(--amb-s);color:var(--amb-t)}
+.side nav button .badge{margin-left:auto;background:var(--amb);color:var(--ink);border-radius:99px;font-size:11px;padding:1px 7px}
+.side .pie{margin-top:auto;border-top:1px solid var(--line);padding-top:16px;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mute)}
+.side .pie button{margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 10px;font-size:12px}
+.main{padding:30px clamp(18px,4vw,54px) 60px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px}
+.top p{margin:0 0 4px;color:var(--mute);font-size:12px}.top h1{font-size:28px}.top h1 span{color:var(--amb-t)}
+.top .acc{display:flex;gap:8px}
+/* ===== Tarjetas de métricas ===== */
+.metricas{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.metricas article{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;gap:14px}
+.ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:19px;flex:0 0 auto}
+.ico.a{background:var(--amb-s)}.ico.b{background:var(--lila)}.ico.c{background:var(--ok-s)}.ico.d{background:var(--azul-s)}
+.metricas small{display:block;color:var(--mute);font-size:12px;margin-bottom:4px}.metricas strong{font:700 25px Arima,serif;display:block}.metricas em{font-style:normal;font-size:11px;color:var(--ok);font-weight:800}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px;min-width:0}
+.ptit{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.ptit h2{font-size:19px}.ptit p{margin:3px 0 0;color:var(--mute);font-size:12px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:16px}
+/* gráfico de barras */
+.barras{height:190px;display:flex;align-items:flex-end;gap:6px;padding:8px 4px 24px;border-bottom:1px solid var(--line)}
+.barras div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.barras i{width:72%;max-width:26px;border-radius:7px 7px 2px 2px;background:linear-gradient(#ffb25c,#ff8c12);min-height:2px}
+.barras i.cero{background:#eee}
+.barras b{font-size:10px;color:var(--amb-t);margin-bottom:3px}.barras small{position:absolute;bottom:-20px;font-size:10px;color:var(--mute)}
+.lista-mini{list-style:none;margin:0;padding:0}.lista-mini li{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #f3eff5}
+.lista-mini li:last-child{border:0}.lista-mini div{flex:1;min-width:0}.lista-mini strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lista-mini small{color:var(--mute)}
+.lista-mini button{border:1px solid #ffd6aa;background:var(--amb-s);color:var(--amb-t);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:800}
+/* ===== Tabla de clientes (con filtros por columna, igual que Pedidos de Galletísima) ===== */
+.buscar{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 14px;margin-bottom:12px;outline:none;background:#fcfbfd}
+.tabla-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;min-width:860px}
+th,td{padding:11px 12px;text-align:left;border-bottom:1px solid #f2eef4;vertical-align:middle}
+thead th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);background:#fcfbfd}
+thead tr.filtros th{text-transform:none;letter-spacing:0;padding-top:0}
+.filtros input,.filtros select{width:100%;min-height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:12px;background:#fff}
+tbody tr{cursor:pointer}tbody tr:hover{background:#fffaf4}
+td strong{display:block}td[data-c="fecha"],td[data-c="tipo"]{white-space:nowrap}td small{color:var(--mute);font-size:12px}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+.e-por-activar{background:var(--amb-s);color:var(--amb-t)}.e-activo{background:var(--azul-s);color:var(--azul)}.e-abierto{background:var(--ok-s);color:var(--ok)}.e-juegos{background:var(--lila);color:#6a3f93}.e-deshabilitado{background:var(--err-s);color:var(--err)}
+.p-si{background:var(--ok-s);color:var(--ok)}.p-no{background:#f1eef2;color:var(--mute)}
+.vacio{padding:40px 16px;text-align:center;color:var(--mute)}
+.limpiar{border:0;background:none;color:var(--amb-t);font-weight:800;font-size:12px}
+.acciones-fila{display:flex;gap:6px}.acciones-fila button,.acciones-fila a{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);background:#fff;border-radius:9px;color:var(--ink);text-decoration:none}
+.acciones-fila svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* ===== Envíos: tablero por etapa ===== */
+.tablero{display:grid;grid-template-columns:repeat(5,minmax(170px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}
+.col{background:#fcfbfd;border:1px solid var(--line);border-radius:14px;padding:12px;min-height:160px}
+.col h3{font:800 13px Mulish,sans-serif;display:flex;justify-content:space-between;align-items:center;margin:2px 2px 4px}
+.col p{margin:0 2px 10px;font-size:11px;color:var(--mute)}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:8px;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 20px #2b1b3612}
+.card strong{display:block}.card small{color:var(--mute);font-size:12px;display:block}
+.card .fila{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.card .fila a,.card .fila button{font-size:11px;font-weight:800;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 8px;text-decoration:none;color:var(--ink)}
+.conteos{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.conteos span{background:#f4f0f6;border-radius:99px;padding:6px 12px;font-weight:800;font-size:12px}
+/* ===== Detalle del cliente (ventana) ===== */
+.capa{position:fixed;inset:0;z-index:50;background:#2b1b3666;backdrop-filter:blur(5px);display:grid;place-items:center;padding:24px}
+.modal{width:min(900px,100%);max-height:calc(100svh - 48px);background:#fff;border-radius:22px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 90px #2b1b3640;animation:sube .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes sube{from{transform:translateY(14px);opacity:0}}
+.modal header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 24px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#fff,#fff6ec)}
+.modal header small{color:var(--mute);font-weight:800;font-size:11px;letter-spacing:.08em}.modal header h2{font-size:23px}
+.cerrar{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:22px;flex:0 0 auto}
+.cuerpo{padding:20px 24px 26px;overflow-y:auto}
+.bloques{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.bloque{border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.bloque small.t{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--mute);margin-bottom:6px}
+.bloque strong{display:block;font-size:15px}.bloque span{display:block;color:#4f4357;word-break:break-word}
+.bloque a{color:var(--amb-t);font-weight:700}.bloque .chip{display:inline-flex}
+.sec{margin-top:18px}.sec h3{font:800 14px Mulish,sans-serif;margin-bottom:10px}
+.est-chips{display:flex;flex-wrap:wrap;gap:6px}.est-chips span{border-radius:99px;padding:5px 11px;font-size:12px;font-weight:800;background:var(--ok-s);color:var(--ok)}.est-chips span.off{background:#f1eef2;color:#9a8fa1;text-decoration:line-through}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.nums div{background:#fcfbfd;border:1px solid var(--line);border-radius:12px;padding:10px}.nums b{font:700 20px Arima,serif;display:block}.nums small{color:var(--mute)}
+.cab{list-style:none;margin:0;padding:0}.cab li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #f3eff5}.cab li:last-child{border:0}.cab .k{font-size:18px}.cab div{flex:1;min-width:0}.cab audio{width:100%;max-width:320px;margin-top:6px;height:36px}.cab img{max-width:140px;border-radius:10px;margin-top:6px;display:block}
+.pagos{width:100%;min-width:0}.pagos td,.pagos th{padding:8px}
+.acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.acciones a.btn{display:inline-flex;align-items:center;text-decoration:none}
+details.json summary{cursor:pointer;font-weight:800;color:var(--amb-t)}details.json pre{background:#1f1427;color:#f3e9da;border-radius:12px;padding:14px;overflow:auto;max-height:360px;font-size:12px}
+.aviso{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:80;background:var(--ink);color:#fff;border-radius:12px;padding:11px 18px;font-weight:700;box-shadow:0 12px 30px #0003;animation:sube .2s}
+.aviso.err{background:var(--err)}
+.nota-sec{font-size:12px;color:var(--mute);margin:8px 0 0}
+.precios{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:1050px){.metricas{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.shell{grid-template-columns:78px 1fr}.side{padding:22px 10px}.side .marca b,.side nav button span,.side .pie span,.side .pie button{display:none}.side nav button{justify-content:center}.side .marca{justify-content:center;margin:0 0 26px}}
+@media(max-width:700px){
+  .shell{display:block}
+  .side{position:fixed;z-index:40;inset:auto 0 0;height:calc(64px + env(safe-area-inset-bottom));padding:6px 4px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);box-shadow:0 -8px 24px #2b1b3614}
+  .side .marca,.side .pie{display:none}
+  .side nav{flex-direction:row;height:52px;gap:2px;overflow-x:auto;scrollbar-width:none}
+  .side nav button{flex:1;min-width:62px;flex-direction:column;gap:3px;padding:5px 2px;font-size:10px;justify-content:center;align-items:center}
+  .side nav button span{display:block}.side nav button .badge{position:absolute;margin:0;transform:translate(14px,-12px)}
+  .main{padding:16px 12px calc(86px + env(safe-area-inset-bottom))}
+  .top .acc span{display:none}.top .acc .btn{width:44px;padding:0}
+  .top{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 82%,transparent);padding:6px 0 12px;margin-bottom:6px}.top h1{font-size:22px}
+  .metricas{gap:8px}.metricas article{display:block;padding:14px}.ico{margin-bottom:8px;width:36px;height:36px}.metricas strong{font-size:22px}
+  .panel{padding:14px;border-radius:14px}
+  /* tabla → tarjetas en el celular */
+  .tabla-wrap{border:0;overflow:visible}table{min-width:0}thead{display:none}
+  tbody tr{display:grid;grid-template-columns:1fr auto;gap:6px 10px;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff}
+  tbody td{padding:0;border:0}tbody td[data-c="cli"]{grid-column:1}tbody td[data-c="etapa"]{grid-column:2;grid-row:1;justify-self:end}
+  tbody td[data-c="tipo"],tbody td[data-c="pago"],tbody td[data-c="fecha"]{font-size:12px}
+  tbody td[data-c="acc"]{grid-column:1/-1;border-top:1px solid var(--line);padding-top:8px}
+  .bloques{grid-template-columns:1fr}.precios{grid-template-columns:1fr}
+  .capa{padding:0;align-items:end}.modal{width:100%;max-height:94svh;border-radius:22px 22px 0 0}
+  .modal header{padding:16px}.cuerpo{padding:14px 16px calc(22px + env(safe-area-inset-bottom))}
+  .tablero{grid-template-columns:repeat(5,82vw);scroll-snap-type:x mandatory}.col{scroll-snap-align:start}
+}
+</style>
+</head>
+<body>
+
+<section class="login" id="login">
+  <form id="f-login">
+    <div class="marca"><img src="/amor/icono-192.png" alt=""><b>ConSignificado<span>.cl</span></b></div>
+    <h1>Panel de administración</h1>
+    <p>Clientes, envíos y pagos de los regalos.</p>
+    <label for="k">Clave de administrador</label>
+    <input id="k" type="password" autocomplete="current-password" required>
+    <button class="btn full" id="b-entrar">Entrar</button>
+    <p class="msg-err" id="login-err"></p>
+  </form>
+</section>
+
+<div class="shell oculto" id="shell">
+  <aside class="side">
+    <div class="marca"><img src="/amor/icono-192.png" alt=""><b>ConSignificado<span>.cl</span></b></div>
+    <nav id="nav"></nav>
+    <div class="pie"><span>Administrador</span><button id="salir">Salir</button></div>
+  </aside>
+  <main class="main">
+    <div class="top">
+      <div><p id="saludo"></p><h1 id="titulo"></h1></div>
+      <div class="acc"><button class="btn sec" id="recargar" title="Actualizar">↻ <span>Actualizar</span></button></div>
+    </div>
+    <div id="vista"></div>
+  </main>
+</div>
+
+<div id="capa"></div>
+
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const API = '/api/admin';
+let KEY = '';
+try { KEY = sessionStorage.getItem('cs-admin-key') || ''; } catch (e) {}
+let D = null, TARJ = null, vista = 'Resumen';
+const F = { q: '', cli: '', tipo: 'todos', plan: 'todos', pago: 'todos', etapa: 'todos' };
+
+const ICON = {
+  Resumen: '<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 7h6V4h-6z"/>',
+  Clientes: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><path d="M16 4.5a3 3 0 0 1 0 6M18 14.5c1.6.6 2.7 2.4 3 5"/>',
+  'Envíos': '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  Pagos: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/>',
+  Descuentos: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8" r="1.4"/>',
+  Tarjetas: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M15 10c1 .8 1 3.2 0 4M17.5 8.5c2 1.8 2 5.2 0 7"/>'
+};
+const VISTAS = ['Resumen', 'Clientes', 'Envíos', 'Pagos', 'Descuentos', 'Tarjetas'];
+const ETAPAS = [
+  ['por-activar', 'Por activar', 'Lo están armando; falta el pago'],
+  ['activo', 'Listo para enviar', 'Activado, quien recibe aún no lo abre'],
+  ['abierto', 'Abierto', 'Quien recibe ya lo abrió'],
+  ['juegos', 'Jugando', 'Desbloqueó los juegos'],
+  ['deshabilitado', 'Deshabilitado', 'Apagado por quien regala o por ti']
+];
+const etapaTxt = e => (ETAPAS.find(x => x[0] === e) || [e, e])[1];
+const TIPO = { amor: '💞 Pareja', familia: '👨‍👩‍👧 Familia', amistad: '🤝 Amistad' };
+const PLAN = { gratis: 'Digital (QR)', tarjeta: 'Tarjeta NFC', antiguo: 'Antiguo', '': '—' };
+const TEMA = { pasion: 'Pasión', pastel: 'Pastel', noche: 'Noche', vintage: 'Vintage', comics: 'Cómics', navidad: 'Navidad' }, FONDO = { corazones: 'Corazones', coronas: 'Coronas', flores: 'Flores', copas: 'Copas', likes: 'Likes', navidad: 'Navidad' };
+const EST = { carta: 'Carta', cuadro: 'Cuadro', librero: 'Librero', disco: 'Tocadiscos', radio: 'Radio', tv: 'TV', telescopio: 'Telescopio', reloj: 'Reloj', calendario: 'Calendario', consola: 'Consola', ventana: 'Ventana', corazon: 'Corazón' };
+const plata = n => '$' + Math.round(+n || 0).toLocaleString('es-CL');
+const fecha = (s, largo) => s ? new Date(s).toLocaleString('es-CL', largo ? { dateStyle: 'long', timeStyle: 'short' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+const hace = s => { if (!s) return ''; const m = (Date.now() - new Date(s)) / 6e4; return m < 60 ? 'hace ' + Math.max(1, Math.round(m)) + ' min' : m < 1440 ? 'hace ' + Math.round(m / 60) + ' h' : 'hace ' + Math.round(m / 1440) + ' d'; };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').toLocaleLowerCase('es-CL').normalize('NFD').replace(/[̀-ͯ]/g, '');
+const link = c => 'https://consignificado.cl/amor/?r=' + c;
+const wa = (tel, txt) => { const t = String(tel || '').replace(/\D/g, ''); if (!t) return ''; return 'https://wa.me/' + (t.length === 9 ? '56' + t : t) + (txt ? '?text=' + encodeURIComponent(txt) : ''); };
+
+function aviso(t, err) { const a = document.createElement('div'); a.className = 'aviso' + (err ? ' err' : ''); a.textContent = t; document.body.appendChild(a); setTimeout(() => a.remove(), 3200); }
+async function api(op, extra) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ key: KEY, op }, extra || {})) });
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 401) { salir(); throw new Error(j.error || 'Clave incorrecta'); }
+  if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+  return j;
+}
+
+/* ---------- Ingreso ---------- */
+$('#f-login').onsubmit = async e => {
+  e.preventDefault(); KEY = $('#k').value; $('#b-entrar').disabled = true; $('#login-err').textContent = '';
+  try { await api('entrar'); try { sessionStorage.setItem('cs-admin-key', KEY); } catch (e) {} await iniciar(); }
+  catch (err) { $('#login-err').textContent = err.message; }
+  $('#b-entrar').disabled = false;
+};
+function salir() { KEY = ''; try { sessionStorage.removeItem('cs-admin-key'); } catch (e) {} $('#shell').classList.add('oculto'); $('#login').classList.remove('oculto'); }
+$('#salir').onclick = salir;
+$('#recargar').onclick = async () => { $('#recargar').disabled = true; try { await cargar(); TARJ = null; pintar(); aviso('Datos actualizados'); } catch (e) { aviso(e.message, 1); } $('#recargar').disabled = false; };
+
+async function cargar() { D = await api('clientes'); }
+async function iniciar() {
+  $('#login').classList.add('oculto'); $('#shell').classList.remove('oculto');
+  $('#vista').innerHTML = '<div class="panel vacio">Cargando…</div>';
+  try { await cargar(); } catch (e) { $('#vista').innerHTML = '<div class="panel vacio">' + esc(e.message) + '</div>'; return; }
+  const h = decodeURIComponent(location.hash.slice(1)); if (VISTAS.includes(h)) vista = h;
+  pintar();
+}
+window.addEventListener('hashchange', () => { const h = decodeURIComponent(location.hash.slice(1)); if (VISTAS.includes(h) && h !== vista) { vista = h; pintar(); } });
+
+function nav() {
+  const porActivar = D.clientes.filter(c => c.etapa === 'por-activar').length;
+  $('#nav').innerHTML = VISTAS.map(v => '<button data-v="' + v + '" class="' + (v === vista ? 'on' : '') + '"><svg viewBox="0 0 24 24">' + ICON[v] + '</svg><span>' + v + '</span>' + (v === 'Envíos' && porActivar ? '<i class="badge">' + porActivar + '</i>' : '') + '</button>').join('');
+  $('#nav').querySelectorAll('button').forEach(b => b.onclick = () => { vista = b.dataset.v; history.replaceState(null, '', '#' + encodeURIComponent(vista)); pintar(); window.scrollTo(0, 0); });
+}
+function pintar() {
+  nav();
+  const h = new Date().getHours();
+  $('#saludo').textContent = (h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches') + ' · ' + new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#titulo').innerHTML = { Resumen: 'Resumen de <span>regalos</span>', Clientes: 'Clientes', 'Envíos': 'Envíos', Pagos: 'Pagos', Descuentos: 'Precios y descuentos', Tarjetas: 'Tarjetas NFC' }[vista];
+  ({ Resumen: vResumen, Clientes: vClientes, 'Envíos': vEnvios, Pagos: vPagos, Descuentos: vDescuentos, Tarjetas: vTarjetas })[vista]();
+}
+
+/* ---------- Resumen ---------- */
+function vResumen() {
+  const C = D.clientes, act = C.filter(c => c.pagado || (!c.porPagar && c.etapa !== 'deshabilitado')), pag = C.filter(c => c.pagado && !c.manual);
+  const ingresos = pag.reduce((s, c) => s + c.monto, 0), abiertos = C.filter(c => c.abierto).length;
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const dias = Array.from({ length: 14 }, (_, i) => { const d0 = new Date(hoy - (13 - i) * 864e5), d1 = +d0 + 864e5; return { d: d0, n: C.filter(c => { const t = +new Date(c.registrado); return t >= +d0 && t < d1; }).length }; });
+  const max = Math.max(1, ...dias.map(x => x.n));
+  const sem = C.filter(c => Date.now() - new Date(c.registrado) < 7 * 864e5).length;
+  const porAct = C.filter(c => c.etapa === 'por-activar').slice(0, 6);
+  $('#vista').innerHTML = `
+  <div class="metricas">
+    <article><div class="ico a">🎁</div><div><small>Regalos</small><strong>${C.length}</strong><em>+${sem} esta semana</em></div></article>
+    <article><div class="ico c">✓</div><div><small>Activados</small><strong>${act.length}</strong><em>${C.filter(c => c.etapa === 'por-activar').length} por activar</em></div></article>
+    <article><div class="ico b">$</div><div><small>Ingresos Webpay</small><strong>${plata(ingresos)}</strong><em>${pag.length} pago${pag.length === 1 ? '' : 's'}</em></div></article>
+    <article><div class="ico d">💌</div><div><small>Abiertos</small><strong>${abiertos}</strong><em>${C.filter(c => c.juegos).length} jugando</em></div></article>
+  </div>
+  <div class="grid2">
+    <section class="panel"><div class="ptit"><div><h2>Regalos nuevos</h2><p>Registros de los últimos 14 días</p></div></div>
+      <div class="barras">${dias.map(x => `<div><b>${x.n || ''}</b><i class="${x.n ? '' : 'cero'}" style="height:${x.n / max * 100}%"></i><small>${x.d.getDate()}</small></div>`).join('')}</div>
+      <div class="conteos" style="margin:16px 0 0">${Object.keys(TIPO).map(t => `<span>${TIPO[t]} · ${C.filter(c => c.tipo === t).length}</span>`).join('')}<span>🎄 Navidad · ${C.filter(c => c.temporada === 'navidad').length}</span><span>🏝️ Verano · ${C.filter(c => c.temporada === 'verano').length}</span></div>
+    </section>
+    <section class="panel"><div class="ptit"><div><h2>Por activar</h2><p>Lo están armando y aún no pagan</p></div></div>
+      ${porAct.length ? '<ul class="lista-mini">' + porAct.map(c => `<li><div><strong>${esc(c.de)} → ${esc(c.para)}</strong><small>${hace(c.editado)} · ${esc(c.email || 'sin correo')}</small></div><button data-ver="${c.codigo}">Ver</button></li>`).join('') + '</ul>' : '<p class="vacio">Nadie pendiente 🎉</p>'}
+    </section>
+  </div>
+  <section class="panel"><div class="ptit"><div><h2>Últimos movimientos</h2><p>Los regalos editados más recientemente</p></div><button class="btn sec" data-ir="Clientes">Ver todos</button></div>
+    ${tabla(C.slice().sort((a, b) => new Date(b.editado) - new Date(a.editado)).slice(0, 8), false)}
+  </section>`;
+  enlazar();
+}
+
+/* ---------- Clientes ---------- */
+function filtrar() {
+  const q = norm(F.q), cli = norm(F.cli);
+  return D.clientes.filter(c => {
+    if (q && !norm([c.codigo, c.de, c.para, c.email, c.telDe, c.telPara, c.buyOrder].join(' ')).includes(q)) return false;
+    if (cli && !norm(c.de + ' ' + c.para + ' ' + c.email).includes(cli)) return false;
+    if (F.tipo !== 'todos' && c.tipo !== F.tipo) return false;
+    if (F.plan !== 'todos' && (c.plan || '') !== F.plan) return false;
+    if (F.pago !== 'todos' && (F.pago === 'si' ? !c.pagado : c.pagado)) return false;
+    if (F.etapa !== 'todos' && c.etapa !== F.etapa) return false;
+    return true;
+  });
+}
+function tabla(lista, conFiltros) {
+  const sel = (k, ops) => `<select data-f="${k}">${ops.map(([v, t]) => `<option value="${v}"${F[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+  const hayF = F.cli || F.tipo !== 'todos' || F.plan !== 'todos' || F.pago !== 'todos' || F.etapa !== 'todos';
+  return `<div class="tabla-wrap"><table>
+    <thead><tr><th>Cliente</th><th>Tipo</th><th>Plan</th><th>Pago</th><th>Envío</th><th>Registro</th><th></th></tr>
+    ${conFiltros ? `<tr class="filtros"><th><input data-f="cli" value="${esc(F.cli)}" placeholder="Nombre o correo"></th>
+      <th>${sel('tipo', [['todos', 'Todos'], ['amor', 'Pareja'], ['familia', 'Familia'], ['amistad', 'Amistad']])}</th>
+      <th>${sel('plan', [['todos', 'Todos'], ['gratis', 'Digital (QR)'], ['tarjeta', 'Tarjeta NFC'], ['antiguo', 'Antiguo']])}</th>
+      <th>${sel('pago', [['todos', 'Todos'], ['si', 'Pagado'], ['no', 'Sin pago']])}</th>
+      <th>${sel('etapa', [['todos', 'Todas']].concat(ETAPAS.map(e => [e[0], e[1]])))}</th>
+      <th></th><th>${hayF ? '<button class="limpiar" id="limpiar">Limpiar</button>' : ''}</th></tr>` : ''}</thead>
+    <tbody>${lista.map(c => `<tr data-ver="${c.codigo}">
+      <td data-c="cli"><strong>${esc(c.de || '—')} → ${esc(c.para || '—')}</strong><small>${esc(c.email || c.codigo)}</small></td>
+      <td data-c="tipo">${TIPO[c.tipo] || esc(c.tipo)}${c.temporada ? ' · ' + (c.temporada === 'navidad' ? '🎄' : '🏝️') : ''}</td>
+      <td data-c="plan">${PLAN[c.plan] || esc(c.plan)}</td>
+      <td data-c="pago">${c.pagado ? `<span class="chip p-si">${c.manual ? 'Cortesía' : plata(c.monto)}</span>` : c.porPagar ? '<span class="chip p-no">Pendiente</span>' : '<small>No aplica</small>'}</td>
+      <td data-c="etapa"><span class="chip e-${c.etapa}">${etapaTxt(c.etapa)}</span>${c.cabinaNuevas ? ` <span class="chip e-juegos" title="Mensajes de quien recibe sin leer">📞 ${c.cabinaNuevas}</span>` : ''}</td>
+      <td data-c="fecha"><small>${fecha(c.registrado)}</small></td>
+      <td data-c="acc"><div class="acciones-fila"><button data-ver="${c.codigo}" title="Ver detalle"><svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+        ${c.telDe ? `<a href="${wa(c.telDe)}" target="_blank" rel="noopener" title="WhatsApp a ${esc(c.de)}" onclick="event.stopPropagation()"><svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.8z"/></svg></a>` : ''}
+        ${c.email ? `<a href="mailto:${esc(c.email)}" title="Correo" onclick="event.stopPropagation()"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/></svg></a>` : ''}</div></td>
+    </tr>`).join('')}</tbody></table>
+    ${lista.length ? '' : '<div class="vacio">No hay regalos con estos filtros.</div>'}</div>`;
+}
+function vClientes() {
+  const lista = filtrar();
+  $('#vista').innerHTML = `<section class="panel"><div class="ptit"><div><h2>${lista.length} de ${D.clientes.length} regalos</h2><p>Toca una fila para ver todas las opciones que eligió el cliente.</p></div></div>
+    <input class="buscar campo" id="buscar" placeholder="Buscar por nombre, correo, teléfono, código u orden…" value="${esc(F.q)}">
+    <div id="tabla">${tabla(lista, true)}</div></section>`;
+  $('#buscar').oninput = e => { F.q = e.target.value; refrescarTabla(); };
+  enlazarFiltros(); enlazar();
+}
+function refrescarTabla() { const t = $('#tabla'); if (!t) return; t.innerHTML = tabla(filtrar(), true); $('.ptit h2').textContent = filtrar().length + ' de ' + D.clientes.length + ' regalos'; enlazarFiltros(); enlazar(); }
+function enlazarFiltros() {
+  document.querySelectorAll('[data-f]').forEach(el => { el[el.tagName === 'INPUT' ? 'oninput' : 'onchange'] = () => { F[el.dataset.f] = el.value; const foco = el.tagName === 'INPUT' ? el.dataset.f : null; refrescarTabla(); if (foco) { const i = document.querySelector('[data-f="' + foco + '"]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }; });
+  const l = $('#limpiar'); if (l) l.onclick = e => { e.stopPropagation(); Object.assign(F, { cli: '', tipo: 'todos', plan: 'todos', pago: 'todos', etapa: 'todos' }); refrescarTabla(); };
+}
+
+/* ---------- Envíos: tablero por etapa ---------- */
+function vEnvios() {
+  const C = D.clientes;
+  $('#vista').innerHTML = `<section class="panel"><div class="ptit"><div><h2>Estado de cada regalo</h2><p>Desde que lo arman hasta que quien recibe lo abre y juega. Desliza para ver todas las columnas.</p></div></div>
+    <div class="tablero">${ETAPAS.map(([k, t, d]) => { const l = C.filter(c => c.etapa === k).sort((a, b) => new Date(b.editado) - new Date(a.editado));
+      return `<div class="col"><h3>${t} <span class="chip e-${k}">${l.length}</span></h3><p>${d}</p>${l.slice(0, 40).map(c => `<div class="card" data-ver="${c.codigo}">
+        <strong>${esc(c.de)} → ${esc(c.para)}</strong><small>${TIPO[c.tipo] || ''} · ${PLAN[c.plan] || ''}</small><small>${k === 'abierto' || k === 'juegos' ? 'Abierto ' + hace(c.abierto) : 'Editado ' + hace(c.editado)}</small>
+        <div class="fila">${k === 'activo' && c.telDe ? `<a href="${wa(c.telDe, '¡Hola ' + c.de + '! Tu regalo para ' + c.para + ' ya está activo 🎁. Este es el link para enviárselo: ' + link(c.codigo))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Recordar envío</a>` : ''}
+        ${k === 'por-activar' && c.telDe ? `<a href="${wa(c.telDe, '¡Hola ' + c.de + '! Vimos que estás armando el regalo para ' + c.para + '. ¿Te podemos ayudar con algo? 🎁')}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Ofrecer ayuda</a>` : ''}
+        <button data-copiar="${c.codigo}">Copiar link</button></div></div>`).join('')}${l.length > 40 ? `<p>y ${l.length - 40} más…</p>` : ''}</div>`; }).join('')}</div>
+    <p class="nota-sec">Los botones de WhatsApp abren el chat con un mensaje escrito; tú decides si lo envías.</p></section>
+    <section class="panel" id="envio-tarjetas"><div class="ptit"><div><h2>Tarjetas NFC</h2><p>Tarjetas físicas: fabricadas → activadas (vendidas) → registradas por el cliente.</p></div><a class="btn sec" href="/amor/tarjetas.html" style="display:inline-flex;align-items:center;text-decoration:none">Abrir panel de tarjetas</a></div><div class="vacio">Cargando tarjetas…</div></section>`;
+  enlazar(); tarjetasResumen();
+}
+async function tarjetasResumen() {
+  const caja = $('#envio-tarjetas'); if (!caja) return;
+  try { if (!TARJ) TARJ = (await api('tarjetas')).tarjetas || []; } catch (e) { caja.querySelector('.vacio').textContent = e.message; return; }
+  const fis = TARJ.filter(t => t.lote !== 'Gratis (QR)'), cnt = k => fis.filter(t => t.estado === k).length;
+  const vend = fis.filter(t => t.estado === 'activa' || t.estado === 'registrada').sort((a, b) => new Date(b.activada_at || 0) - new Date(a.activada_at || 0)).slice(0, 12);
+  caja.querySelector('.vacio').outerHTML = `<div class="conteos"><span>🏭 Fabricadas · ${cnt('fabricada')}</span><span>📦 Vendidas sin registrar · ${cnt('activa')}</span><span>✅ Registradas · ${cnt('registrada')}</span><span>⛔ Anuladas · ${cnt('anulada')}</span></div>
+    ${vend.length ? `<ul class="lista-mini">${vend.map(t => `<li><div><strong>${esc(t.codigo)} · ${esc(t.lote)}</strong><small>${t.estado === 'registrada' ? 'Registrada ' + hace(t.registrada_at) : 'Vendida ' + hace(t.activada_at) + ', aún sin registrar'}${t.nota ? ' · ' + esc(t.nota) : ''}</small></div>${t.estado === 'registrada' ? `<button data-ver="${esc(t.codigo)}">Ver regalo</button>` : ''}</li>`).join('')}</ul>` : '<p class="vacio">Aún no hay tarjetas vendidas.</p>'}`;
+  enlazar();
+}
+
+/* ---------- Pagos ---------- */
+function vPagos() {
+  const P = D.clientes.filter(c => c.pagado).sort((a, b) => new Date(b.pagoAt) - new Date(a.pagoAt));
+  const web = P.filter(c => !c.manual), total = web.reduce((s, c) => s + c.monto, 0), conDesc = web.filter(c => c.descuento).length;
+  const pend = D.clientes.filter(c => c.porPagar && c.intentos);
+  $('#vista').innerHTML = `<div class="metricas">
+    <article><div class="ico b">$</div><div><small>Total cobrado</small><strong>${plata(total)}</strong><em>Webpay</em></div></article>
+    <article><div class="ico c">✓</div><div><small>Pagos aprobados</small><strong>${web.length}</strong><em>${conDesc} con código</em></div></article>
+    <article><div class="ico a">🎀</div><div><small>Cortesías</small><strong>${P.length - web.length}</strong><em>activados a mano</em></div></article>
+    <article><div class="ico d">⏳</div><div><small>Intentaron pagar</small><strong>${pend.length}</strong><em>sin aprobar aún</em></div></article></div>
+  <section class="panel"><div class="ptit"><div><h2>Pagos</h2><p>Cobros a través de ${D.modo === 'puente' ? 'Webpay (puente de Galletísima, órdenes CS-)' : D.modo === 'propio' ? 'Webpay (comercio propio)' : 'Webpay de pruebas (integración)'}.</p></div></div>
+    <div class="tabla-wrap"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Orden</th><th>Código</th><th>Monto</th></tr></thead>
+    <tbody>${P.map(c => `<tr data-ver="${c.codigo}"><td data-c="fecha"><small>${fecha(c.pagoAt)}</small></td><td data-c="cli"><strong>${esc(c.de)} → ${esc(c.para)}</strong><small>${esc(c.email)}</small></td>
+      <td><small>${c.manual ? 'Cortesía' + (c.nota ? ': ' + esc(c.nota) : '') : esc(c.buyOrder)}</small></td><td>${c.descuento ? `<span class="chip e-por-activar">${esc(c.descuento)}</span>` : '<small>—</small>'}</td><td data-c="etapa"><strong>${plata(c.monto)}</strong></td></tr>`).join('')}</tbody></table>
+    ${P.length ? '' : '<div class="vacio">Aún no hay pagos.</div>'}</div></section>
+  ${pend.length ? `<section class="panel"><div class="ptit"><div><h2>Intentaron pagar y no terminaron</h2><p>Abrieron Webpay pero el pago no se aprobó (rechazo, anulación o abandono).</p></div></div><ul class="lista-mini">${pend.map(c => `<li><div><strong>${esc(c.de)} → ${esc(c.para)}</strong><small>${c.intentos} intento${c.intentos === 1 ? '' : 's'} · ${esc(c.email)}</small></div><button data-ver="${c.codigo}">Ver</button></li>`).join('')}</ul></section>` : ''}`;
+  enlazar();
+}
+
+/* ---------- Precios y descuentos ---------- */
+function vDescuentos() {
+  const pr = D.precio, usos = {};
+  D.clientes.forEach(c => { if (c.descuento) { const k = c.descuento.toUpperCase(); usos[k] = (usos[k] || 0) + 1; } });
+  const vence = s => new Date(s).toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
+  $('#vista').innerHTML = `<section class="panel"><div class="ptit"><div><h2>Precio actual</h2><p>Lo que paga hoy quien activa un regalo digital.</p></div></div>
+    <div class="precios"><div class="bloque"><small class="t">PRECIO NORMAL</small><strong>${plata(D.normal)}</strong></div>
+    <div class="bloque"><small class="t">${D.oferta ? esc(D.oferta.nombre).toUpperCase() : 'OFERTA'}</small><strong>${D.oferta ? plata(D.oferta.precio) : '—'}</strong><span>${D.oferta ? 'Hasta el ' + vence(D.oferta.hasta) : ''}</span></div>
+    <div class="bloque"><small class="t">SE COBRA HOY</small><strong style="color:var(--amb-t)">${plata(pr.monto)}</strong></div></div></section>
+  <section class="panel"><div class="ptit"><div><h2>Códigos de descuento</h2><p>Quien regala los escribe en "¿Tienes un código de descuento?" antes de pagar.</p></div></div>
+    <div class="tabla-wrap"><table><thead><tr><th>Nombre</th><th>Efecto</th><th>Vence</th><th>Estado</th></tr></thead><tbody>
+    ${D.descuentos.map(x => `<tr><td data-c="cli"><strong>${esc(x.nombre)}</strong></td><td>${x.tipo === 'final' ? 'Precio final ' + plata(x.valor) : x.tipo === 'pct' ? x.valor + '% menos' : plata(x.valor) + ' menos'}</td><td><small>${x.hasta ? vence(x.hasta) : 'Sin vencimiento'}</small></td><td data-c="etapa">${!x.hasta || new Date(x.hasta) > new Date() ? '<span class="chip p-si">Vigente</span>' : '<span class="chip p-no">Vencido</span>'}</td></tr>`).join('')}</tbody></table></div>
+    <p class="nota-sec">Por seguridad, los códigos se guardan cifrados en el sitio: aquí se ve su nombre, no el código. Para crear, cambiar o borrar uno, pídeselo a Claude.</p></section>
+  <section class="panel"><div class="ptit"><div><h2>Códigos usados</h2><p>Pagos aprobados con cada código.</p></div></div>
+    ${Object.keys(usos).length ? '<div class="conteos">' + Object.keys(usos).map(k => `<span>🏷️ ${esc(k)} · ${usos[k]} uso${usos[k] === 1 ? '' : 's'}</span>`).join('') + '</div>' : '<p class="vacio">Todavía nadie ha pagado con un código.</p>'}</section>`;
+}
+
+/* ---------- Tarjetas ---------- */
+function vTarjetas() {
+  $('#vista').innerHTML = `<section class="panel" id="envio-tarjetas"><div class="ptit"><div><h2>Tarjetas NFC</h2><p>Para fabricar códigos, imprimir QR y marcar tarjetas como vendidas usa el panel de tarjetas.</p></div><a class="btn" href="/amor/tarjetas.html" style="display:inline-flex;align-items:center;text-decoration:none">Abrir panel de tarjetas</a></div><div class="vacio">Cargando tarjetas…</div></section>`;
+  tarjetasResumen();
+}
+
+/* ---------- Detalle de un cliente ---------- */
+function enlazar() {
+  document.querySelectorAll('[data-ver]').forEach(el => el.onclick = e => { e.stopPropagation(); abrir(el.dataset.ver); });
+  document.querySelectorAll('[data-ir]').forEach(el => el.onclick = () => { vista = el.dataset.ir; history.replaceState(null, '', '#' + encodeURIComponent(vista)); pintar(); });
+  document.querySelectorAll('[data-copiar]').forEach(el => el.onclick = e => { e.stopPropagation(); copiar(link(el.dataset.copiar)); });
+}
+function copiar(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => aviso('Link copiado'), () => prompt('Copia el link:', t)); }
+function cerrar() { $('#capa').innerHTML = ''; document.body.style.overflow = ''; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+async function abrir(codigo) {
+  document.body.style.overflow = 'hidden';
+  $('#capa').innerHTML = '<div class="capa"><section class="modal"><header><div><small>CARGANDO</small><h2>' + esc(codigo) + '</h2></div><button class="cerrar">×</button></header><div class="cuerpo vacio">Cargando…</div></section></div>';
+  $('#capa .cerrar').onclick = cerrar; $('#capa .capa').onmousedown = e => { if (e.target === e.currentTarget) cerrar(); };
+  try { const j = await api('cliente', { codigo }); detalle(j.cliente); } catch (e) { $('#capa .cuerpo').textContent = e.message; }
+}
+function detalle(c) {
+  const d = c.datos || {}, n = c.contenido, pv = c.priv;
+  const roles = c.tipo === 'familia' && (c.rolDe || c.rolPara) ? `<span>${esc(c.rolDe)} → ${esc(c.rolPara)}</span>` : '';
+  const pre = c.juegosDatos.preguntas;
+  const cab = c.cabinaItems.map(x => `<li><span class="k">${x.k === 'voz' ? '🎙️' : x.k === 'foto' ? '📷' : '✉️'}</span><div><strong>${x.k === 'voz' ? 'Mensaje de voz' : x.k === 'foto' ? 'Foto' : 'Carta'}${x.visto ? '' : ' · <span class="chip e-por-activar">sin leer</span>'}</strong><small>${fecha(x.at)}</small>${x.t ? `<div>${esc(x.t)}</div>` : ''}${x.k === 'voz' && x.url ? `<audio controls preload="none" src="${esc(x.url)}"></audio>` : ''}${x.k === 'foto' && x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener"><img src="${esc(x.url)}" alt="" loading="lazy"></a>` : ''}</div></li>`).join('');
+  $('#capa').innerHTML = `<div class="capa"><section class="modal" role="dialog" aria-modal="true">
+    <header><div><small>REGALO · ${esc(c.codigo)}</small><h2>${esc(c.de)} → ${esc(c.para)}</h2></div><button class="cerrar" aria-label="Cerrar">×</button></header>
+    <div class="cuerpo">
+      <div class="bloques">
+        <div class="bloque"><small class="t">QUIEN REGALA</small><strong>${esc(c.de || '—')}</strong>${c.email ? `<span><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></span>` : '<span>Sin correo</span>'}${c.telDe ? `<span><a href="${wa(c.telDe)}" target="_blank" rel="noopener">${esc(c.telDe)} · WhatsApp</a></span>` : '<span>Sin teléfono</span>'}</div>
+        <div class="bloque"><small class="t">QUIEN RECIBE</small><strong>${esc(c.para || '—')}</strong>${c.telPara ? `<span><a href="${wa(c.telPara)}" target="_blank" rel="noopener">${esc(c.telPara)} · WhatsApp</a></span>` : '<span>Sin teléfono</span>'}<span>${pv.paraClave ? '🔒 Le puso contraseña' + (pv.emailPara ? ' (' + esc(pv.emailPara) + ')' : '') : 'Sin contraseña'}</span></div>
+        <div class="bloque"><small class="t">ESTADO</small><strong><span class="chip e-${c.etapa}">${etapaTxt(c.etapa)}</span></strong><span>${c.pagado ? (c.manual ? 'Activado como cortesía' : 'Pagó ' + plata(c.monto) + (c.descuento ? ' con ' + esc(c.descuento) : '')) + ' · ' + fecha(c.pagoAt) : c.porPagar ? 'Falta pagar' : 'No requiere pago'}</span>${c.abierto ? `<span>Abierto ${hace(c.abierto)}</span>` : ''}</div>
+        <div class="bloque"><small class="t">REGALO</small><strong>${TIPO[c.tipo] || esc(c.tipo)}</strong>${roles}<span>${PLAN[c.plan] || esc(c.plan)}${c.temporada ? ' · ' + (c.temporada === 'navidad' ? '🎄 Navidad' : '🏝️ Verano') : ''}</span><span>Tema: ${esc(TEMA[d.tema] || d.tema || '—')} · Fondo: ${esc(FONDO[d.fondo] || d.fondo || '—')}</span></div>
+        <div class="bloque"><small class="t">FECHAS</small><span>Registro: ${fecha(c.registrado, 1)}</span><span>Última edición: ${fecha(c.editado, 1)}</span>${d.fecha ? `<span>Fecha especial: ${esc(d.fecha)}</span>` : ''}<span>Términos: ${esc(pv.terminos || '—')}</span></div>
+        <div class="bloque"><small class="t">LINK DEL REGALO</small><span><a href="${link(c.codigo)}" target="_blank" rel="noopener">${esc(c.codigo)}</a></span><span>${(c.peso / 1048576).toFixed(1)} MB de archivos</span><span>${c.avisos} aviso${c.avisos === 1 ? '' : 's'} push activo${c.avisos === 1 ? '' : 's'}</span></div>
+      </div>
+      <div class="sec"><h3>Estaciones del cuarto · ${c.estaciones}/${c.totalEstaciones} visibles</h3><div class="est-chips">${c.estacionesDetalle.map(e => `<span class="${e.visible ? '' : 'off'}">${EST[e.id] || e.id}</span>`).join('')}</div></div>
+      <div class="sec"><h3>Contenido que cargó</h3><div class="nums">
+        <div><b>${n.fotos}</b><small>Fotos</small></div><div><b>${n.canciones}</b><small>Canciones</small></div><div><b>${n.cartas}</b><small>Cartas</small></div>
+        <div><b>${n.razones}</b><small>Razones</small></div><div><b>${n.citas}</b><small>Citas / planes</small></div><div><b>${n.mensajes}</b><small>Mensajes</small></div>
+        <div><b>${n.preguntas}</b><small>Preguntas</small></div><div><b>${n.historia}</b><small>Hitos historia</small></div><div><b>${n.video ? 'Sí' : 'No'}</b><small>Video</small></div><div><b>${n.voz ? 'Sí' : 'No'}</b><small>Voz</small></div>
+        ${d.cielo && d.cielo.ciudad ? `<div><b style="font-size:15px">${esc(d.cielo.ciudad)}</b><small>Cielo estrellado</small></div>` : ''}</div></div>
+      <div class="sec"><h3>Juegos</h3><div class="nums">
+        <div><b>${c.juegos ? 'Sí' : 'No'}</b><small>Juegos desbloqueados</small></div><div><b>${pre ? Object.keys(pre).length : 0}</b><small>Rondas de preguntas</small></div>
+        <div><b>${c.juegosDatos.prefieres}</b><small>¿Qué preferirías?</small></div><div><b>${c.juegosDatos.records ? Object.keys(c.juegosDatos.records).length : 0}</b><small>Récords</small></div><div><b>${c.juegosDatos.mascota ? 'Sí' : 'No'}</b><small>Mascota</small></div></div></div>
+      <div class="sec"><h3>Cabina telefónica · ${c.cabina} mensaje${c.cabina === 1 ? '' : 's'} de quien recibe</h3>${cab ? '<ul class="cab">' + cab + '</ul>' : '<p class="nota-sec">Aún no hay mensajes.</p>'}</div>
+      ${pv.pagos.length ? `<div class="sec"><h3>Intentos de pago</h3><div class="tabla-wrap"><table class="pagos"><thead><tr><th>Fecha</th><th>Orden</th><th>Código</th><th>Monto</th><th>Estado</th></tr></thead><tbody>${pv.pagos.slice().reverse().map(p => `<tr><td><small>${fecha(p.at)}</small></td><td><small>${esc(p.buyOrder)}</small></td><td><small>${esc(p.codigo || '—')}</small></td><td>${plata(p.monto)}</td><td><small>${pv.pago && pv.pago.buyOrder === p.buyOrder ? '✅ Aprobado' : esc(p.estado)}</small></td></tr>`).join('')}</tbody></table></div></div>` : ''}
+      <div class="sec"><h3>Acciones</h3><div class="acciones">
+        <button class="btn sec" id="a-copiar">Copiar link</button>
+        ${c.telDe ? `<a class="btn sec" href="${wa(c.telDe, '¡Hola ' + c.de + '! Te escribimos de ConSignificado.cl por tu regalo para ' + c.para + ' 🎁')}" target="_blank" rel="noopener">WhatsApp a ${esc(c.de)}</a>` : ''}
+        ${c.porPagar ? '<button class="btn" id="a-activar">Activar sin cobro</button>' : ''}
+        ${pv.paraClave ? '<button class="btn sec" id="a-clave">Quitar contraseña de quien recibe</button>' : ''}
+        <button class="btn ${c.off ? '' : 'peligro'}" id="a-off">${c.off ? 'Volver a habilitar' : 'Deshabilitar regalo'}</button>
+      </div><p class="nota-sec">"Activar sin cobro" sirve para cortesías o pagos por transferencia: el regalo queda activo y el pago se anota como $0.</p></div>
+      <div class="sec"><details class="json"><summary>Ver todos los datos del regalo</summary><pre>${esc(JSON.stringify(d, null, 2))}</pre></details></div>
+    </div></section></div>`;
+  $('#capa .cerrar').onclick = cerrar; $('#capa .capa').onmousedown = e => { if (e.target === e.currentTarget) cerrar(); };
+  $('#a-copiar').onclick = () => copiar(link(c.codigo));
+  const accion = async (op, extra, ok) => { try { const j = await api(op, Object.assign({ codigo: c.codigo }, extra)); aviso(ok); if (j.cliente) detalle(j.cliente); await cargar(); pintar(); } catch (e) { aviso(e.message, 1); } };
+  if ($('#a-activar')) $('#a-activar').onclick = () => { const nota = prompt('Activar el regalo de ' + c.de + ' para ' + c.para + ' sin cobro.\nNota (opcional, ej. "pagó por transferencia"):', ''); if (nota === null) return; accion('activar', { nota }, 'Regalo activado'); };
+  if ($('#a-clave')) $('#a-clave').onclick = () => { if (confirm('¿Quitar la contraseña que puso ' + c.para + '? Podrá entrar con el link sin clave y ponerse una nueva.')) accion('quitarClavePara', {}, 'Contraseña quitada'); };
+  $('#a-off').onclick = () => { if (c.off || confirm('¿Deshabilitar el regalo de ' + c.de + '? ' + c.para + ' verá que no está disponible hasta que lo vuelvas a habilitar.')) accion('habilitar', { off: !c.off }, c.off ? 'Regalo habilitado' : 'Regalo deshabilitado'); };
+}
+
+if (KEY) iniciar().catch(() => salir());
+})();
+</script>
+</body>
+</html>

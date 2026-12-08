@@ -78,4 +78,4 @@ const retorno = req => {
   const proto = /^localhost|^127\./.test(h) ? "http" : "https";
   return proto + "://" + h + "/api/pago";
 };
-module.exports = { PRODUCCION, MODO, precio, transaccion, crear, confirmar, nuevaOrden, porPagar, retorno };
+module.exports = { PRODUCCION, MODO, PRECIO_NORMAL, OFERTA, descuentos: () => DESCUENTOS.map(({ h, ...x }) => x), precio, transaccion, crear, confirmar, nuevaOrden, porPagar, retorno };
