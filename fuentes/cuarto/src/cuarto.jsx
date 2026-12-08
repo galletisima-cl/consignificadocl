@@ -109,13 +109,12 @@ const barajar = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).
 function Corazon({ G, desbloqueado, onListo }) {
   const [qi, setQi] = useState(0); const [msg, setMsg] = useState(''); const [mal, setMal] = useState(-1);
   const ops = React.useMemo(() => desbloqueado || !G.qs[qi] ? [] : barajar(G.qs[qi].ops), [qi, desbloqueado]);
-  const R = regaloDe(G.sentido, fechaSentido(G));
+  const R = regaloDe(G.sentido, fechaSentido(G), G.tipo);
   if (desbloqueado) return (<>
     {R && <div className="sentido-tarjeta">
       <span className="sentido-e" aria-hidden>{R.e}</span>
       <p className="nota-chica">{G.de ? G.de + ' eligió para ti' : 'Elegido para ti'}</p>
       <p className="saludo">{R.n}</p>
-      {R.o && <p className="sentido-o">{R.o}</p>}
       {R.trad && <p className="nota-chica sentido-trad">Según la tradición</p>}
       <p className="sentido-s">{R.s}</p>
       {G.sentido.nota && <p className="manuscrita sentido-nota">«{G.sentido.nota}»</p>}
@@ -481,7 +480,7 @@ function App({ G }) {
   /* si la página queda en segundo plano (otra app, pantalla bloqueada), el recorrido se detiene: las animaciones no corren ahí y quedarían a medias */
   useEffect(() => { const v = () => { if (document.hidden && esc.current && esc.current.enRecorrido()) detenerTour(); }; document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v); }, []);
   /* 8 dic: con regalo con significado, el corazón se abre (se parte en dos y sube el regalo) y después aparece su tarjeta */
-  const hayRegalo = !!regaloDe(G.sentido, fechaSentido(G));
+  const hayRegalo = !!regaloDe(G.sentido, fechaSentido(G), G.tipo);
   const abriendo = useRef(false);
   const abrirCorazon = () => {
     const e = esc.current; if (!e) return;
