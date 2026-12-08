@@ -18,6 +18,9 @@
     t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s)
   }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
 
+  // Sin detección automática (clics, formularios ni coincidencia avanzada automática):
+  // los términos prometen que nunca se envían nombre, correo ni teléfono.
+  fbq('set', 'autoConfig', false, ID);
   fbq('init', ID);
   fbq('track', 'PageView');
 
