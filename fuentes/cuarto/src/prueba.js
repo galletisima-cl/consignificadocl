@@ -50,7 +50,9 @@ async function atender(url, opt) {
   const e = estado();
   if (metodo === 'GET') {
     const de = !!(opt && opt.headers && (opt.headers['X-Sesion'] || opt.headers['x-sesion']));
-    if (u.searchParams.get('id')) return resp({ id: PRUEBA_ID, slug: PRUEBA, datos: await conUrls(publico(e.datos)), base: '', perfil: { email: '', off: false, conClave: true, paraClave: false } });
+    if (u.searchParams.get('id')) return resp({ id: PRUEBA_ID, slug: PRUEBA, datos: await conUrls(publico(e.datos)), base: '', perfil: { email: '', off: false, conClave: true, paraClave: false },
+      /* 8 dic: en el modo prueba el pago se simula (no pasa por Webpay) */
+      pago: { necesita: !e.pagado, pagado: !!e.pagado }, precio: Date.now() <= Date.parse('2026-12-31T23:59:59-03:00') ? { monto: 4990, normal: 24990, oferta: { nombre: 'Oferta de Navidad', hasta: '2026-12-31T23:59:59-03:00' } } : { monto: 24990, normal: 24990, oferta: null } });
     const ab = e.abierto;
     return resp({ slug: PRUEBA, datos: await conUrls(publico(e.datos)), base: '', soy: de ? 'de' : null, protegido: false, abierto: !!ab, juegos: !!(ab && ab.juegos), cabina: !!(ab && ab.cabina), nuevas: de ? e.cabina.filter(x => !x.visto).length : undefined });
   }
@@ -108,6 +110,7 @@ async function atender(url, opt) {
       }
       e.datos._prefieres = lista; escribir(e); return resp({ lista });
     }
+    case 'pago': e.pagado = true; escribir(e); return resp({ simulado: true });
     default: return resp({ ok: true });
   }
 }

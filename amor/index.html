@@ -704,8 +704,8 @@ body[data-tema=navidad] h1,body[data-tema=navidad] h2{color:#ffe7a8}
   <section class="sec">
     <h2>Guardar y compartir</h2>
     <div id="sinGuardar">
-      <p class="hint">Crea tu regalo gratis: lo compartes con un <b>código QR</b> o un link, sin necesidad de tarjeta.</p>
-      <a class="btn pri" id="btnGratis" href="/amor/?gratis=1" style="width:100%;justify-content:center">🎁 Crear mi regalo gratis</a>
+      <p class="hint">Ármalo gratis y actívalo con un pago único para compartirlo con un <b>código QR</b> o un link, sin necesidad de tarjeta.</p>
+      <a class="btn pri" id="btnGratis" href="/amor/?gratis=1" style="width:100%;justify-content:center">🎁 Crear mi regalo</a>
       <p class="hint" style="margin-top:18px">¿Tienes una tarjeta? Acércala al celular o escribe el código que viene con ella.</p>
       <form class="cuad-add" id="fCodigoForm"><input type="text" id="fCodigo" placeholder="Código de la tarjeta" autocapitalize="off" aria-label="Código de la tarjeta"><button class="pri">Registrar</button></form>
       <p class="note" id="saveMsg"></p>
@@ -1638,7 +1638,7 @@ function vistaRegistro(codigo){
   const gratis=!codigo;
   document.body.dataset.tema='portada';document.body.classList.add('sin-figs');{const mk=document.getElementById('marca');if(mk)mk.textContent='ConSignificado'}
   $('#regalo').innerHTML=`<main class="wrap reg"><div class="lead"><p class="script" style="font-size:30px;margin:0">¡Hola!</p>${gratis
-    ?`<h1 style="margin:.1em 0">Crea tu regalo gratis</h1><p class="hint">Arma tu regalo y compártelo con un código QR o un link. No necesitas tarjeta.</p>`
+    ?`<h1 style="margin:.1em 0">Crea tu regalo</h1><p class="hint">Ármalo gratis con la vista previa. Para que lo pueda abrir, lo activas con un pago único (oferta de Navidad: $4.990). No necesitas tarjeta.</p>`
     :`<h1 style="margin:.1em 0">Esta tarjeta todavía no tiene regalo</h1><p class="hint">Si tú la vas a regalar, regístrala y arma tu regalo. Quien la reciba verá el regalo al acercar su celular.</p><p class="note">Tarjeta <b>${esc(codigo)}</b></p>`}</div>
   <form id="regForm">
   <section class="sec para-quien"><h2>¿Para quién puede ser?</h2><p class="hint">Tu regalo puede ser para <b>tu pareja</b>, para <b>alguien de tu familia</b> (mamá, papá, hijo o hija) o para <b>un amigo o amiga</b>. No tienes que elegirlo ahora: lo escoges después en el editor, y el regalo se adapta con sus propios colores, textos e ideas.</p></section>
@@ -1653,7 +1653,7 @@ function vistaRegistro(codigo){
     <div class="row"><div><label for="rPass">Contraseña (mínimo 6)</label><input id="rPass" type="password" required minlength="6" autocomplete="new-password"></div>
     <div><label for="rPass2">Repítela</label><input id="rPass2" type="password" required minlength="6" autocomplete="new-password"></div></div>
     <div class="sw acepto"><input type="checkbox" id="rAcepto" required><label for="rAcepto">Leí y acepto los <a href="/amor/terminos.html" target="_blank" rel="noopener">Términos y la Política de privacidad</a></label></div>
-    <button class="pri" style="margin-top:16px;width:100%">${gratis?'Crear mi regalo gratis':'Registrar tarjeta y armar mi regalo'}</button><p class="note" id="regMsg" aria-live="polite"></p></section>
+    <button class="pri" style="margin-top:16px;width:100%">${gratis?'Crear mi regalo':'Registrar tarjeta y armar mi regalo'}</button><p class="note" id="regMsg" aria-live="polite"></p></section>
   </form></main>`;
   /* 3 dic: el tipo ya no se elige aquí (solo se explica para quién puede ser); parte como Amor y se cambia en el editor (lámina "Para quién es") */
   const RT={tipo:'amor',rolDe:'',rolPara:''};

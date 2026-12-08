@@ -720,6 +720,7 @@ function App({ G }) {
   );
 }
 function Cargador() {
+  const [prep, setPrep] = useState(null);
   const [G, setG] = useState(null);
   const [error, setError] = useState('');
   const [ver, setVer] = useState(0);
@@ -737,6 +738,7 @@ function Cargador() {
     fetch('/api/regalo?r=' + encodeURIComponent(slug), ses ? { headers: { 'X-Sesion': ses } } : {})
       .then(r => r.json().then(j => ({ ok: r.ok, j })))
       .then(({ ok, j }) => {
+        if (ok && j.porPagar) { setPrep(j); return; } /* 8 dic: aún sin activar (falta el pago de quien regala) */
         if (!ok || j.bloqueado || j.off || j.tarjeta || j.registro === false || !j.datos) { location.replace('/amor/?r=' + encodeURIComponent(slug) + '&v=1'); return; }
         /* 7 dic: quien regala no ve el regalo final (solo la vista previa del editor): con su sesión se va al editor */
         if (j.soy === 'de') { location.replace('/amor/crear/' + (location.hash === '#cabina' || location.hash === '#respuestas' ? '#respuestas' : /^#juego/.test(location.hash) ? '#juegos' : '')); return; }
@@ -745,6 +747,15 @@ function Cargador() {
       })
       .catch(() => setError('No se pudo abrir el regalo. Revisa tu conexión.'));
   }, []);
+  if (prep) return (
+    <div className="preparando">
+      <motion.div className="prep-caja" initial={{ opacity: 0, y: 20, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 150, damping: 18 }}>
+        <motion.span className="prep-regalo" aria-hidden="true" animate={{ rotate: [0, -6, 6, -4, 0], y: [0, -6, 0] }} transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 1.6 }}>🎁</motion.span>
+        <p className="mano">Hola{prep.para ? ', ' + prep.para : ''}</p>
+        <h1>{prep.de || 'Alguien'} todavía está terminando tu regalo</h1>
+        <p>Está casi listo. Vuelve a abrir este mismo link en un rato.</p>
+      </motion.div>
+    </div>);
   if (error) return <div className="cargando"><span className="mano">{error}</span></div>;
   if (!G) return SIN_INTRO ? <div className="cargando"><span className="mano">{new URLSearchParams(location.search).get('vista') ? 'Preparando la vista previa…' : 'Preparando el rincón…'}</span></div> : <Llegada listo={false} onFin={() => {}} />;
   return <>{G.vista && <div className="marca-agua" aria-hidden />}<App key={ver} G={G} /></>;

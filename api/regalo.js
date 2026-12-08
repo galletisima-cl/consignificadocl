@@ -1,4 +1,4 @@
-// Guarda y entrega los regalos de amor (todavía sin cobro).
+// Guarda y entrega los regalos de amor. Los gratuitos (QR) nuevos se activan pagando con Webpay (ver _webpay.js y pago.js).
 // Cada tarjeta NFC lleva el link /amor/?r=CODIGO. El código es el "slug" del regalo.
 //   GET  /api/regalo?r=CODIGO        → regalo público (lo que ve quien recibe)
 //                                      { registro:false } si la tarjeta aún no se registra
@@ -23,6 +23,8 @@
 //   POST {accion:"push", r, s?, op:"alta", sub, quien} | {op:"baja", ep} → avisos (notificaciones) en este celular
 //   POST {accion:"cabina", r, s?, op:"subir"|"enviar"|"leer"|"visto", ...} → cabina telefónica del cuarto: quien recibe le manda a quien regala
 //        una carta, un mensaje de voz o una foto (datos._cabina; archivos en resp/ID/ del bucket, fuera de la cuota del regalo)
+//   GET  /api/regalo?precio=1 → precio vigente {monto, normal, oferta}
+//   POST {accion:"pago", id, token} → inicia el pago con Webpay para activar el regalo ({url, token}: el navegador envía token_ws a url)
 //   GET  /api/regalo?vapid=1 → llave pública para las notificaciones · GET ?manifest=CODIGO → manifest de la app de ese regalo
 // Avisos: inmediatos (mensaje de la mascota, lista para evolucionar, idea nueva en el cuaderno) y programados
 // (la mascota calcula cuándo va a tener hambre, caca, etc. y los manda en "avisos"; /api/avisos los envía cada 10 min).
@@ -33,6 +35,7 @@
 // Requiere SUPABASE_URL y SUPABASE_SERVICE_KEY (las mismas de /api/track).
 const crypto = require("crypto");
 const PUSH = require("./_push");
+const W = require("./_webpay");
 
 const URL_ = String(process.env.SUPABASE_URL || "").trim().replace(/\/rest\/v1\/?$/, "").replace(/\/+$/, "");
 const KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -313,6 +316,7 @@ module.exports = async (req, res) => {
     if (req.method === "GET") {
       const q = req.query || {};
       if (q.ping) { res.status(200).json({ ok: true, tarjetas: !!ADMIN }); return; } // tarjetas: solo se registran las fabricadas y activadas
+      if (q.precio) { res.status(200).json(W.precio()); return; }
       if (q.vapid) { res.status(200).json({ publica: PUSH.llaves().publica }); return; }
       if (q.manifest != null) {
         // Manifest de la app instalable: una app por regalo, que abre ese regalo
@@ -352,6 +356,8 @@ module.exports = async (req, res) => {
         const d = row.datos || {};
         if (d._priv && d._priv.off) { res.status(200).json({ off: true, slug: row.slug, de: d.de || "" }); return; }
         const soy = quienEs(row, (req.headers || {})["x-sesion"]);
+        /* sin pagar: quien recibe ve "lo están preparando"; quien regala sigue entrando (el cuarto lo manda al editor) */
+        if (W.porPagar(d) && soy !== "de") { const t = tipoDe(d); res.status(200).json({ porPagar: true, slug: row.slug, de: d.de || "", para: d.para || "", tipo: t.tipo }); return; }
         if (protegido(d) && !soy) {
           // Con contraseña de quien recibe: solo lo justo para la pantalla del candado
           const t = tipoDe(d);
@@ -367,7 +373,8 @@ module.exports = async (req, res) => {
       if (!row) { res.status(401).json({ error: "El link de edición no es válido" }); return; }
       const pv = (row.datos && row.datos._priv) || {};
       res.status(200).json({ id: row.id, slug: row.slug, datos: publico(row.datos), base,
-        perfil: { email: pv.email || "", off: !!pv.off, conClave: String(row.token_hash).startsWith("scrypt$"), paraClave: !!pv.passPara } });
+        perfil: { email: pv.email || "", off: !!pv.off, conClave: String(row.token_hash).startsWith("scrypt$"), paraClave: !!pv.passPara },
+        pago: { necesita: W.porPagar(row.datos), pagado: !!pv.pago, at: pv.pago ? pv.pago.at : null, monto: pv.pago ? pv.pago.monto : null }, precio: W.precio() });
       return;
     }
 
@@ -450,6 +457,26 @@ module.exports = async (req, res) => {
         res.status(200).json({ ok: true, codigo: cod, nuevo: true }); return;
       }
       res.status(400).json({ error: "Acción no válida" }); return;
+    }
+
+    /* Activar el regalo pagando con Webpay: crea la transacción y guarda la orden pendiente en _priv.pagos.
+       session_id = código del regalo, para encontrarlo al volver (api/pago.js) */
+    if (b.accion === "pago") {
+      const row = await duenio(b.id, b.token);
+      if (!row) { res.status(401).json({ error: "Tu sesión venció. Vuelve a entrar." }); return; }
+      if (!W.porPagar(row.datos)) { res.status(400).json({ error: "Este regalo ya está activado." }); return; }
+      const pr = W.precio();
+      if (b.monto != null && +b.monto !== pr.monto) { res.status(409).json({ error: "El precio cambió. Revisa el nuevo valor.", precio: pr }); return; }
+      const buyOrder = ("CS" + Date.now().toString(36) + rand(3)).toUpperCase().slice(0, 26);
+      let t;
+      try { t = await W.transaccion().create(buyOrder, row.slug, pr.monto, W.retorno(req)); }
+      catch (e) { console.error("Webpay create", e); res.status(502).json({ error: "No pudimos conectar con Webpay. Intenta en unos minutos." }); return; }
+      const out = await cambiar("id=eq." + row.id, fila => {
+        const d = fila.datos || {}, p = Object.assign({}, d._priv || {});
+        p.pagos = [...(Array.isArray(p.pagos) ? p.pagos : []), { buyOrder, monto: pr.monto, token: t.token, at: new Date().toISOString(), estado: "pendiente" }].slice(-10);
+        return { cambio: { datos: Object.assign({}, d, { _priv: p }) }, ok: { url: t.url, token: t.token, monto: pr.monto } };
+      });
+      res.status(out.status).json(out.j); return;
     }
 
     if (b.accion === "registrar" || b.accion === "entrar") {

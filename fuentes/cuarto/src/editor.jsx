@@ -269,7 +269,7 @@ function Entrar() {
           {msg && <p className="error">{msg}</p>}
         </form>
         <div className="o"><span>o</span></div>
-        <a className="boton claro" href="/amor/?gratis=1"><Ico n="regalo" t={20} />Crear mi regalo gratis</a>
+        <a className="boton claro" href="/amor/?gratis=1"><Ico n="regalo" t={20} />Crear mi regalo</a>
         {ES_ADMIN && <p className="enlace admin"><Ico n="llave" t={16} />Acceso admin · regalo de demostración</p>}
       </motion.div>
     </main>
@@ -278,6 +278,7 @@ function Entrar() {
 
 /* ---------- editor ---------- */
 function Editor({ ses, onInicio }) {
+  const [pagoEd, setPagoEd] = useState(null);
   const [D, setD] = useState(null), [base, setBase] = useState(''), [perfil, setPerfil] = useState(null), [slug, setSlug] = useState(ses.slug);
   const [estado, setEstado] = useState(''), [error, setError] = useState(''), [abierta, setAbierta] = useState('para');
   const [vistaMovil, setVistaMovil] = useState(false), [ancho, setAncho] = useState(innerWidth), [cuenta, setCuenta] = useState(false);
@@ -287,7 +288,7 @@ function Editor({ ses, onInicio }) {
   useEffect(() => {
     fetch(API + '?id=' + encodeURIComponent(ses.id) + '&k=' + encodeURIComponent(ses.token)).then(r => r.json().then(j => ({ ok: r.ok, j }))).then(({ ok, j }) => {
       if (!ok) throw new Error(j.error || 'No se pudo abrir');
-      store.set({ id: j.id, token: ses.token, slug: j.slug }); setSlug(j.slug); setBase(j.base || ''); setPerfil(j.perfil || null);
+      store.set({ id: j.id, token: ses.token, slug: j.slug }); setSlug(j.slug); setBase(j.base || ''); setPerfil(j.perfil || null); setPagoEd(j.pago || null);
       { const d0 = Object.assign({ mensajes: [], razones: [], fotos: [], qs: [], canciones: [], apagadas: [], cielo: { on: false, pais: 'Chile', region: 'Metropolitana de Santiago', ciudad: 'Santiago', f: '', h: '22:00' } }, j.datos); if (!(d0.canciones || []).length && d0.cancion) d0.canciones = [d0.cancion]; setD(d0); } setEstado('Guardado ✓');
       if (new URLSearchParams(location.search).get('editar')) history.replaceState(null, '', location.pathname);
     }).catch(e => { setError(e.message); store.set(null); });
@@ -395,7 +396,7 @@ function Editor({ ses, onInicio }) {
           <Interruptor on={!apagadas.includes(k)} onChange={() => onEst(k)}><span className="sr">{(apagadas.includes(k) ? 'Mostrar ' : 'Ocultar ') + n}</span></Interruptor></div>)}
       <div className="peso"><span>Espacio del regalo</span><div className="avance-barra"><motion.i animate={{ width: Math.min(100, usado / CUOTA * 100) + '%' }} /></div><span>{fmt(usado)} de 15 MB</span></div>
     </div>,
-    compartir: <Compartir slug={slug} D={D} />,
+    compartir: <Compartir slug={slug} D={D} porPagar={!!(pagoEd && pagoEd.necesita)} onInicio={onInicio} />,
   };
   const IMG = { para: 'reloj', carta: 'carta', fotos: 'cuadro', librero: 'librero', disco: 'disco', radio: 'radio', tv: 'tv', cielo: 'telescopio', ventana: 'ventana', corazon: 'corazon' };
   const LAMS = [
@@ -674,7 +675,7 @@ function Preguntas({ D, cambiar }) {
   </>);
 }
 
-function Compartir({ slug, D }) {
+function Compartir({ slug, D, porPagar, onInicio }) {
   const url = location.origin + '/amor/?r=' + encodeURIComponent(slug || '');
   const [msg, setMsg] = useState('');
   const svg = useMemo(() => { try { const q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); } catch (e) { return ''; } }, [url]);
@@ -686,6 +687,7 @@ function Compartir({ slug, D }) {
   };
   const texto = (D.tipo === 'amistad' ? '🙌 ' : '❤️ ') + 'Te preparé algo: ' + url;
   return (<div className="compartir">
+    {porPagar && <div className="pago-falta"><b>Falta activarlo</b><span>Si lo envías ahora, {D.para || 'quien recibe'} verá que lo estás preparando. Actívalo desde el inicio para que lo pueda abrir.</span>{onInicio && <button className="boton chico" onClick={onInicio}>Ir a activarlo</button>}</div>}
     <div className="qr" dangerouslySetInnerHTML={{ __html: svg }} />
     <div><input readOnly value={url} onFocus={e => e.target.select()} />
       <div className="fila-acc"><button type="button" className="boton chico" onClick={copiar}>Copiar link</button>
@@ -729,6 +731,19 @@ function Raiz() {
 const vistaDeHash = () => location.hash === '#armar' ? 'armar' : location.hash === '#respuestas' ? 'respuestas' : location.hash === '#juegos' ? 'juegos' : 'inicio';
 function Centro({ ses }) {
   const [vista, setVista] = useState(() => { const v = vistaDeHash(); if (v !== 'inicio') return v; try { if (sessionStorage.getItem('amor_bienvenida') || new URLSearchParams(location.search).get('editar')) return 'armar'; } catch (e) {} return 'inicio'; });
+  /* vuelta desde Webpay: /amor/crear/?pago=ok|rechazado|anulado|error */
+  const [pagoMsg, setPagoMsg] = useState(() => { const v = new URLSearchParams(location.search).get('pago'); if (v) history.replaceState(null, '', location.pathname + location.hash); return v; });
+  const [pagando, setPagando] = useState(false), [errPago, setErrPago] = useState('');
+  const pagar = async () => {
+    setPagando(true); setErrPago('');
+    try {
+      const j = await api({ accion: 'pago', id: ses.id, token: ses.token, monto: info.precio && info.precio.monto });
+      if (j.simulado) { location.href = location.pathname + '?pago=ok'; return; } /* modo prueba */
+      /* Webpay pide que el navegador envíe token_ws por POST a su dirección: un formulario oculto */
+      const f = document.createElement('form'); f.method = 'POST'; f.action = j.url;
+      const i = document.createElement('input'); i.type = 'hidden'; i.name = 'token_ws'; i.value = j.token; f.appendChild(i); document.body.appendChild(f); f.submit();
+    } catch (e) { setErrPago(e.message); setPagando(false); }
+  };
   const [info, setInfo] = useState(null), [nuevos, setNuevos] = useState(0), [cuenta, setCuenta] = useState(false), [juego, setJuego] = useState(null), [jugando, setJugando] = useState(0);
   useEffect(() => { const h = () => setVista(vistaDeHash()); addEventListener('popstate', h); return () => removeEventListener('popstate', h); }, []);
   const ir = v => { history.pushState(null, '', location.pathname + location.search + (v === 'inicio' ? '' : '#' + v)); setVista(v); scrollTo(0, 0); };
@@ -736,7 +751,7 @@ function Centro({ ses }) {
     if (vista !== 'inicio') return;
     fetch(API + '?id=' + encodeURIComponent(ses.id) + '&k=' + encodeURIComponent(ses.token)).then(r => r.json().then(j => ({ ok: r.ok, j }))).then(({ ok, j }) => {
       if (!ok) throw new Error(j.error || 'No se pudo abrir');
-      const d = j.datos || {}; setInfo({ slug: j.slug, de: d.de || '', para: d.para || '', telPara: d.telPara || '', tipo: d.tipo || 'amor', temporada: d.temporada || '', perfil: j.perfil || null });
+      const d = j.datos || {}; setInfo({ slug: j.slug, de: d.de || '', para: d.para || '', telPara: d.telPara || '', tipo: d.tipo || 'amor', temporada: d.temporada || '', perfil: j.perfil || null, pago: j.pago || null, precio: j.precio || null });
       api({ accion: 'cabina', op: 'leer', r: j.slug, s: ses.token }).then(c => setNuevos((c.items || []).filter(x => !x.visto).length)).catch(() => {});
     }).catch(() => { store.set(null); location.reload(); });
   }, [vista]);
@@ -764,7 +779,30 @@ function Centro({ ses }) {
       </header>
       {!info ? <CargaInicio /> : <main className="inicio-in">
         <motion.p className="mano inicio-hola" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>Hola{info.de ? ', ' + info.de : ''}</motion.p>
-        <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.05 } }}>El regalo para <span className="nom">{info.para || 'quien quieres'}</span></motion.h1>
+        <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.05 } }}>El regalo para <span className="nom">{info.para || 'quien quieres'}</span>{info.pago && info.pago.pagado && <span className="chip-activo">✓ Activado</span>}</motion.h1>
+        <AnimatePresence>{pagoMsg && (
+          <motion.div className={'pago-aviso ' + (pagoMsg === 'ok' ? 'ok' : 'mal')} initial={{ opacity: 0, y: -10, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10 }} role="status">
+            <span aria-hidden="true">{pagoMsg === 'ok' ? '🎉' : pagoMsg === 'anulado' ? '↩️' : '⚠️'}</span>
+            <div><b>{pagoMsg === 'ok' ? '¡Pago recibido! El regalo está activo' : pagoMsg === 'rechazado' ? 'El pago fue rechazado' : pagoMsg === 'anulado' ? 'Cancelaste el pago' : 'No pudimos confirmar el pago'}</b>
+              <small>{pagoMsg === 'ok' ? `Ya puedes enviárselo a ${info.para || 'quien recibe'}: en Armar regalo, la última lámina tiene el link, el QR y WhatsApp.` : pagoMsg === 'rechazado' ? 'Tu banco no lo aprobó. Puedes intentar con otra tarjeta.' : pagoMsg === 'anulado' ? 'No se cobró nada. Puedes activarlo cuando quieras.' : 'Si se te descontó el dinero, escríbenos a contacto@consignificado.cl y lo revisamos.'}</small></div>
+            <button className="pago-x" onClick={() => setPagoMsg(null)} aria-label="Cerrar">✕</button>
+          </motion.div>)}</AnimatePresence>
+        {info.pago && info.pago.necesita && info.precio && (
+          <motion.section className="pago-caja" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.08, type: 'spring', stiffness: 170, damping: 20 } }}>
+            <div className="pago-txt">
+              <b>Activa el regalo</b>
+              <small>Ármalo y revísalo gratis con la vista previa. Para que {info.para || 'quien recibe'} lo pueda abrir, actívalo con un pago único.</small>
+            </div>
+            <div className="pago-precio">
+              {info.precio.oferta && <span className="pago-oferta">🎄 {info.precio.oferta.nombre}</span>}
+              {info.precio.oferta && <s>${info.precio.normal.toLocaleString('es-CL')}</s>}
+              <strong>${info.precio.monto.toLocaleString('es-CL')}</strong>
+              {info.precio.oferta && <small>Solo regalo digital · hasta el {new Date(info.precio.oferta.hasta).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' })}</small>}
+            </div>
+            <button className="pago-btn" onClick={pagar} disabled={pagando}>{pagando ? 'Abriendo Webpay…' : <>Activar con <span className="webpay">Webpay</span></>}</button>
+            {errPago && <p className="pago-err">{errPago}</p>}
+            <p className="pago-pie">Pago seguro con Transbank: tarjeta de débito, crédito o prepago.</p>
+          </motion.section>)}
         <div className="inicio-ops">
           <motion.button className="inicio-op op-armar" onClick={() => ir('armar')} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.12, type: 'spring', stiffness: 160, damping: 18 } }} whileTap={{ scale: 0.97 }}>
             <span className="op-arte op-regalo" aria-hidden="true"><Regalo3D /></span>
