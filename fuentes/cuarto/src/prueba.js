@@ -51,7 +51,7 @@ async function atender(url, opt) {
   if (metodo === 'GET' && u.searchParams.has('precio')) return fetchReal(url, opt); /* precios y códigos de descuento: los de verdad */
   if (metodo === 'GET') {
     const de = !!(opt && opt.headers && (opt.headers['X-Sesion'] || opt.headers['x-sesion']));
-    if (u.searchParams.get('id')) return resp({ id: PRUEBA_ID, slug: PRUEBA, datos: await conUrls(publico(e.datos)), base: '', perfil: { email: '', off: false, conClave: true, paraClave: false }, gadget: true, envio: e.envio || null, despacho: e.envio ? { estado: 'pendiente' } : null,
+    if (u.searchParams.get('id')) return resp({ id: PRUEBA_ID, slug: PRUEBA, datos: await conUrls(publico(e.datos)), base: '', perfil: { email: '', off: false, conClave: true, paraClave: false }, gadget: false, envio: null, despacho: null, /* gadget: próximamente (2ª etapa) */
       /* 8 dic: en el modo prueba el pago se simula (no pasa por Webpay) */
       pago: { necesita: !e.pagado, pagado: !!e.pagado }, precio: Date.now() <= Date.parse('2026-12-31T23:59:59-03:00') ? { monto: 4990, normal: 24990, oferta: { nombre: 'Oferta de Navidad', hasta: '2026-12-31T23:59:59-03:00' } } : { monto: 24990, normal: 24990, oferta: null } });
     const ab = e.abierto;
