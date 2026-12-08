@@ -1,4 +1,4 @@
-// Panel de administración de ConSignificado (/amor/admin/). Todo pide la clave ADMIN_KEY (la misma del panel de tarjetas).
+// Panel de administración de ConSignificado (/panelprincipal). Todo pide la clave ADMIN_KEY (la misma del panel de tarjetas).
 //   POST {key, op:"entrar"}                         → comprueba la clave
 //   POST {key, op:"clientes"}                       → resumen de todos los regalos (sin contraseñas ni datos de pago sensibles)
 //   POST {key, op:"cliente", codigo}                → todo lo de un regalo: opciones elegidas, contenido, juegos, cabina, pagos
