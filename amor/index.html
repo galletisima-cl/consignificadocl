@@ -484,7 +484,7 @@ body[data-tema=portada] .reg .lead .hint,body[data-tema=portada] .sec p.hint{col
 body[data-tema=portada] .sec b{color:#2B1B36}
 body[data-tema=portada] input[type=text],body[data-tema=portada] input[type=tel],body[data-tema=portada] input[type=email],body[data-tema=portada] input[type=password]{background:rgba(255,255,255,.85);border-color:rgba(43,27,54,.15);color:#2B1B36}
 body[data-tema=portada] input:focus-visible,body[data-tema=portada] button:focus-visible,body[data-tema=portada] a:focus-visible{outline-color:#D9731A}
-body[data-tema=portada] button.pri{min-height:52px;border-radius:16px;border:0;font-weight:800;font-size:16px;color:#fff;
+body[data-tema=portada] button.pri{display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px;border-radius:16px;border:0;font-weight:800;font-size:16px;color:#fff;
   background:linear-gradient(135deg,#3d2650,#2B1B36);box-shadow:0 10px 22px rgba(43,27,54,.3)}
 body[data-tema=portada] button.pri:active{transform:scale(.98)}
 body[data-tema=portada] .sw.acepto a{color:#A8530A}
@@ -1689,7 +1689,7 @@ function vistaRegistro(codigo){
     m.textContent=gratis?'Creando tu regalo…':'Registrando…';
     try{const j=await api({accion:'registrar',...(gratis?{gratis:true}:{r:codigo}),acepto:true,tipo:RT.tipo,rolDe:RT.tipo==='familia'?RT.rolDe:'',rolPara:RT.tipo==='familia'?RT.rolPara:'',pass:$('#rPass').value,de:{nombre:v('rDe'),email:v('rEmail'),tel:v('rTelDe')},para:{nombre:v('rPara'),tel:v('rTelPara')},datos:inicio(RT.tipo)});
       store.set({id:j.id,token:j.token,slug:j.slug});sessionStorage.setItem('amor_bienvenida',gratis?'gratis':'1');try{sessionStorage.setItem('cs_px_reg',gratis?'gratis':'tarjeta')}catch(e){}location.href=location.pathname}
-    catch(e){if(/Ya hay un regalo con este correo/.test(e.message))m.innerHTML=esc(e.message)+' <a href="/amor/crear/" style="font-weight:800;color:#A8530A">Entrar y seguir armándolo →</a>';else m.textContent=e.message}};
+    catch(e){if(/Ya hay un regalo con este correo/.test(e.message))m.innerHTML=esc(e.message)+' <a href="/amor/crear/" style="font-weight:800;color:#A8530A;hyphens:none;white-space:nowrap">Entrar y seguir armándolo →</a>';else m.textContent=e.message}};
 }
 function vistaOff(j){
   document.body.dataset.tema='noche';
