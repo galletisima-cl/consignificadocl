@@ -18,7 +18,7 @@ module.exports = async (req, res) => {
     const b = Object.assign({}, req.query || {}, req.method === "POST" ? await leer(req) : {});
     const token = String(b.token_ws || "").trim();
     if (!token) return ir(res, "anulado");
-    const r = await W.transaccion().commit(token);
+    const r = await W.confirmar(token);
     const slug = String(r.session_id || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60);
     const aprobado = r.response_code === 0 && r.status === "AUTHORIZED";
     if (!slug) return ir(res, "error");
@@ -29,7 +29,7 @@ module.exports = async (req, res) => {
       const it = lista.find(x => x.buyOrder === r.buy_order);
       if (!it || it.monto !== r.amount) return { status: 409, j: {} }; // la compra no corresponde a este regalo o el monto no cuadra
       Object.assign(it, { estado: aprobado ? "pagado" : "rechazado", at2: new Date().toISOString(), codigo: r.authorization_code || "", tarjeta: r.card_detail && r.card_detail.card_number ? "**** " + r.card_detail.card_number : "", tipoPago: r.payment_type_code || "", cuotas: r.installments_number || 0 });
-      if (aprobado && !p.pago) p.pago = { at: new Date().toISOString(), monto: r.amount, buyOrder: r.buy_order, codigo: r.authorization_code || "", ambiente: W.PRODUCCION ? "produccion" : "integracion" };
+      if (aprobado && !p.pago) p.pago = { at: new Date().toISOString(), monto: r.amount, buyOrder: r.buy_order, codigo: r.authorization_code || "", ambiente: W.MODO };
       p.pagos = lista.slice(-10);
       return { cambio: { datos: Object.assign({}, d, { _priv: p }) }, ok: {} };
     });

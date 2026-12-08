@@ -467,9 +467,9 @@ module.exports = async (req, res) => {
       if (!W.porPagar(row.datos)) { res.status(400).json({ error: "Este regalo ya está activado." }); return; }
       const pr = W.precio();
       if (b.monto != null && +b.monto !== pr.monto) { res.status(409).json({ error: "El precio cambió. Revisa el nuevo valor.", precio: pr }); return; }
-      const buyOrder = ("CS" + Date.now().toString(36) + rand(3)).toUpperCase().slice(0, 26);
+      const buyOrder = W.nuevaOrden();
       let t;
-      try { t = await W.transaccion().create(buyOrder, row.slug, pr.monto, W.retorno(req)); }
+      try { t = await W.crear(buyOrder, row.slug, pr.monto, W.retorno(req)); }
       catch (e) { console.error("Webpay create", e); res.status(502).json({ error: "No pudimos conectar con Webpay. Intenta en unos minutos." }); return; }
       const out = await cambiar("id=eq." + row.id, fila => {
         const d = fila.datos || {}, p = Object.assign({}, d._priv || {});
