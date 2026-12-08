@@ -763,7 +763,7 @@ function Centro({ ses }) {
     if (vista !== 'inicio') return;
     fetch(API + '?id=' + encodeURIComponent(ses.id) + '&k=' + encodeURIComponent(ses.token)).then(r => r.json().then(j => ({ ok: r.ok, j }))).then(({ ok, j }) => {
       if (!ok) throw new Error(j.error || 'No se pudo abrir');
-      const d = j.datos || {}; setInfo({ slug: j.slug, de: d.de || '', para: d.para || '', telPara: d.telPara || '', tipo: d.tipo || 'amor', temporada: d.temporada || '', perfil: j.perfil || null, pago: j.pago || null, precio: j.precio || null });
+      const d = j.datos || {}; setInfo({ slug: j.slug, de: d.de || '', para: d.para || '', telPara: d.telPara || '', tipo: d.tipo || 'amor', temporada: d.temporada || '', perfil: j.perfil || null, pago: j.pago || null, precio: j.precio || null, gadget: !!j.gadget, envio: j.envio || null, despacho: j.despacho || null });
       api({ accion: 'cabina', op: 'leer', r: j.slug, s: ses.token }).then(c => setNuevos((c.items || []).filter(x => !x.visto).length)).catch(() => {});
     }).catch(() => { store.set(null); location.reload(); });
   }, [vista]);
@@ -823,6 +823,7 @@ function Centro({ ses }) {
             {errPago && <p className="pago-err">{errPago}</p>}
             <p className="pago-pie">Pago seguro con Transbank: tarjeta de débito, crédito o prepago.</p>
           </motion.section>)}
+        {info.gadget && <EnvioCaja ses={ses} info={info} setInfo={setInfo} />}
         <div className="inicio-ops">
           <motion.button className="inicio-op op-armar" onClick={() => ir('armar')} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.12, type: 'spring', stiffness: 160, damping: 18 } }} whileTap={{ scale: 0.97 }}>
             <span className="op-arte op-regalo" aria-hidden="true"><Regalo3D /></span>
@@ -850,6 +851,62 @@ function Centro({ ses }) {
           </motion.div>
         </motion.div>)}</AnimatePresence>
     </div>
+  );
+}
+/* 2ª etapa (gadget con tarjeta NFC): dirección de envío de quien regala y estado del despacho */
+const DESPACHO = { pendiente: ['📝', 'Dirección recibida', 'Pronto preparamos tu paquete.'], preparando: ['🎁', 'Preparando tu paquete', 'Estamos armando tu gadget.'],
+  enviado: ['🚚', 'En camino', 'Tu paquete ya salió.'], entregado: ['✅', 'Entregado', '¡Tu gadget llegó!'], cancelado: ['⛔', 'Envío cancelado', 'Escríbenos si tienes dudas.'] };
+let COMUNAS_CACHE = null;
+function EnvioCaja({ ses, info, setInfo }) {
+  const [abierto, setAbierto] = useState(false);
+  const e = info.envio, d = info.despacho, est = d && DESPACHO[d.estado];
+  const bloqueado = d && ['enviado', 'entregado'].includes(d.estado);
+  return (
+    <motion.section className="envio-caja" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.1, type: 'spring', stiffness: 170, damping: 20 } }}>
+      <span className="envio-ico" aria-hidden="true">📦</span>
+      <div className="envio-txt">
+        <b>Envío de tu gadget</b>
+        {e ? <small><strong>{e.nombre}</strong> · {e.calle} {e.numero}{e.depto ? ', ' + e.depto : ''}, {e.comuna}, {e.region}</small>
+          : <small>La tarjeta NFC con tu regalo llega a la dirección que nos dejes aquí.</small>}
+        {est && <span className={'envio-estado e-' + d.estado}>{est[0]} {est[1]}{d.empresa ? ' · ' + d.empresa : ''}</span>}
+        {d && d.seguimiento && <small>N° de seguimiento: <strong>{d.seguimiento}</strong>{d.url && <> · <a href={d.url} target="_blank" rel="noopener noreferrer">Seguir el envío ↗</a></>}</small>}
+      </div>
+      {!bloqueado && <button className="envio-btn" onClick={() => setAbierto(true)}>{e ? 'Cambiar' : 'Agregar dirección'}</button>}
+      {createPortal(<AnimatePresence>{abierto && <EnvioForm ses={ses} envio={e} nombreDe={info.de} onCerrar={() => setAbierto(false)} onListo={(env) => { setInfo(x => ({ ...x, envio: env, despacho: x.despacho || { estado: 'pendiente', at: env.at } })); setAbierto(false); }} />}</AnimatePresence>, document.body)}
+    </motion.section>
+  );
+}
+function EnvioForm({ ses, envio, nombreDe, onCerrar, onListo }) {
+  const [f, setF] = useState(() => Object.assign({ nombre: nombreDe || '', telefono: '', region: '', comuna: '', calle: '', numero: '', depto: '', referencia: '' }, envio || {}));
+  const [comunas, setComunas] = useState(COMUNAS_CACHE), [guardando, setGuardando] = useState(false), [err, setErr] = useState('');
+  useEffect(() => { if (!COMUNAS_CACHE) fetch('/amor/comunas.json').then(r => r.json()).then(j => { COMUNAS_CACHE = j; setComunas(j); }).catch(() => setErr('No se pudo cargar la lista de comunas. Revisa tu internet.')); }, []);
+  const set = k => ev => { const v = ev.target.value; setF(x => k === 'region' ? { ...x, region: v, comuna: '' } : { ...x, [k]: v }); };
+  const reg = comunas && comunas.find(r => r.n === f.region);
+  const guardar = async ev => {
+    ev.preventDefault(); setGuardando(true); setErr('');
+    try { const j = await api({ accion: 'envio', id: ses.id, token: ses.token, envio: f }); onListo(j.envio); }
+    catch (x) { setErr(x.message || 'No se pudo guardar'); }
+    setGuardando(false);
+  };
+  return (
+    <motion.div className="hoja-fondo" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.3 } }} exit={{ opacity: 0, transition: { duration: 0.2 } }} onClick={ev => { if (ev.target === ev.currentTarget) onCerrar(); }}>
+      <motion.form className="hoja-cuenta envio-form" onSubmit={guardar} role="dialog" aria-modal="true" aria-label="Dirección de envío"
+        initial={{ transform: 'translateY(100%)' }} animate={{ transform: 'translateY(0%)', transition: { duration: 0.5, ease: [0.32, 0.72, 0, 1] } }} exit={{ transform: 'translateY(100%)', transition: { duration: 0.25, ease: [0.23, 1, 0.32, 1] } }}>
+        <div className="vista-cab"><b>Dirección de envío</b><button type="button" className="boton chico claro" onClick={onCerrar}>Cerrar</button></div>
+        <p className="envio-intro">¿A dónde enviamos el gadget? Puede ser a tu casa o directo a quien recibe el regalo.</p>
+        <label className="ef-full">Nombre de quien recibe el paquete<input required value={f.nombre} onChange={set('nombre')} autoComplete="name" maxLength={80} /></label>
+        <label className="ef-full">Teléfono de contacto<input required type="tel" inputMode="tel" value={f.telefono} onChange={set('telefono')} autoComplete="tel" placeholder="+56 9 1234 5678" maxLength={20} /></label>
+        <label>Región<select required value={f.region} onChange={set('region')} autoComplete="address-level1"><option value="">Elige…</option>{(comunas || []).map(r => <option key={r.id} value={r.n}>{r.n}</option>)}</select></label>
+        <label>Comuna<select required value={f.comuna} onChange={set('comuna')} disabled={!reg} autoComplete="address-level2"><option value="">{reg ? 'Elige…' : 'Primero la región'}</option>{(reg ? reg.c : []).map(c => <option key={c}>{c}</option>)}</select></label>
+        <label className="ef-calle">Calle o avenida<input required value={f.calle} onChange={set('calle')} autoComplete="address-line1" maxLength={120} placeholder="Ej. Vicuña Mackenna" /></label>
+        <label className="ef-num">Número<input required value={f.numero} onChange={set('numero')} inputMode="numeric" maxLength={12} placeholder="1234" /></label>
+        <label className="ef-full">Depto, casa o block <small>(opcional)</small><input value={f.depto} onChange={set('depto')} autoComplete="address-line2" maxLength={40} placeholder="Ej. Depto 502, Torre B" /></label>
+        <label className="ef-full">Referencia <small>(opcional)</small><input value={f.referencia} onChange={set('referencia')} maxLength={160} placeholder="Ej. Portón verde, dejar en conserjería" /></label>
+        {err && <p className="pago-err ef-full">{err}</p>}
+        <button className="pago-btn ef-full" disabled={guardando || !comunas}>{guardando ? 'Guardando…' : 'Guardar dirección'}</button>
+        <p className="pie ef-full">Usamos estos datos solo para despachar tu pedido.</p>
+      </motion.form>
+    </motion.div>
   );
 }
 /* regalo dibujado (SVG) con caja ciruela, cinta y moño ámbar, luz y sombra; la tapa salta un poco cada tanto */

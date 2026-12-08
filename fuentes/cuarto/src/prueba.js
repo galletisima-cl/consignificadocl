@@ -51,7 +51,7 @@ async function atender(url, opt) {
   if (metodo === 'GET' && u.searchParams.has('precio')) return fetchReal(url, opt); /* precios y códigos de descuento: los de verdad */
   if (metodo === 'GET') {
     const de = !!(opt && opt.headers && (opt.headers['X-Sesion'] || opt.headers['x-sesion']));
-    if (u.searchParams.get('id')) return resp({ id: PRUEBA_ID, slug: PRUEBA, datos: await conUrls(publico(e.datos)), base: '', perfil: { email: '', off: false, conClave: true, paraClave: false },
+    if (u.searchParams.get('id')) return resp({ id: PRUEBA_ID, slug: PRUEBA, datos: await conUrls(publico(e.datos)), base: '', perfil: { email: '', off: false, conClave: true, paraClave: false }, gadget: true, envio: e.envio || null, despacho: e.envio ? { estado: 'pendiente' } : null,
       /* 8 dic: en el modo prueba el pago se simula (no pasa por Webpay) */
       pago: { necesita: !e.pagado, pagado: !!e.pagado }, precio: Date.now() <= Date.parse('2026-12-31T23:59:59-03:00') ? { monto: 4990, normal: 24990, oferta: { nombre: 'Oferta de Navidad', hasta: '2026-12-31T23:59:59-03:00' } } : { monto: 24990, normal: 24990, oferta: null } });
     const ab = e.abierto;
@@ -111,6 +111,7 @@ async function atender(url, opt) {
       }
       e.datos._prefieres = lista; escribir(e); return resp({ lista });
     }
+    case 'envio': { const v = b.envio || {}; if (!v.nombre || !v.region || !v.comuna || !v.calle || !v.numero) return resp({ error: 'Completa la dirección' }, 400); e.envio = Object.assign({}, v, { at: new Date().toISOString() }); escribir(e); return resp({ envio: e.envio }); }
     case 'pago': { if (b.codigo) { const r = await fetchReal('/api/regalo?precio=1&codigo=' + encodeURIComponent(b.codigo)); if (!r.ok) return resp({ error: 'Ese código de descuento no existe o ya venció.' }, 404); } e.pagado = true; escribir(e); return resp({ simulado: true }); }
     default: return resp({ ok: true });
   }

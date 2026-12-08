@@ -5,10 +5,11 @@
 //   POST {key, op:"tarjetas"}                       → tarjetas NFC (tabla amor_tarjetas) para la vista de envíos
 //   POST {key, op:"activar", codigo, nota?}         → activa sin cobro (cortesía, transferencia…): queda como pago manual de $0
 //   POST {key, op:"habilitar", codigo, off}         → deshabilita (off:true) o vuelve a habilitar el regalo
+//   POST {key, op:"despacho", codigo, estado, empresa?, seguimiento?, url?} → estado del envío del gadget (pendiente, preparando, enviado, entregado, cancelado)
 //   POST {key, op:"quitarClavePara", codigo}        → quita la contraseña que puso quien recibe (si la olvidó)
 const crypto = require("crypto");
 const W = require("./_webpay");
-const { db, cambiar } = require("./regalo").interno;
+const { db, cambiar, ESTADOS_DESPACHO } = require("./regalo").interno;
 
 const URL_ = String(process.env.SUPABASE_URL || "").trim().replace(/\/rest\/v1\/?$/, "").replace(/\/+$/, "");
 const BASE = URL_ + "/storage/v1/object/public/amor/";
@@ -28,7 +29,7 @@ function priv(p) {
   p = p || {};
   const pagos = (Array.isArray(p.pagos) ? p.pagos : []).map(x => ({ buyOrder: x.buyOrder, monto: x.monto, codigo: x.codigo || "", at: x.at, estado: x.estado }));
   return { email: p.email || "", registrado: p.registrado || null, plan: p.plan || "", terminos: p.terminos || "", off: !!p.off,
-    pago: p.pago || null, pagos, paraClave: !!p.passPara, emailPara: p.emailPara || "" };
+    pago: p.pago || null, pagos, paraClave: !!p.passPara, emailPara: p.emailPara || "", envio: p.envio || null, despacho: p.despacho || null };
 }
 
 /* En qué va el regalo (columna "Envío"): armando → por activar → activo (listo para enviar) → abierto → juegos */
@@ -56,7 +57,9 @@ function resumen(row) {
     abierto: d._abierto ? d._abierto.at || true : null, juegos: !!(d._abierto && d._abierto.juegos),
     estaciones: ESTACIONES.length - apagadas.length, totalEstaciones: ESTACIONES.length,
     cabina: cab.length, cabinaNuevas: cab.filter(x => !x.visto).length, avisos: largo(d._push), paraClave: pv.paraClave,
-    porPagar: W.porPagar(d)
+    porPagar: W.porPagar(d),
+    envio: pv.envio ? { nombre: pv.envio.nombre, telefono: pv.envio.telefono, region: pv.envio.region, comuna: pv.envio.comuna, calle: pv.envio.calle, numero: pv.envio.numero, depto: pv.envio.depto || "", referencia: pv.envio.referencia || "", at: pv.envio.at } : null,
+    despacho: pv.despacho || null
   };
 }
 
@@ -110,7 +113,7 @@ module.exports = async (req, res) => {
       res.status(200).json({ tarjetas: r.ok ? r.j || [] : [], error: r.ok ? undefined : "No se pudo leer amor_tarjetas" }); return;
     }
 
-    if (["activar", "habilitar", "quitarClavePara"].includes(b.op)) {
+    if (["activar", "habilitar", "quitarClavePara", "despacho"].includes(b.op)) {
       const cod = slugOk(b.codigo);
       const out = await cambiar("slug=eq." + cod, fila => {
         if (!fila) return corta(404, "No existe ese regalo");
@@ -118,6 +121,15 @@ module.exports = async (req, res) => {
         if (b.op === "activar") {
           if (pv.pago) return corta(409, "Ese regalo ya está activado");
           pv.pago = { at: new Date().toISOString(), monto: 0, manual: true, nota: String(b.nota || "").trim().slice(0, 140), ambiente: "manual" };
+        } else if (b.op === "despacho") {
+          if (!pv.envio) return corta(409, "Ese regalo no tiene dirección de envío");
+          const estado = String(b.estado || "");
+          if (!ESTADOS_DESPACHO.includes(estado)) return corta(400, "Estado no válido");
+          const url = String(b.url || "").trim().slice(0, 500);
+          if (url && !/^https?:\/\/[^\s/@]+\.[^\s]+$/.test(url)) return corta(400, "El enlace de seguimiento no es válido");
+          const antes = pv.despacho || {}, ahora = new Date().toISOString();
+          pv.despacho = { estado, empresa: String(b.empresa || "").trim().slice(0, 60), seguimiento: String(b.seguimiento || "").trim().slice(0, 80), url, at: ahora,
+            historial: [...(Array.isArray(antes.historial) ? antes.historial : []), ...(antes.estado !== estado ? [{ estado, at: ahora }] : [])].slice(-20) };
         } else if (b.op === "habilitar") {
           pv.off = !!b.off;
         } else {

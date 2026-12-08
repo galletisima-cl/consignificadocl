@@ -854,6 +854,23 @@ body.teclado .lam-barra{top:12px}
 .pago-codigo button{height:44px;padding:0 16px;border:0;border-radius:12px;background:#FF8C12;color:#2B1B36;font:800 14px Mulish,sans-serif;cursor:pointer}
 .pago-codigo button:disabled{opacity:.5}
 .pago-con-codigo{color:#1f7a45!important;font-weight:800!important}
+.envio-caja{display:grid;grid-template-columns:auto 1fr auto;gap:12px 14px;align-items:center;margin:0 0 18px;padding:16px 18px;border-radius:22px;background:rgba(255,255,255,.78);border:1px solid rgba(43,27,54,.1);box-shadow:0 10px 30px rgba(43,27,54,.08);color:#2B1B36}
+.envio-ico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:linear-gradient(135deg,#fff1e2,#efe4f7)}
+.envio-txt{min-width:0;display:flex;flex-direction:column;gap:3px}.envio-txt b{font:700 18px Arima,Georgia,serif}.envio-txt small{color:#5d5066;font-size:13px;line-height:1.4}.envio-txt a{color:#A8530A;font-weight:800}
+.envio-estado{align-self:flex-start;margin-top:4px;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800;background:#fff1e2;color:#A8530A}
+.envio-estado.e-enviado{background:#e6edfc;color:#2c4f9c}.envio-estado.e-entregado{background:#e3f5ea;color:#1f7a45}.envio-estado.e-cancelado{background:#fde8ec;color:#b3243f}
+.envio-btn{border:0;border-radius:12px;min-height:42px;padding:0 14px;background:#2B1B36;color:#fff;font:800 13px Mulish,sans-serif;cursor:pointer;white-space:nowrap}
+@media (max-width:420px){.envio-caja{grid-template-columns:auto 1fr}.envio-btn{grid-column:1/-1}}
+.envio-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+.envio-form .vista-cab,.envio-form .envio-intro,.envio-form .ef-full{grid-column:1/-1;width:auto}
+.envio-intro{margin:0;color:#5d5066;font-size:14px}
+.envio-form label{display:flex;flex-direction:column;gap:6px;font:800 13px Mulish,sans-serif;color:#2B1B36;min-width:0}
+.envio-form label small{font-weight:600;color:#8a7d92}
+.envio-form input,.envio-form select{width:100%;min-height:48px;padding:0 12px;border-radius:12px;border:1.5px solid rgba(43,27,54,.18);background:#fff;color:#2B1B36;font:600 16px Mulish,sans-serif}
+.envio-form select:disabled{opacity:.55}
+.envio-form input:focus,.envio-form select:focus{outline:none;border-color:#FF8C12;box-shadow:0 0 0 3px rgba(255,140,18,.2)}
+.envio-form .ef-calle{grid-column:1}.envio-form .ef-num{grid-column:2}
+@media (max-width:420px){.envio-form{grid-template-columns:1fr 1fr}.envio-form .ef-calle{grid-column:1/-1}.envio-form .ef-num{grid-column:1/-1}}
 </style>
 <script src="/pixel.js" async></script>
 </head>

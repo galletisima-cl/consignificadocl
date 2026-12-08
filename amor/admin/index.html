@@ -115,6 +115,11 @@ details.json summary{cursor:pointer;font-weight:800;color:var(--amb-t)}details.j
 .aviso{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:80;background:var(--ink);color:#fff;border-radius:12px;padding:11px 18px;font-weight:700;box-shadow:0 12px 30px #0003;animation:sube .2s}
 .aviso.err{background:var(--err)}
 .nota-sec{font-size:12px;color:var(--mute);margin:8px 0 0}
+.d-pendiente{background:var(--amb-s);color:var(--amb-t)}.d-preparando{background:var(--lila);color:#6a3f93}.d-enviado{background:var(--azul-s);color:var(--azul)}.d-entregado{background:var(--ok-s);color:var(--ok)}.d-cancelado{background:var(--err-s);color:var(--err)}
+.desp-form{display:grid;grid-template-columns:repeat(4,1fr) auto;gap:8px;align-items:end;margin-top:10px}
+.desp-form label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:800;color:var(--mute)}
+.desp-form input,.desp-form select{min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:#fff;min-width:0}
+@media(max-width:700px){.desp-form{grid-template-columns:1fr 1fr}.desp-form .btn{grid-column:1/-1}}
 .precios{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 @media(max-width:1050px){.metricas{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.shell{grid-template-columns:78px 1fr}.side{padding:22px 10px}.side .marca b,.side nav button span,.side .pie span,.side .pie button{display:none}.side nav button{justify-content:center}.side .marca{justify-content:center;margin:0 0 26px}}
 @media(max-width:700px){
@@ -198,6 +203,9 @@ const ETAPAS = [
   ['juegos', 'Jugando', 'Desbloqueó los juegos'],
   ['deshabilitado', 'Deshabilitado', 'Apagado por quien regala o por ti']
 ];
+const DESP = [['pendiente', 'Por preparar'], ['preparando', 'Preparando'], ['enviado', 'Enviado'], ['entregado', 'Entregado'], ['cancelado', 'Cancelado']];
+const despTxt = e => (DESP.find(x => x[0] === e) || [e, e || '—'])[1];
+const dirTxt = e => e ? `${e.calle} ${e.numero}${e.depto ? ', ' + e.depto : ''}, ${e.comuna}, ${e.region}` : '';
 const etapaTxt = e => (ETAPAS.find(x => x[0] === e) || [e, e])[1];
 const TIPO = { amor: '💞 Pareja', familia: '👨‍👩‍👧 Familia', amistad: '🤝 Amistad' };
 const PLAN = { gratis: 'Digital (QR)', tarjeta: 'Tarjeta NFC', antiguo: 'Antiguo', '': '—' };
@@ -242,7 +250,7 @@ async function iniciar() {
 window.addEventListener('hashchange', () => { const h = decodeURIComponent(location.hash.slice(1)); if (VISTAS.includes(h) && h !== vista) { vista = h; pintar(); } });
 
 function nav() {
-  const porActivar = D.clientes.filter(c => c.etapa === 'por-activar').length;
+  const porActivar = D.clientes.filter(c => c.etapa === 'por-activar' || (c.envio && ['pendiente', 'preparando'].includes((c.despacho || {}).estado || 'pendiente'))).length;
   $('#nav').innerHTML = VISTAS.map(v => '<button data-v="' + v + '" class="' + (v === vista ? 'on' : '') + '"><svg viewBox="0 0 24 24">' + ICON[v] + '</svg><span>' + v + '</span>' + (v === 'Envíos' && porActivar ? '<i class="badge">' + porActivar + '</i>' : '') + '</button>').join('');
   $('#nav').querySelectorAll('button').forEach(b => b.onclick = () => { vista = b.dataset.v; history.replaceState(null, '', '#' + encodeURIComponent(vista)); pintar(); window.scrollTo(0, 0); });
 }
@@ -339,7 +347,16 @@ function enlazarFiltros() {
 /* ---------- Envíos: tablero por etapa ---------- */
 function vEnvios() {
   const C = D.clientes;
-  $('#vista').innerHTML = `<section class="panel"><div class="ptit"><div><h2>Estado de cada regalo</h2><p>Desde que lo arman hasta que quien recibe lo abre y juega. Desliza para ver todas las columnas.</p></div></div>
+  const G = C.filter(c => c.envio).sort((a, b) => DESP.findIndex(x => x[0] === (a.despacho || {}).estado) - DESP.findIndex(x => x[0] === (b.despacho || {}).estado) || new Date(a.envio.at) - new Date(b.envio.at));
+  const desp = `<section class="panel"><div class="ptit"><div><h2>Despachos del gadget</h2><p>Tarjetas NFC que hay que enviar por correo o courier, con la dirección que dejó cada cliente.</p></div>${G.length ? '<button class="btn sec" id="csv">Descargar planilla</button>' : ''}</div>
+    <div class="conteos">${DESP.map(([k, t]) => `<span>${t} · ${G.filter(c => (c.despacho || {}).estado === k).length}</span>`).join('')}</div>
+    ${G.length ? `<div class="tabla-wrap"><table><thead><tr><th>Cliente</th><th>Recibe el paquete</th><th>Dirección</th><th>Estado</th><th>Seguimiento</th></tr></thead><tbody>${G.map(c => { const d = c.despacho || {}; return `<tr data-ver="${c.codigo}">
+      <td data-c="cli"><strong>${esc(c.de)} → ${esc(c.para)}</strong><small>${esc(c.email)}</small></td>
+      <td><strong>${esc(c.envio.nombre)}</strong><small>${esc(c.envio.telefono)}</small></td>
+      <td><strong style="font-weight:600">${esc(c.envio.calle)} ${esc(c.envio.numero)}${c.envio.depto ? ', ' + esc(c.envio.depto) : ''}</strong><small>${esc(c.envio.comuna)}, ${esc(c.envio.region)}</small></td>
+      <td data-c="etapa"><span class="chip d-${d.estado || 'pendiente'}">${despTxt(d.estado || 'pendiente')}</span></td>
+      <td><small>${d.seguimiento ? esc((d.empresa ? d.empresa + ' · ' : '') + d.seguimiento) : '—'}</small></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="vacio">Aún nadie ha dejado una dirección de envío. Aparecerán aquí cuando se venda el gadget.</p>'}</section>`;
+  $('#vista').innerHTML = desp + `<section class="panel"><div class="ptit"><div><h2>Estado de cada regalo</h2><p>Desde que lo arman hasta que quien recibe lo abre y juega. Desliza para ver todas las columnas.</p></div></div>
     <div class="tablero">${ETAPAS.map(([k, t, d]) => { const l = C.filter(c => c.etapa === k).sort((a, b) => new Date(b.editado) - new Date(a.editado));
       return `<div class="col"><h3>${t} <span class="chip e-${k}">${l.length}</span></h3><p>${d}</p>${l.slice(0, 40).map(c => `<div class="card" data-ver="${c.codigo}">
         <strong>${esc(c.de)} → ${esc(c.para)}</strong><small>${TIPO[c.tipo] || ''} · ${PLAN[c.plan] || ''}</small><small>${k === 'abierto' || k === 'juegos' ? 'Abierto ' + hace(c.abierto) : 'Editado ' + hace(c.editado)}</small>
@@ -349,6 +366,13 @@ function vEnvios() {
     <p class="nota-sec">Los botones de WhatsApp abren el chat con un mensaje escrito; tú decides si lo envías.</p></section>
     <section class="panel" id="envio-tarjetas"><div class="ptit"><div><h2>Tarjetas NFC</h2><p>Tarjetas físicas: fabricadas → activadas (vendidas) → registradas por el cliente.</p></div><a class="btn sec" href="/amor/tarjetas.html" style="display:inline-flex;align-items:center;text-decoration:none">Abrir panel de tarjetas</a></div><div class="vacio">Cargando tarjetas…</div></section>`;
   enlazar(); tarjetasResumen();
+  const b = $('#csv'); if (b) b.onclick = () => {
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const filas = [['Código', 'Estado', 'Quien regala', 'Correo', 'Recibe el paquete', 'Teléfono', 'Calle', 'Número', 'Depto', 'Comuna', 'Región', 'Referencia', 'Empresa', 'Seguimiento']]
+      .concat(G.map(c => [c.codigo, despTxt((c.despacho || {}).estado || 'pendiente'), c.de, c.email, c.envio.nombre, c.envio.telefono, c.envio.calle, c.envio.numero, c.envio.depto, c.envio.comuna, c.envio.region, c.envio.referencia, (c.despacho || {}).empresa, (c.despacho || {}).seguimiento]));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + filas.map(f => f.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'despachos-consignificado-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
 }
 async function tarjetasResumen() {
   const caja = $('#envio-tarjetas'); if (!caja) return;
@@ -408,7 +432,7 @@ function enlazar() {
   document.querySelectorAll('[data-ir]').forEach(el => el.onclick = () => { vista = el.dataset.ir; history.replaceState(null, '', '#' + encodeURIComponent(vista)); pintar(); });
   document.querySelectorAll('[data-copiar]').forEach(el => el.onclick = e => { e.stopPropagation(); copiar(link(el.dataset.copiar)); });
 }
-function copiar(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => aviso('Link copiado'), () => prompt('Copia el link:', t)); }
+function copiar(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => aviso('Copiado'), () => prompt('Copia el link:', t)); }
 function cerrar() { $('#capa').innerHTML = ''; document.body.style.overflow = ''; }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
 async function abrir(codigo) {
@@ -433,6 +457,15 @@ function detalle(c) {
         <div class="bloque"><small class="t">FECHAS</small><span>Registro: ${fecha(c.registrado, 1)}</span><span>Última edición: ${fecha(c.editado, 1)}</span>${d.fecha ? `<span>Fecha especial: ${esc(d.fecha)}</span>` : ''}<span>Términos: ${esc(pv.terminos || '—')}</span></div>
         <div class="bloque"><small class="t">LINK DEL REGALO</small><span><a href="${link(c.codigo)}" target="_blank" rel="noopener">${esc(c.codigo)}</a></span><span>${(c.peso / 1048576).toFixed(1)} MB de archivos</span><span>${c.avisos} aviso${c.avisos === 1 ? '' : 's'} push activo${c.avisos === 1 ? '' : 's'}</span></div>
       </div>
+      ${c.envio ? `<div class="sec"><h3>📦 Envío del gadget · <span class="chip d-${(c.despacho || {}).estado || 'pendiente'}">${despTxt((c.despacho || {}).estado || 'pendiente')}</span></h3>
+        <div class="bloques"><div class="bloque"><small class="t">RECIBE EL PAQUETE</small><strong>${esc(c.envio.nombre)}</strong><span><a href="${wa(c.envio.telefono)}" target="_blank" rel="noopener">${esc(c.envio.telefono)} · WhatsApp</a></span></div>
+        <div class="bloque" style="grid-column:span 2"><small class="t">DIRECCIÓN</small><strong>${esc(dirTxt(c.envio))}</strong>${c.envio.referencia ? `<span>Referencia: ${esc(c.envio.referencia)}</span>` : ''}<span><small>Ingresada ${fecha(c.envio.at)}</small> · <a href="#" id="a-copiar-dir">Copiar dirección</a></span></div></div>
+        <form class="desp-form" id="desp-form"><label>Estado<select name="estado">${DESP.map(([k, t]) => `<option value="${k}"${((c.despacho || {}).estado || 'pendiente') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+          <label>Empresa<input name="empresa" value="${esc((c.despacho || {}).empresa || '')}" placeholder="Blue Express"></label>
+          <label>N° seguimiento<input name="seguimiento" value="${esc((c.despacho || {}).seguimiento || '')}"></label>
+          <label>Enlace seguimiento<input name="url" type="url" value="${esc((c.despacho || {}).url || '')}" placeholder="https://…"></label>
+          <button class="btn">Guardar</button></form>
+        <p class="nota-sec">El cliente ve este estado y el seguimiento en su editor, en la caja "Envío de tu gadget".</p></div>` : ''}
       <div class="sec"><h3>Estaciones del cuarto · ${c.estaciones}/${c.totalEstaciones} visibles</h3><div class="est-chips">${c.estacionesDetalle.map(e => `<span class="${e.visible ? '' : 'off'}">${EST[e.id] || e.id}</span>`).join('')}</div></div>
       <div class="sec"><h3>Contenido que cargó</h3><div class="nums">
         <div><b>${n.fotos}</b><small>Fotos</small></div><div><b>${n.canciones}</b><small>Canciones</small></div><div><b>${n.cartas}</b><small>Cartas</small></div>
@@ -455,7 +488,9 @@ function detalle(c) {
     </div></section></div>`;
   $('#capa .cerrar').onclick = cerrar; $('#capa .capa').onmousedown = e => { if (e.target === e.currentTarget) cerrar(); };
   $('#a-copiar').onclick = () => copiar(link(c.codigo));
+  if ($('#a-copiar-dir')) $('#a-copiar-dir').onclick = e => { e.preventDefault(); copiar(c.envio.nombre + ', ' + c.envio.telefono + ', ' + dirTxt(c.envio) + (c.envio.referencia ? ' (' + c.envio.referencia + ')' : '')); };
   const accion = async (op, extra, ok) => { try { const j = await api(op, Object.assign({ codigo: c.codigo }, extra)); aviso(ok); if (j.cliente) detalle(j.cliente); await cargar(); pintar(); } catch (e) { aviso(e.message, 1); } };
+  if ($('#desp-form')) $('#desp-form').onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); accion('despacho', Object.fromEntries(f.entries()), 'Envío actualizado'); };
   if ($('#a-activar')) $('#a-activar').onclick = () => { const nota = prompt('Activar el regalo de ' + c.de + ' para ' + c.para + ' sin cobro.\nNota (opcional, ej. "pagó por transferencia"):', ''); if (nota === null) return; accion('activar', { nota }, 'Regalo activado'); };
   if ($('#a-clave')) $('#a-clave').onclick = () => { if (confirm('¿Quitar la contraseña que puso ' + c.para + '? Podrá entrar con el link sin clave y ponerse una nueva.')) accion('quitarClavePara', {}, 'Contraseña quitada'); };
   $('#a-off').onclick = () => { if (c.off || confirm('¿Deshabilitar el regalo de ' + c.de + '? ' + c.para + ' verá que no está disponible hasta que lo vuelvas a habilitar.')) accion('habilitar', { off: !c.off }, c.off ? 'Regalo habilitado' : 'Regalo deshabilitado'); };

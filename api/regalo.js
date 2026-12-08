@@ -97,6 +97,26 @@ const CODIGO = /^[a-z0-9][a-z0-9-]{7,59}$/; // códigos de tarjeta: 8+ caractere
 /* Tarjetas fabricadas: con ADMIN_KEY en Vercel, solo se registran los códigos de la tabla amor_tarjetas en estado "activa"
    (se activan al venderlas desde /amor/tarjetas.html). Sin ADMIN_KEY, cualquier código válido se puede registrar (como antes). */
 const ADMIN = String(process.env.ADMIN_KEY || "");
+/* 2ª etapa: venta del gadget con tarjeta NFC. En true, el editor muestra "Datos de envío" a todos;
+   en false solo lo ve quien ya dejó una dirección (y siempre en el modo prueba). */
+const GADGET = false;
+const COMUNAS = require("./_comunas.json"); // regiones y comunas de Chile (paquete @clregions/data)
+const ESTADOS_DESPACHO = ["pendiente", "preparando", "enviado", "entregado", "cancelado"];
+const txt = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+/* Dirección de envío del gadget: valida región y comuna contra la lista oficial */
+function envioLimpio(e) {
+  e = e || {};
+  const o = { nombre: txt(e.nombre, 80), telefono: txt(e.telefono, 20), region: txt(e.region, 60), comuna: txt(e.comuna, 60),
+    calle: txt(e.calle, 120), numero: txt(e.numero, 12), depto: txt(e.depto, 40), referencia: txt(e.referencia, 160) };
+  if (o.nombre.length < 3) return { error: "Escribe el nombre de quien recibe el paquete" };
+  if (String(o.telefono).replace(/\D/g, "").length < 8) return { error: "Revisa el teléfono de contacto" };
+  const r = COMUNAS.find(x => x.n === o.region);
+  if (!r) return { error: "Elige la región" };
+  if (!r.c.includes(o.comuna)) return { error: "Elige la comuna" };
+  if (o.calle.length < 3) return { error: "Escribe la calle o avenida" };
+  if (!o.numero) return { error: "Escribe el número (o S/N si no tiene)" };
+  return { envio: o };
+}
 const TERMINOS_V = "2026-12-08"; // versión de /amor/terminos.html que se acepta al registrar
 const ALFA = "abcdefghjkmnpqrstuvwxyz23456789";
 const nuevoCodigo = () => [...crypto.randomBytes(12)].map(x => ALFA[x % ALFA.length]).join("").replace(/(.{4})(?!$)/g, "$1-");
@@ -374,7 +394,8 @@ module.exports = async (req, res) => {
       const pv = (row.datos && row.datos._priv) || {};
       res.status(200).json({ id: row.id, slug: row.slug, datos: publico(row.datos), base,
         perfil: { email: pv.email || "", off: !!pv.off, conClave: String(row.token_hash).startsWith("scrypt$"), paraClave: !!pv.passPara },
-        pago: { necesita: W.porPagar(row.datos), pagado: !!pv.pago, at: pv.pago ? pv.pago.at : null, monto: pv.pago ? pv.pago.monto : null }, precio: W.precio() });
+        pago: { necesita: W.porPagar(row.datos), pagado: !!pv.pago, at: pv.pago ? pv.pago.at : null, monto: pv.pago ? pv.pago.monto : null }, precio: W.precio(),
+        gadget: GADGET || !!pv.envio, envio: pv.envio || null, despacho: pv.despacho ? { estado: pv.despacho.estado, empresa: pv.despacho.empresa || "", seguimiento: pv.despacho.seguimiento || "", url: pv.despacho.url || "", at: pv.despacho.at } : null });
       return;
     }
 
@@ -461,6 +482,22 @@ module.exports = async (req, res) => {
 
     /* Activar el regalo pagando con Webpay: crea la transacción y guarda la orden pendiente en _priv.pagos.
        session_id = código del regalo, para encontrarlo al volver (api/pago.js) */
+    /* Dirección de envío del gadget (quien regala): {accion:"envio", id, token, envio:{nombre, telefono, region, comuna, calle, numero, depto?, referencia?}} */
+    if (b.accion === "envio") {
+      const row = await duenio(b.id, b.token);
+      if (!row) { res.status(401).json({ error: "Tu sesión venció. Vuelve a entrar." }); return; }
+      const v = envioLimpio(b.envio);
+      if (v.error) { res.status(400).json({ error: v.error }); return; }
+      const out = await cambiar("id=eq." + row.id, fila => {
+        const d = fila.datos || {}, p = Object.assign({}, d._priv || {});
+        if (p.despacho && ["enviado", "entregado"].includes(p.despacho.estado)) return corta(409, "El paquete ya salió: para cambiar la dirección escríbenos a contacto@consignificado.cl");
+        p.envio = Object.assign(v.envio, { at: new Date().toISOString() });
+        if (!p.despacho) p.despacho = { estado: "pendiente", at: p.envio.at };
+        return { cambio: { datos: Object.assign({}, d, { _priv: p }) }, ok: { envio: p.envio } };
+      }, "No se pudo guardar la dirección");
+      res.status(out.status).json(out.j); return;
+    }
+
     if (b.accion === "pago") {
       const row = await duenio(b.id, b.token);
       if (!row) { res.status(401).json({ error: "Tu sesión venció. Vuelve a entrar." }); return; }
@@ -929,4 +966,4 @@ module.exports = async (req, res) => {
 };
 
 // Para /api/avisos (el envío programado cada 10 minutos)
-module.exports.interno = { db: (p, o) => db(p, o), cambiar: (f, fn, e) => cambiar(f, fn, e), avisar: (f, i, s) => avisar(f, i, s), conAvisos: (d, l) => conAvisos(d, l) };
+module.exports.interno = { ESTADOS_DESPACHO, db: (p, o) => db(p, o), cambiar: (f, fn, e) => cambiar(f, fn, e), avisar: (f, i, s) => avisar(f, i, s), conAvisos: (d, l) => conAvisos(d, l) };
