@@ -24,7 +24,7 @@
 //   POST {accion:"cabina", r, s?, op:"subir"|"enviar"|"leer"|"visto", ...} → cabina telefónica del cuarto: quien recibe le manda a quien regala
 //        una carta, un mensaje de voz o una foto (datos._cabina; archivos en resp/ID/ del bucket, fuera de la cuota del regalo)
 //   GET  /api/regalo?precio=1 → precio vigente {monto, normal, oferta}
-//   POST {accion:"pago", id, token} → inicia el pago con Webpay para activar el regalo ({url, token}: el navegador envía token_ws a url)
+//   POST {accion:"pago", id, token, monto?, codigo?} → inicia el pago con Webpay para activar el regalo ({url, token}: el navegador envía token_ws a url)
 //   GET  /api/regalo?vapid=1 → llave pública para las notificaciones · GET ?manifest=CODIGO → manifest de la app de ese regalo
 // Avisos: inmediatos (mensaje de la mascota, lista para evolucionar, idea nueva en el cuaderno) y programados
 // (la mascota calcula cuándo va a tener hambre, caca, etc. y los manda en "avisos"; /api/avisos los envía cada 10 min).
@@ -316,7 +316,7 @@ module.exports = async (req, res) => {
     if (req.method === "GET") {
       const q = req.query || {};
       if (q.ping) { res.status(200).json({ ok: true, tarjetas: !!ADMIN }); return; } // tarjetas: solo se registran las fabricadas y activadas
-      if (q.precio) { res.status(200).json(W.precio()); return; }
+      if (q.precio) { const pr = W.precio(Date.now(), q.codigo); res.status(pr.codigoMalo ? 404 : 200).json(pr.codigoMalo ? { error: "Ese código no existe o ya venció.", precio: W.precio() } : pr); return; }
       if (q.vapid) { res.status(200).json({ publica: PUSH.llaves().publica }); return; }
       if (q.manifest != null) {
         // Manifest de la app instalable: una app por regalo, que abre ese regalo
@@ -465,7 +465,8 @@ module.exports = async (req, res) => {
       const row = await duenio(b.id, b.token);
       if (!row) { res.status(401).json({ error: "Tu sesión venció. Vuelve a entrar." }); return; }
       if (!W.porPagar(row.datos)) { res.status(400).json({ error: "Este regalo ya está activado." }); return; }
-      const pr = W.precio();
+      const pr = W.precio(Date.now(), b.codigo);
+      if (pr.codigoMalo) { res.status(404).json({ error: "Ese código de descuento no existe o ya venció.", precio: W.precio() }); return; }
       if (b.monto != null && +b.monto !== pr.monto) { res.status(409).json({ error: "El precio cambió. Revisa el nuevo valor.", precio: pr }); return; }
       const buyOrder = W.nuevaOrden();
       let t;
@@ -473,7 +474,7 @@ module.exports = async (req, res) => {
       catch (e) { console.error("Webpay create", e); res.status(502).json({ error: "No pudimos conectar con Webpay. Intenta en unos minutos." }); return; }
       const out = await cambiar("id=eq." + row.id, fila => {
         const d = fila.datos || {}, p = Object.assign({}, d._priv || {});
-        p.pagos = [...(Array.isArray(p.pagos) ? p.pagos : []), { buyOrder, monto: pr.monto, token: t.token, at: new Date().toISOString(), estado: "pendiente" }].slice(-10);
+        p.pagos = [...(Array.isArray(p.pagos) ? p.pagos : []), { buyOrder, monto: pr.monto, codigo: pr.descuento ? pr.descuento.codigo : "", token: t.token, at: new Date().toISOString(), estado: "pendiente" }].slice(-10);
         return { cambio: { datos: Object.assign({}, d, { _priv: p }) }, ok: { url: t.url, token: t.token, monto: pr.monto } };
       });
       res.status(out.status).json(out.j); return;

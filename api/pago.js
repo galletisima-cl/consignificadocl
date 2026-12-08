@@ -29,7 +29,7 @@ module.exports = async (req, res) => {
       const it = lista.find(x => x.buyOrder === r.buy_order);
       if (!it || it.monto !== r.amount) return { status: 409, j: {} }; // la compra no corresponde a este regalo o el monto no cuadra
       Object.assign(it, { estado: aprobado ? "pagado" : "rechazado", at2: new Date().toISOString(), codigo: r.authorization_code || "", tarjeta: r.card_detail && r.card_detail.card_number ? "**** " + r.card_detail.card_number : "", tipoPago: r.payment_type_code || "", cuotas: r.installments_number || 0 });
-      if (aprobado && !p.pago) p.pago = { at: new Date().toISOString(), monto: r.amount, buyOrder: r.buy_order, codigo: r.authorization_code || "", ambiente: W.MODO };
+      if (aprobado && !p.pago) p.pago = { at: new Date().toISOString(), monto: r.amount, buyOrder: r.buy_order, descuento: it.codigo || "", codigo: r.authorization_code || "", ambiente: W.MODO };
       p.pagos = lista.slice(-10);
       return { cambio: { datos: Object.assign({}, d, { _priv: p }) }, ok: {} };
     });

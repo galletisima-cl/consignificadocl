@@ -16,9 +16,31 @@ const OFERTA = { nombre: "Oferta de Navidad", precio: 4990, hasta: "2026-12-31T2
 // Los regalos gratuitos (QR) registrados desde esta fecha se pagan para activarlos; los anteriores siguen gratis.
 const PAGO_DESDE = "2026-12-08T00:00:00-03:00";
 
-function precio(ahora = Date.now()) {
+/* Códigos de descuento. El repositorio es público, así que el código NO se escribe aquí: solo su huella (sha256 del código en mayúsculas).
+   tipo: "final" = el regalo queda en `valor` pesos · "pct" = `valor` por ciento menos · "monto" = `valor` pesos menos. hasta: vence (opcional).
+   Para agregar uno: node -e "console.log(require('crypto').createHash('sha256').update('MICODIGO').digest('hex'))" */
+const DESCUENTOS = [
+  { h: "33341c411d0644b4ccd1de42625409f479d63240fd3b6413772a5734cc2f36dc", nombre: "Descuento de prueba", tipo: "final", valor: 200, hasta: "2027-01-31T23:59:59-03:00" },
+];
+const huella = c => require("crypto").createHash("sha256").update(String(c || "").trim().toUpperCase()).digest("hex");
+function descuento(codigo, ahora = Date.now()) {
+  if (!codigo) return null;
+  const d = DESCUENTOS.find(x => x.h === huella(codigo));
+  if (!d || (d.hasta && ahora > Date.parse(d.hasta))) return null;
+  return d;
+}
+const MINIMO = 50; // nunca se cobra menos de $50
+function precio(ahora = Date.now(), codigo = "") {
   const oferta = ahora <= Date.parse(OFERTA.hasta);
-  return { monto: oferta ? OFERTA.precio : PRECIO_NORMAL, normal: PRECIO_NORMAL, oferta: oferta ? { nombre: OFERTA.nombre, hasta: OFERTA.hasta } : null };
+  const base = oferta ? OFERTA.precio : PRECIO_NORMAL;
+  const out = { monto: base, normal: PRECIO_NORMAL, oferta: oferta ? { nombre: OFERTA.nombre, hasta: OFERTA.hasta } : null, descuento: null };
+  if (codigo) {
+    const d = descuento(codigo, ahora);
+    if (!d) return Object.assign(out, { codigoMalo: true });
+    const m = d.tipo === "final" ? d.valor : d.tipo === "pct" ? Math.round(base * (100 - d.valor) / 100) : base - d.valor;
+    Object.assign(out, { monto: Math.max(MINIMO, Math.min(base, Math.round(m))), antes: base, descuento: { codigo: String(codigo).trim().toUpperCase(), nombre: d.nombre } });
+  }
+  return out;
 }
 function transaccion() {
   if (PRODUCCION) {

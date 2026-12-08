@@ -48,6 +48,7 @@ async function atender(url, opt) {
   const u = new URL(url, location.href), metodo = (opt && opt.method || 'GET').toUpperCase();
   if (u.protocol === 'prueba-subida:') { await idb('readwrite', s => s.put(opt.body, decodeURIComponent(u.pathname))); return resp({ ok: true }); }
   const e = estado();
+  if (metodo === 'GET' && u.searchParams.has('precio')) return fetchReal(url, opt); /* precios y códigos de descuento: los de verdad */
   if (metodo === 'GET') {
     const de = !!(opt && opt.headers && (opt.headers['X-Sesion'] || opt.headers['x-sesion']));
     if (u.searchParams.get('id')) return resp({ id: PRUEBA_ID, slug: PRUEBA, datos: await conUrls(publico(e.datos)), base: '', perfil: { email: '', off: false, conClave: true, paraClave: false },
@@ -110,7 +111,7 @@ async function atender(url, opt) {
       }
       e.datos._prefieres = lista; escribir(e); return resp({ lista });
     }
-    case 'pago': e.pagado = true; escribir(e); return resp({ simulado: true });
+    case 'pago': { if (b.codigo) { const r = await fetchReal('/api/regalo?precio=1&codigo=' + encodeURIComponent(b.codigo)); if (!r.ok) return resp({ error: 'Ese código de descuento no existe o ya venció.' }, 404); } e.pagado = true; escribir(e); return resp({ simulado: true }); }
     default: return resp({ ok: true });
   }
 }

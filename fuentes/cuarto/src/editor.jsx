@@ -734,10 +734,22 @@ function Centro({ ses }) {
   /* vuelta desde Webpay: /amor/crear/?pago=ok|rechazado|anulado|error */
   const [pagoMsg, setPagoMsg] = useState(() => { const v = new URLSearchParams(location.search).get('pago'); if (v) history.replaceState(null, '', location.pathname + location.hash); return v; });
   const [pagando, setPagando] = useState(false), [errPago, setErrPago] = useState('');
+  /* código de descuento: se valida en el servidor (GET ?precio=1&codigo=) y se manda con el pago */
+  const [verCodigo, setVerCodigo] = useState(false), [codigo, setCodigo] = useState(''), [codigoOk, setCodigoOk] = useState(''), [msgCodigo, setMsgCodigo] = useState('');
+  const aplicarCodigo = async e => {
+    e && e.preventDefault(); const c = codigo.trim(); if (!c) return;
+    setMsgCodigo('Revisando…');
+    try {
+      const r = await fetch(API + '?precio=1&codigo=' + encodeURIComponent(c)); const j = await r.json();
+      if (!r.ok) { setMsgCodigo(j.error || 'Código no válido'); setCodigoOk(''); if (j.precio) setInfo(x => ({ ...x, precio: j.precio })); return; }
+      setInfo(x => ({ ...x, precio: j })); setCodigoOk(c); setMsgCodigo('');
+    } catch (err) { setMsgCodigo('No se pudo revisar el código. Revisa tu internet.'); }
+  };
+  const quitarCodigo = async () => { setCodigoOk(''); setCodigo(''); setMsgCodigo(''); try { const j = await (await fetch(API + '?precio=1')).json(); setInfo(x => ({ ...x, precio: j })); } catch (e) {} };
   const pagar = async () => {
     setPagando(true); setErrPago('');
     try {
-      const j = await api({ accion: 'pago', id: ses.id, token: ses.token, monto: info.precio && info.precio.monto });
+      const j = await api({ accion: 'pago', id: ses.id, token: ses.token, monto: info.precio && info.precio.monto, codigo: codigoOk || undefined });
       if (j.simulado) { location.href = location.pathname + '?pago=ok'; return; } /* modo prueba */
       /* Webpay pide que el navegador envíe token_ws por POST a su dirección: un formulario oculto */
       const f = document.createElement('form'); f.method = 'POST'; f.action = j.url;
@@ -795,10 +807,18 @@ function Centro({ ses }) {
             </div>
             <div className="pago-precio">
               {info.precio.oferta && <span className="pago-oferta">🎄 {info.precio.oferta.nombre}</span>}
-              {info.precio.oferta && <s>${info.precio.normal.toLocaleString('es-CL')}</s>}
+              {(info.precio.oferta || info.precio.descuento) && <s>${(info.precio.descuento ? info.precio.antes : info.precio.normal).toLocaleString('es-CL')}</s>}
               <strong>${info.precio.monto.toLocaleString('es-CL')}</strong>
-              {info.precio.oferta && <small>Solo regalo digital · hasta el {new Date(info.precio.oferta.hasta).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' })}</small>}
+              {info.precio.descuento ? <small className="pago-con-codigo">🏷️ {info.precio.descuento.nombre} · {info.precio.descuento.codigo}</small>
+                : info.precio.oferta && <small>Solo regalo digital · hasta el {new Date(info.precio.oferta.hasta).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' })}</small>}
             </div>
+            {codigoOk ? <button className="pago-codigo-link" onClick={quitarCodigo}>Quitar el código</button>
+              : !verCodigo ? <button className="pago-codigo-link" onClick={() => setVerCodigo(true)}>¿Tienes un código de descuento?</button>
+              : <form className="pago-codigo" onSubmit={aplicarCodigo}>
+                  <input value={codigo} onChange={e => setCodigo(e.target.value.toUpperCase())} placeholder="Escribe tu código" aria-label="Código de descuento" autoCapitalize="characters" autoComplete="off" autoFocus />
+                  <button type="submit" disabled={!codigo.trim()}>Aplicar</button>
+                </form>}
+            {msgCodigo && <p className="pago-err">{msgCodigo}</p>}
             <button className="pago-btn" onClick={pagar} disabled={pagando}>{pagando ? 'Abriendo Webpay…' : <>Activar con <span className="webpay">Webpay</span></>}</button>
             {errPago && <p className="pago-err">{errPago}</p>}
             <p className="pago-pie">Pago seguro con Transbank: tarjeta de débito, crédito o prepago.</p>
