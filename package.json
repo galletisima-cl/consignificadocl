@@ -2,6 +2,7 @@
   "name": "consignificadocl",
   "private": true,
   "dependencies": {
+    "transbank-sdk": "^6.1.1",
     "web-push": "^3.6.7"
   }
 }
