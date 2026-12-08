@@ -94,7 +94,7 @@ const CODIGO = /^[a-z0-9][a-z0-9-]{7,59}$/; // códigos de tarjeta: 8+ caractere
 /* Tarjetas fabricadas: con ADMIN_KEY en Vercel, solo se registran los códigos de la tabla amor_tarjetas en estado "activa"
    (se activan al venderlas desde /amor/tarjetas.html). Sin ADMIN_KEY, cualquier código válido se puede registrar (como antes). */
 const ADMIN = String(process.env.ADMIN_KEY || "");
-const TERMINOS_V = "2026-11-29"; // versión de /amor/terminos.html que se acepta al registrar
+const TERMINOS_V = "2026-12-08"; // versión de /amor/terminos.html que se acepta al registrar
 const ALFA = "abcdefghjkmnpqrstuvwxyz23456789";
 const nuevoCodigo = () => [...crypto.randomBytes(12)].map(x => ALFA[x % ALFA.length]).join("").replace(/(.{4})(?!$)/g, "$1-");
 function adminOk(k) {

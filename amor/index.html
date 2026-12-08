@@ -519,6 +519,7 @@ body[data-tema=navidad] h1,body[data-tema=navidad] h2{color:#ffe7a8}
 (function(){var u=0;document.addEventListener('touchend',function(e){var t=Date.now(),el=e.target;if(el.nodeType!==1)el=el.parentElement;
  if(t-u<350&&e.changedTouches.length===1&&!(el.closest&&el.closest('input,textarea,select,[contenteditable],video,audio'))){e.preventDefault();el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}))}u=t},{passive:false});
  document.addEventListener('dblclick',function(e){e.preventDefault()},{passive:false})})();</script>
+<script src="/pixel.js" async></script>
 </head>
 <body>
 <div class="mesh" aria-hidden="true"></div>
@@ -1662,7 +1663,7 @@ function vistaRegistro(codigo){
     if(!$('#rAcepto').checked){m.textContent='Para seguir, acepta los Términos y la Política de privacidad.';return}
     m.textContent=gratis?'Creando tu regalo…':'Registrando…';
     try{const j=await api({accion:'registrar',...(gratis?{gratis:true}:{r:codigo}),acepto:true,tipo:RT.tipo,rolDe:RT.tipo==='familia'?RT.rolDe:'',rolPara:RT.tipo==='familia'?RT.rolPara:'',pass:$('#rPass').value,de:{nombre:v('rDe'),email:v('rEmail'),tel:v('rTelDe')},para:{nombre:v('rPara'),tel:v('rTelPara')},datos:inicio(RT.tipo)});
-      store.set({id:j.id,token:j.token,slug:j.slug});sessionStorage.setItem('amor_bienvenida',gratis?'gratis':'1');location.href=location.pathname}
+      store.set({id:j.id,token:j.token,slug:j.slug});sessionStorage.setItem('amor_bienvenida',gratis?'gratis':'1');try{sessionStorage.setItem('cs_px_reg',gratis?'gratis':'tarjeta')}catch(e){}location.href=location.pathname}
     catch(e){m.textContent=e.message}};
 }
 function vistaOff(j){
