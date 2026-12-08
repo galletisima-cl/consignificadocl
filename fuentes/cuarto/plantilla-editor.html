@@ -6,8 +6,8 @@
 <!-- Sin zoom (pedido del usuario, 2 dic): sin pellizco ni doble toque; en iOS Safari, que ignora user-scalable, se bloquea con touch-action y gesturestart -->
 <style>html{touch-action:pan-x pan-y}</style>
 <script>document.addEventListener("gesturestart",function(e){e.preventDefault()},{passive:false})</script>
-<title>Arma tu regalo · Con significado</title>
-<meta name="theme-color" content="#2B1B36">
+<title>Arma tu regalo · ConSignificado.cl</title>
+<meta name="theme-color" content="#352B36">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Arima:wght@600;700&family=Caveat:wght@500;700&family=Mulish:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -899,6 +899,31 @@ body.teclado .lam-barra{top:12px}
 .editor.laminas:not(.claro) .sentido-cat,.editor.laminas:not(.claro) .sentido-op,.editor.laminas:not(.claro) .sentido-sig{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
 .editor.laminas:not(.claro) .sentido-cat.on{background:rgba(255,255,255,.2);border-color:#FFB25C}.editor.laminas:not(.claro) .sentido-op.on{background:#B05A08}
 @media (prefers-reduced-motion:reduce){.sentido-cat,.sentido-op{transition:none}}
+
+/* ===== 8 dic (noche): banner de marca en todas las barras (inicio, ingreso y editor) =====
+   barra oscura ciruela-grafito; logo caja + "ConSignificado.cl" en Arima (Con y .cl seda #EBE6E5, Significado ámbar #F0913F) */
+.editor .barra,.editor.laminas .barra,.editor.inicio .barra{background:linear-gradient(100deg,#352B36 0%,#3d3442 55%,#443D4B 100%)!important;border-bottom:1px solid rgba(255,255,255,.08)!important;box-shadow:0 8px 24px -12px rgba(28,17,36,.6);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.logo.marca-cs,.editor .logo.marca-cs,.editor.inicio .logo.marca-cs{display:inline-flex;align-items:center;gap:8px;font:700 21px Arima,Georgia,serif;letter-spacing:-.01em;color:#EBE6E5!important}
+.logo.marca-cs em{font-style:normal;color:#F0913F}
+.logo.marca-cs img{width:32px;height:32px;flex:none;filter:drop-shadow(0 0 1px rgba(255,255,255,.35)) drop-shadow(0 3px 6px rgba(0,0,0,.35))}
+@media (max-width:420px){.logo.marca-cs{font-size:18px;gap:6px}.logo.marca-cs img{width:28px;height:28px}}
+@media (max-width:360px){.logo.marca-cs{font-size:16px}}
+/* editor con 4 botones en la barra: logo y botones más compactos para que quepa "ConSignificado.cl" completo */
+@media (max-width:440px){.editor.laminas .barra{gap:6px;padding-inline:10px}.editor.laminas .logo.marca-cs{font-size:16px;gap:5px;min-width:0}.editor.laminas .logo.marca-cs img{width:24px;height:24px}
+  .editor.laminas .barra .boton.chico.icono{width:40px;min-width:40px;height:40px;min-height:40px;padding:0}}
+@media (max-width:360px){.editor.laminas .logo.marca-cs{font-size:14px}}
+.editor .barra .boton.claro,.editor.inicio .barra .boton.claro,.editor.laminas .barra .boton.claro{color:#EBE6E5!important;background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:none!important}
+/* ingreso (entrar): misma paleta clara del inicio, tarjeta blanca de vidrio */
+.entrar-pag .entrar{min-height:calc(100dvh - 60px)}
+.entrar-pag .hoja{border-radius:24px;padding:26px 22px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.95);color:#2B1B36;
+  box-shadow:0 22px 44px rgba(43,27,54,.12),0 2px 6px rgba(43,27,54,.06),inset 0 1px 0 #fff;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.entrar-pag .hoja::before{display:none}
+.entrar-pag .hoja .mano{color:#D9731A}
+.entrar-pag .hoja h1{color:#2B1B36}
+.entrar-pag .hoja p{color:#5A4B63}
+.entrar-pag .hoja input{background:rgba(255,255,255,.85);border-color:rgba(43,27,54,.15);color:#2B1B36}
+.entrar-pag .hoja .boton:not(.claro){background:linear-gradient(135deg,#3d2650,#2B1B36);color:#fff;border:0;box-shadow:0 10px 22px rgba(43,27,54,.3)}
+.entrar-pag .hoja .boton.claro{background:rgba(255,255,255,.75);color:#2B1B36;border:1px solid rgba(43,27,54,.12);box-shadow:0 4px 12px rgba(43,27,54,.08)}
 </style>
 <script src="/pixel.js" async></script>
 </head>

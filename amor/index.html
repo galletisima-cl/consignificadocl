@@ -458,37 +458,36 @@ button.rcard{background:var(--card);box-shadow:0 10px 36px -12px var(--glass-sh)
   --neu:6px 6px 16px rgba(0,0,0,.55),-5px -5px 14px rgba(255,255,255,.07);--neu-in:inset 4px 4px 10px rgba(0,0,0,.55),inset -3px -3px 9px rgba(255,255,255,.07)}
 /* Registro: parte con los colores de la portada (ningún perfil marcado) y cambia al elegir el perfil.
    portada = ciruela + ámbar · pasion = Amor · vintage = Familia · pastel = Amistad (los colores de siempre de cada perfil) */
-body[data-tema=portada]{color-scheme:dark;--bg:#2B1B36;--ink:#EDE9E3;--mute:#BDB4C4;--red:#FF8C12;--acc2:#8C5CB4;--pri-ink:#2B1B36;
-  --b1:rgba(255,140,18,.45);--b2:rgba(140,92,180,.7);--b3:rgba(58,39,72,.9);--b4:rgba(255,178,92,.3);--b5:rgba(28,17,36,.8);
-  --card:rgba(255,255,255,.08);--topbg:rgba(28,17,36,.55);--glass-b:rgba(255,255,255,.18);--glass-sh:rgba(0,0,0,.6);--soft:rgba(255,255,255,.12);--line:rgba(255,255,255,.14);--field:rgba(0,0,0,.25);
-  --seg2:#4A3658;--seg3:#FF8C12;--btn:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.03));--btn-ink:#EDE9E3;
-  --neu:6px 6px 16px rgba(0,0,0,.5),-5px -5px 14px rgba(255,255,255,.06);--neu-in:inset 4px 4px 10px rgba(0,0,0,.5),inset -3px -3px 9px rgba(255,255,255,.06)}
+body[data-tema=portada]{color-scheme:light;--bg:#f7f2ee;--ink:#2B1B36;--mute:#5A4B63;--red:#D9731A;--acc2:#c9a8e6;--pri-ink:#fff;
+  --b1:#e4d6ef;--b2:#ffdcb8;--b3:#e6e2dd;--b4:#f3ecf2;--b5:#f7f2ee;
+  --card:rgba(255,255,255,.62);--topbg:#352B36;--glass-b:rgba(255,255,255,.95);--glass-sh:rgba(43,27,54,.12);--soft:rgba(43,27,54,.06);--line:rgba(43,27,54,.12);--field:rgba(255,255,255,.8);
+  --seg2:#e4d6ef;--seg3:#ffdcb8;--btn:rgba(255,255,255,.7);--btn-ink:#2B1B36;
+  --neu:0 4px 12px rgba(43,27,54,.08);--neu-in:inset 0 2px 6px rgba(43,27,54,.12)}
 body.sin-figs .hbg{display:none}
-/* 8 dic: el registro se ve igual que la portada (index.html): ciruela profundo con auroras suaves + grano,
-   logo "ConSignificado.cl" en seda con ámbar, tarjetas de vidrio, botón "gel" ámbar y campos oscuros. */
+/* 8 dic (noche): el registro usa la paleta clara de la portada (lavanda, durazno y crema; texto ciruela; acento ámbar tostado)
+   y la barra oscura con el logo (caja) + "ConSignificado.cl" en Arima: Con y .cl en seda, Significado en ámbar. */
 body[data-tema=portada] .mesh{inset:0;animation:none;transform:none;background:
-  radial-gradient(60vmax 45vmax at 105% -5%,rgba(255,140,18,.22),transparent 60%),
-  radial-gradient(55vmax 50vmax at -10% 45%,rgba(140,92,180,.38),transparent 62%),
-  radial-gradient(70vmax 50vmax at 60% 115%,rgba(16,8,22,.9),transparent 70%),
-  linear-gradient(180deg,#2B1B36 0%,#24162E 55%,#1C1124 100%)}
-body[data-tema=portada] .mesh::after{content:"";position:absolute;inset:0;opacity:.9;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-body[data-tema=portada] .top{background:rgba(28,17,36,.6);border-color:rgba(255,255,255,.1)}
-body[data-tema=portada] .top .brand{color:#EDE9E3;font-size:22px;letter-spacing:-.01em}
-body[data-tema=portada] .top .brand span{color:#FF8C12}
-body[data-tema=portada] .sec{border-radius:28px;background:linear-gradient(150deg,rgba(255,255,255,.12),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.16);
-  box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 30px 60px -30px rgba(0,0,0,.6)}
-body[data-tema=portada] .reg h1{font-size:clamp(36px,9vw,52px);letter-spacing:-.025em}
-body[data-tema=portada] .reg .script{font-family:Caveat,cursive;font-weight:700;color:#FF8C12}
-body[data-tema=portada] .reg .lead .hint{color:#BDB4C4}
-body[data-tema=portada] .sec p.hint{color:#BDB4C4}
-body[data-tema=portada] .sec b{color:#EDE9E3}
-body[data-tema=portada] input[type=text],body[data-tema=portada] input[type=tel],body[data-tema=portada] input[type=email],body[data-tema=portada] input[type=password]{background:rgba(0,0,0,.22);border-color:rgba(255,255,255,.18)}
-body[data-tema=portada] input:focus-visible,body[data-tema=portada] button:focus-visible,body[data-tema=portada] a:focus-visible{outline-color:#FF8C12}
-body[data-tema=portada] button.pri{min-height:52px;border-radius:999px;border:0;font-weight:700;font-size:17px;color:#2B1B36;
-  background:linear-gradient(180deg,#FFB052 0%,#FF8C12 55%,#F07A00 100%);
-  box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 -2px 0 rgba(150,70,0,.35) inset,0 12px 30px -10px rgba(255,140,18,.8),0 0 0 1px rgba(255,170,80,.35)}
-body[data-tema=portada] button.pri:active{transform:scale(.97)}
-body[data-tema=portada] .sw.acepto a{color:#FFD9AE}
+  radial-gradient(60vmax 50vmax at -15% -10%,#e4d6ef,transparent 62%),
+  radial-gradient(55vmax 50vmax at 110% 30%,#ffdcb8,transparent 62%),
+  radial-gradient(60vmax 50vmax at 0% 105%,#e6e2dd,transparent 65%),
+  linear-gradient(180deg,#f3ecf2 0%,#f7f2ee 50%,#f4efe9 100%)}
+body[data-tema=portada] .mesh::after{content:"";position:absolute;inset:0;opacity:.35;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .17 0 0 0 0 .11 0 0 0 0 .21 0 0 0 .18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+body[data-tema=portada] .top{background:linear-gradient(100deg,#352B36 0%,#3d3442 55%,#443D4B 100%);border:0;border-bottom:1px solid rgba(255,255,255,.08);box-shadow:0 8px 24px -12px rgba(28,17,36,.6);-webkit-backdrop-filter:none;backdrop-filter:none}
+body[data-tema=portada] .top .brand{display:inline-flex;align-items:center;gap:9px;color:#EBE6E5;font-size:23px;letter-spacing:-.01em}
+body[data-tema=portada] .top .brand em{font-style:normal;color:#F0913F}
+body[data-tema=portada] .top .brand img{width:34px;height:34px;filter:drop-shadow(0 0 1px rgba(255,255,255,.35)) drop-shadow(0 3px 6px rgba(0,0,0,.35))}
+body[data-tema=portada] .sec{border-radius:24px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.95);
+  box-shadow:0 22px 44px rgba(43,27,54,.12),0 2px 6px rgba(43,27,54,.06),inset 0 1px 0 #fff;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+body[data-tema=portada] .reg h1{font-size:clamp(36px,9vw,52px);letter-spacing:-.025em;color:#2B1B36}
+body[data-tema=portada] .reg .script{font-family:Caveat,cursive;font-weight:700;color:#D9731A}
+body[data-tema=portada] .reg .lead .hint,body[data-tema=portada] .sec p.hint{color:#5A4B63}
+body[data-tema=portada] .sec b{color:#2B1B36}
+body[data-tema=portada] input[type=text],body[data-tema=portada] input[type=tel],body[data-tema=portada] input[type=email],body[data-tema=portada] input[type=password]{background:rgba(255,255,255,.85);border-color:rgba(43,27,54,.15);color:#2B1B36}
+body[data-tema=portada] input:focus-visible,body[data-tema=portada] button:focus-visible,body[data-tema=portada] a:focus-visible{outline-color:#D9731A}
+body[data-tema=portada] button.pri{min-height:52px;border-radius:16px;border:0;font-weight:800;font-size:16px;color:#fff;
+  background:linear-gradient(135deg,#3d2650,#2B1B36);box-shadow:0 10px 22px rgba(43,27,54,.3)}
+body[data-tema=portada] button.pri:active{transform:scale(.98)}
+body[data-tema=portada] .sw.acepto a{color:#A8530A}
 body[data-tema=pastel]{color-scheme:light;--bg:#fff8fb;--ink:#5a2a3a;--mute:#99606f;--red:#d24f78;--acc2:#f28fb0;--pri-ink:#fff;
   --b1:#ffd1e1;--b2:#ffffff;--b3:#fbc4d6;--b4:#fff0f5;--b5:#ffe3ec;
   --card:rgba(255,255,255,.55);--topbg:rgba(255,248,251,.7);--glass-b:rgba(255,255,255,.85);--glass-sh:rgba(210,79,120,.22);--soft:rgba(255,209,225,.55);--line:rgba(210,79,120,.18);--field:rgba(255,255,255,.75);
@@ -1662,7 +1661,7 @@ const inicio=tipo=>({tema:{amor:'pasion',familia:'vintage',amistad:'pastel'}[tip
   final:FINALES[tipo],qs:tipo==='amor'?[]:PREG_T[tipo].slice(0,2).map(x=>({q:x.q,ops:[...x.ops],ok:0}))});
 function vistaRegistro(codigo){
   const gratis=!codigo;
-  document.body.dataset.tema='portada';document.body.classList.add('sin-figs');{const mk=document.getElementById('marca');if(mk)mk.innerHTML='Con<span>Significado</span>.cl'}
+  document.body.dataset.tema='portada';document.body.classList.add('sin-figs');{const mk=document.getElementById('marca');if(mk)mk.innerHTML='<img src="/amor/logo-caja-128.png" alt="" width="34" height="34"><span>Con<em>Significado</em>.cl</span>'}
   $('#regalo').innerHTML=`<main class="wrap reg"><div class="lead"><p class="script" style="font-size:30px;margin:0">¡Hola!</p>${gratis
     ?`<h1 style="margin:.1em 0">Crea tu regalo</h1><p class="hint">Ármalo gratis con la vista previa. Para que lo pueda abrir, lo activas con un pago único (oferta de Navidad: $4.990). No necesitas tarjeta.</p>`
     :`<h1 style="margin:.1em 0">Esta tarjeta todavía no tiene regalo</h1><p class="hint">Si tú la vas a regalar, regístrala y arma tu regalo. Quien la reciba verá el regalo al acercar su celular.</p><p class="note">Tarjeta <b>${esc(codigo)}</b></p>`}</div>

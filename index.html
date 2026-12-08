@@ -8,13 +8,14 @@
 <script>document.addEventListener("gesturestart",function(e){e.preventDefault()},{passive:false})</script>
 <title>ConSignificado.cl · Un regalo que se abre con un toque</title>
 <meta name="description" content="Arma un regalo digital con fotos, una carta, su canción y juegos para los dos. Compártelo con un código QR o una tarjeta. Gratis.">
-<meta name="theme-color" content="#2B1B36">
+<meta name="theme-color" content="#352B36">
 <meta property="og:title" content="ConSignificado.cl · Un regalo que se abre con un toque">
 <meta property="og:description" content="Fotos, una carta, su canción y juegos para los dos, en un regalo que se abre con un código QR o una tarjeta.">
 <meta property="og:image" content="/amor/icono-512.png">
 <link rel="icon" href="/amor/icono-192.png">
 <link rel="apple-touch-icon" href="/amor/icono-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preload" as="image" href="/amor/logo-caja-128.png">
 <link href="https://fonts.googleapis.com/css2?family=Arima:wght@500;600;700&family=Caveat:wght@500;700&family=Mulish:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* Marca: ciruela eclipse 60 % (fondo) · seda titanio 30 % (textos claros, vidrio) · destello ámbar 10 % (acento). */
@@ -150,6 +151,57 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));font-size:14px;co
   .lam.activa::before{animation:none}
 }
 .precio-nota{margin:14px 0 0;font:600 14px/1.4 Mulish,system-ui,sans-serif;opacity:.92}.precio-nota s{opacity:.65}.precio-nota b{font-size:17px;color:#FF8C12}
+
+/* ===== 8 dic (noche): portada en la paleta clara del inicio de quien regala (lavanda, durazno y crema; texto ciruela; acento ámbar tostado)
+   + barra oscura con el logo (caja) y "ConSignificado.cl" en Arima: Con y .cl en seda, Significado en ámbar. ===== */
+:root{--claro:#f7f2ee;--tinta:#2B1B36;--gris:#5A4B63;--acento:#D9731A;--acento-txt:#A8530A}
+body{color:var(--tinta);background:var(--claro)}
+body::before{background:
+  radial-gradient(60vmax 50vmax at -15% -10%,#e4d6ef,transparent 62%),
+  radial-gradient(55vmax 50vmax at 110% 30%,#ffdcb8,transparent 62%),
+  radial-gradient(60vmax 50vmax at 0% 105%,#e6e2dd,transparent 65%),
+  linear-gradient(180deg,#f3ecf2 0%,#f7f2ee 50%,#f4efe9 100%)}
+body::after{opacity:.35;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .17 0 0 0 0 .11 0 0 0 0 .21 0 0 0 .18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+::selection{background:rgba(217,115,26,.3);color:var(--tinta)}
+:focus-visible{outline-color:var(--acento)}
+/* barra oscura con el logo (banner de marca) */
+.cab{z-index:5;padding:10px max(16px,(100% - 1080px)/2);background:linear-gradient(100deg,#352B36 0%,#3d3442 55%,#443D4B 100%);border-bottom:1px solid rgba(255,255,255,.08);box-shadow:0 8px 24px -12px rgba(28,17,36,.6)}
+.marca{display:inline-flex;align-items:center;gap:9px;color:#EBE6E5;font-size:23px}
+.marca span{color:#EBE6E5}.marca em{font-style:normal;color:#F0913F}
+.marca img{width:34px;height:34px;filter:drop-shadow(0 0 1px rgba(255,255,255,.35)) drop-shadow(0 3px 6px rgba(0,0,0,.35))}
+.cab nav a{color:#EBE6E5}
+@media (max-width:380px){.marca{font-size:20px}.marca img{width:30px;height:30px}.cab nav a{font-size:14px}}
+/* velo claro sobre el cuarto: deja ver el cuarto arriba y funde en crema abajo para el título */
+.hero::before{background:linear-gradient(180deg,rgba(247,242,238,0) 0%,rgba(247,242,238,0) 40%,rgba(247,242,238,.82) 70%,#f7f2ee 100%)}
+.hero h1{color:var(--tinta);text-shadow:0 2px 24px rgba(255,255,255,.7)}
+.precio-nota b{color:var(--acento-txt)}
+/* botones: primario ciruela (como "Activar con Webpay") y secundario de vidrio claro */
+.btn.pri{background:linear-gradient(135deg,#3d2650,#2B1B36);color:#fff;box-shadow:0 10px 22px rgba(43,27,54,.3)}
+.btn.sec{background:rgba(255,255,255,.7);border:1px solid rgba(43,27,54,.12);color:var(--tinta);box-shadow:0 4px 12px rgba(43,27,54,.08)}
+.btn::after{background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.3) 50%,transparent 70%)}
+.btn.sec::after{background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.8) 50%,transparent 70%)}
+@media (hover:hover) and (pointer:fine){.btn.pri:hover{box-shadow:0 14px 28px rgba(43,27,54,.38)}.btn.sec:hover{background:#fff}}
+/* secciones */
+#pasos{--gc:rgba(255,180,110,.35)}#trae{--gc:rgba(200,170,230,.45)}#para-quien{--gc:rgba(255,180,110,.3)}
+.intro{color:var(--gris)}
+/* láminas: tarjetas blancas de vidrio, como las opciones del inicio */
+.lam{background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.95);box-shadow:0 22px 44px rgba(43,27,54,.12),0 2px 6px rgba(43,27,54,.06),inset 0 1px 0 #fff}
+.lam::before{background:conic-gradient(from var(--ang),rgba(217,115,26,0) 0deg,#FFB25C 60deg,#fff 110deg,#c9a8e6 170deg,rgba(217,115,26,0) 230deg,rgba(217,115,26,0) 360deg)}
+.orbe.o1{background:linear-gradient(140deg,#ffd2a3 0%,#ffae5e 100%)}
+.orbe.o2{background:linear-gradient(140deg,#e9dcf3 0%,#c9a8e6 100%)}
+.placa{background:linear-gradient(140deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,.18) 100%);border-color:rgba(255,255,255,.8)}
+.lam-escena img{filter:drop-shadow(0 14px 14px rgba(43,27,54,.25))}
+.lam-num{color:rgba(43,27,54,.5)}
+.lam p,.incluye{color:var(--gris)}
+.lam .cifra{color:var(--acento)}
+.lam .t1{color:var(--tinta)}
+.incluye li::before{background:var(--acento);box-shadow:0 0 8px rgba(217,115,26,.5)}
+.puntos button{background:rgba(43,27,54,.2)}
+.puntos button[aria-selected=true]{background:var(--acento);box-shadow:0 0 10px rgba(217,115,26,.45)}
+.privado{background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.95);box-shadow:0 22px 44px rgba(43,27,54,.12),inset 0 1px 0 #fff}
+.privado h2{color:var(--acento)}
+.privado a{color:var(--acento-txt)}
+footer{color:var(--gris);border-top-color:rgba(43,27,54,.12)}
 </style>
 <script src="/pixel.js" async></script>
 </head>
@@ -157,7 +209,7 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));font-size:14px;co
 <header class="hero" aria-label="Portada">
   <iframe id="cuarto" title="Un rincón 3D de ejemplo, recorriéndose solo" tabindex="-1" aria-hidden="true" src="/amor/cuarto/?fondo=1"></iframe>
   <div class="cab">
-    <a class="marca" href="/">Con<span>Significado</span>.cl</a>
+    <a class="marca" href="/"><img src="/amor/logo-caja-128.png" alt="" width="34" height="34"><span>Con<em>Significado</em>.cl</span></a>
     <nav><a href="/amor/">Entrar al editor</a></nav>
   </div>
   <div class="hero-txt">

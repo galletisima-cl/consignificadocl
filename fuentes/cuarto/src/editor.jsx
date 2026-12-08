@@ -250,6 +250,11 @@ function Vista({ datos, base, slug, visible }) {
 const ES_ADMIN = new URLSearchParams(location.search).get('acceso') === '7iajst3kif59';
 /* código del usuario admin: el último creado en el panel de tarjetas (/amor/tarjetas.html) o el que entró con el enlace admin en este navegador */
 const ADMIN_COD = (() => { try { return localStorage.getItem('cs-admin-codigo') || 'demo-admin'; } catch (e) { return 'demo-admin'; } })();
+/* 8 dic (noche): banner de marca — logo (caja) + "ConSignificado.cl" en Arima: Con y .cl en seda, Significado en ámbar, sobre barra oscura */
+function Marca() {
+  return <a className="logo marca-cs" href="/"><img src="/amor/logo-caja-128.png" alt="" width="32" height="32" /><span>Con<em>Significado</em>.cl</span></a>;
+}
+
 function Entrar() {
   const [cod, setCod] = useState(ES_ADMIN ? ADMIN_COD : ''), [pass, setPass] = useState(''), [msg, setMsg] = useState(''), [env, setEnv] = useState(false);
   const enviar = async e => {
@@ -258,9 +263,12 @@ function Entrar() {
     catch (err) { setMsg(err.message); setEnv(false); }
   };
   return (
+    <div className="editor inicio entrar-pag">
+    <div className="inicio-fondo" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><span className="grano" /></div>
+    <header className="barra"><Marca /></header>
     <main className="entrar">
-      <motion.div className="hoja" initial={{ y: 30, opacity: 0, rotate: -2 }} animate={{ y: 0, opacity: 1, rotate: -0.5 }} transition={{ type: 'spring', stiffness: 120, damping: 14 }}>
-        <p className="mano">Con significado</p>
+      <motion.div className="hoja" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 16 }}>
+        <p className="mano">Hola</p>
         <h1>Arma tu regalo</h1>
         <p>Si tienes una tarjeta, acércala a tu celular para registrarla. Si ya la registraste, entra con el código y tu contraseña.</p>
         <form onSubmit={enviar}>
@@ -274,6 +282,7 @@ function Entrar() {
         {ES_ADMIN && <p className="enlace admin"><Ico n="llave" t={16} />Acceso admin · regalo de demostración</p>}
       </motion.div>
     </main>
+    </div>
   );
 }
 
@@ -416,7 +425,7 @@ function Editor({ ses, onInicio }) {
       <Figuras tipo={D.tipo} temporada={D.temporada} />
       <span className="destellos-fondo" aria-hidden="true">{DESTELLOS.map((d, i) => <i key={i} style={d} />)}</span>
       <header className="barra">
-        <a className="logo" href="/">Con significado</a>
+        <Marca />
         {/* 7 dic: «Ver cómo queda» queda solo con el ojo */}
         {!ancha && <button className="boton chico icono" aria-label="Ver cómo queda" title="Ver cómo queda" onClick={() => setVistaMovil(true)}><Ico n="ojo" t={20} /></button>}
         {onInicio && <button className="boton chico claro icono" aria-label="Volver al inicio" title="Inicio" onClick={onInicio}><Ico n="casa" t={20} /></button>}
@@ -841,7 +850,7 @@ function Centro({ ses }) {
       {/* 7 dic: colores de la marca en pastel, siempre los mismos (no cambian con el tipo de regalo): manchas de color que se mueven despacio (aurora) y grano */}
       <div className="inicio-fondo" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><span className="grano" /></div>
       <header className="barra">
-        <a className="logo" href="/">Con significado</a>
+        <Marca />
         <button className="boton chico claro icono" aria-label="Mi cuenta" onClick={() => setCuenta(true)}><Ico n="persona" t={20} /></button>
       </header>
       {!info ? <CargaInicio /> : <main className="inicio-in">
