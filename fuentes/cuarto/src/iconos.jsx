@@ -17,6 +17,7 @@ const P = {
   calendario: <><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 9.5h17" /><path d="M8 3v4M16 3v4" /><path d="M8 13h.01M12 13h.01M16 13h.01M8 16.5h.01M12 16.5h.01" /></>,
   consola: <><rect x="6" y="2.5" width="12" height="19" rx="2" /><rect x="8.5" y="5" width="7" height="6" rx=".5" /><path d="M9.5 15v3M8 16.5h3" /><circle cx="15" cy="15.5" r=".6" /><circle cx="14" cy="17.5" r=".6" /></>,
   enlace: <><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></>,
+  info: <><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5" /><path d="M12 7.6v.1" strokeWidth="2.4" /></>,
   persona: <><circle cx="12" cy="8" r="3.8" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></>,
   amor: <><path d="M10.5 19s-6.5-4-6.5-8.8A3.7 3.7 0 0 1 10.5 8a3.7 3.7 0 0 1 6.5 2.2" /><path d="m13 15 8-8" /><path d="M17 7h4v4" /><path d="m13 15-2 .5.5-2" /></>,
   casa: <><path d="M3.5 11 12 4l8.5 7" /><path d="M5.5 9.5V20h13V9.5" /><path d="M12 17.5s-3-1.8-3-3.9a1.6 1.6 0 0 1 3-.8 1.6 1.6 0 0 1 3 .8c0 2.1-3 3.9-3 3.9z" /></>,

@@ -229,6 +229,15 @@ textarea{resize:vertical;line-height:1.5}
 .mas-item > span:first-of-type{flex:1;display:flex;flex-direction:column}.mas-item small{color:#5A4B63;font-size:13px}
 .mas-item.off img{filter:grayscale(1);opacity:.55}
 .mas-lista .peso{margin-top:8px}
+/* 8 dic: ventana emergente de información (bienvenida la primera vez y botón «i» de la barra) */
+.pop-fondo{position:fixed;inset:0;z-index:70;background:rgba(16,8,22,.55);display:grid;place-items:center;padding:20px}
+.pop-info{width:min(100%,380px);border-radius:24px;padding:26px 22px 20px;text-align:center;color:#EDE9E3;
+  background:linear-gradient(150deg,rgba(255,255,255,.16),rgba(255,255,255,.05)),rgba(var(--bR,43,27,54),.9);border:1px solid rgba(255,255,255,.18);
+  -webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 30px 60px -20px rgba(0,0,0,.6)}
+.pop-info p{color:inherit!important;margin:12px 0 18px;font-size:17px;line-height:1.5;font-weight:600}
+.pop-info .boton{width:100%}
+.pop-ico{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;background:rgba(255,140,18,.16);color:var(--acento,#FF8C12)}
+.editor.laminas.claro .pop-info{color:var(--ink);background:rgba(var(--bR),.96);border-color:rgba(var(--inkR),.12)}
 .hoja-fondo{position:fixed;inset:0;z-index:60;background:rgba(28,25,23,.28);display:flex;align-items:flex-end;justify-content:center}
 .hoja-cuenta{width:min(100%,560px);max-height:88dvh;overflow-y:auto;background:rgba(241,238,233,.96);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);
   border:1px solid var(--borde-v);border-radius:26px 26px 0 0;padding:16px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -20px 40px rgba(28,25,23,.25)}

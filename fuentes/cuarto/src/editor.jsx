@@ -283,7 +283,11 @@ function Editor({ ses, onInicio }) {
   const [D, setD] = useState(null), [base, setBase] = useState(''), [perfil, setPerfil] = useState(null), [slug, setSlug] = useState(ses.slug);
   const [estado, setEstado] = useState(''), [error, setError] = useState(''), [abierta, setAbierta] = useState('para');
   const [vistaMovil, setVistaMovil] = useState(false), [ancho, setAncho] = useState(innerWidth), [cuenta, setCuenta] = useState(false);
-  const [aviso, setAviso] = useState(() => { const b = sessionStorage.getItem('amor_bienvenida'); if (b) sessionStorage.removeItem('amor_bienvenida'); return b ? (b === 'gratis' ? '¡Listo! Tu regalo quedó creado. Arma tu cuarto: todo se guarda solo. Al final, en «Compartir», está tu código QR.' : '¡Listo! Tu tarjeta quedó registrada. Arma tu cuarto: todo se guarda solo.') : ''; });
+  /* 8 dic: el mensaje de bienvenida sale como ventana emergente solo la primera vez (al crear el regalo);
+     después se vuelve a ver con el botón «i» de la barra. Se recuerda si fue gratis o con tarjeta. */
+  const textoAviso = t => t === 'tarjeta' ? '¡Listo! Tu tarjeta quedó registrada. Arma tu cuarto: todo se guarda solo.' : '¡Listo! Tu regalo quedó creado. Arma tu cuarto: todo se guarda solo. Al final, en «Compartir», está tu código QR.';
+  const [tipoAviso] = useState(() => { const b = sessionStorage.getItem('amor_bienvenida'); let t = null; try { t = localStorage.getItem('cs_aviso_tipo'); } catch (e) {} if (b) { t = b === 'gratis' ? 'gratis' : 'tarjeta'; try { localStorage.setItem('cs_aviso_tipo', t); } catch (e) {} } return t || 'gratis'; });
+  const [aviso, setAviso] = useState(() => { const b = sessionStorage.getItem('amor_bienvenida'); if (b) sessionStorage.removeItem('amor_bienvenida'); return !!b; });
   const cargado = useRef(false), guardando = useRef(false), otraVez = useRef(false), Dref = useRef(null); Dref.current = D;
   useEffect(() => { const r = () => setAncho(innerWidth); addEventListener('resize', r); return () => removeEventListener('resize', r); }, []);
   useEffect(() => {
@@ -416,6 +420,7 @@ function Editor({ ses, onInicio }) {
         {/* 7 dic: «Ver cómo queda» queda solo con el ojo */}
         {!ancha && <button className="boton chico icono" aria-label="Ver cómo queda" title="Ver cómo queda" onClick={() => setVistaMovil(true)}><Ico n="ojo" t={20} /></button>}
         {onInicio && <button className="boton chico claro icono" aria-label="Volver al inicio" title="Inicio" onClick={onInicio}><Ico n="casa" t={20} /></button>}
+        <button className="boton chico claro icono" aria-label="Información" title="Información" onClick={() => setAviso(true)}><Ico n="info" t={20} /></button>
         <button className="boton chico claro icono" aria-label="Mi cuenta" onClick={() => setCuenta(true)}><Ico n="persona" t={20} /></button>
       </header>
       <div className="columnas">
@@ -428,7 +433,6 @@ function Editor({ ses, onInicio }) {
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 3.5h11l3.5 3.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5z" /><path d="M7.5 3.5v5h8v-5" /><rect x="7" y="13" width="10" height="7.5" rx="1" />{estado && estado !== 'Guardado ✓' && <path d="M3 21 21 3" strokeWidth="2.2" />}</svg>
               </span></span>
           </div>
-          {aviso && <motion.p className="aviso" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>{aviso} <button className="enlace" onClick={() => setAviso('')}>Cerrar</button></motion.p>}
           <Laminas lams={LAMS} contenido={C} apagadas={apagadas} onEst={onEst} />
         </main>
         {ancha && <aside className="lado"><p className="mano centro">Así lo verá {D.para || 'quien recibe'}</p><Vista datos={D} base={base} slug={slug} visible /></aside>}
@@ -437,6 +441,15 @@ function Editor({ ses, onInicio }) {
         <motion.div className="vista-movil" initial={{ transform: 'translateY(100%)' }} animate={{ transform: 'translateY(0%)', transition: { duration: 0.32, ease: [0.32, 0.72, 0, 1] } }} exit={{ transform: 'translateY(100%)', transition: { duration: 0.25, ease: [0.23, 1, 0.32, 1] } }}>
           <div className="vista-cab"><span className="mano">Así lo verá {D.para || 'quien recibe'}</span><button className="boton chico claro" onClick={() => setVistaMovil(false)}>Editar</button></div>
           <Vista datos={D} base={base} slug={slug} visible />
+        </motion.div>
+      )}</AnimatePresence>
+      <AnimatePresence>{aviso && (
+        <motion.div className="pop-fondo" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.25 } }} exit={{ opacity: 0, transition: { duration: 0.18 } }} onClick={e => { if (e.target === e.currentTarget) setAviso(false); }}>
+          <motion.div className="pop-info" role="dialog" aria-modal="true" aria-labelledby="popInfoT" initial={{ opacity: 0, scale: 0.92, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.35, ease: [0.23, 1, 0.32, 1] } }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}>
+            <span className="pop-ico" aria-hidden="true"><Ico n="info" t={26} /></span>
+            <p id="popInfoT">{textoAviso(tipoAviso)}</p>
+            <button className="boton" autoFocus onClick={() => setAviso(false)}>Entendido</button>
+          </motion.div>
         </motion.div>
       )}</AnimatePresence>
       <AnimatePresence>{cuenta && (
