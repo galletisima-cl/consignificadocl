@@ -248,7 +248,7 @@ function slugDe(d) {
   return s || "regalo";
 }
 
-const SENTIDO_T = ["flor", "gema", "constelacion", "luna", "arbol", "animal", "nudo", "origami", "amuleto", "palabra", "color"];
+const SENTIDO_T = ["flor", "gema", "constelacion", "luna", "arbol", "animal", "nudo", "origami", "amuleto", "color"];
 function limpiar(d, id) {
   d = d && typeof d === "object" ? d : {};
   const txt = (s, n) => String(s == null ? "" : s).slice(0, n);
