@@ -1,10 +1,10 @@
-/* Píxel de Meta (PixConSignificado, 2059325514732967) — solo en páginas públicas.
+/* Píxel de Meta (PixConSignificado, 1149472457794139) — solo en páginas públicas.
    No se carga dentro de un regalo ni en enlaces con códigos o claves, para que
    Meta no reciba direcciones privadas (r=, acceso=, k=, id=, token=, v=, vista=, muestra=).
    Registro completado: amor/index.html deja 'cs_px_reg' en sessionStorage y aquí se envía
    CompleteRegistration en la página siguiente (el redirect cortaría el envío). */
 (function () {
-  var ID = '2059325514732967';
+  var ID = '1149472457794139';
   try {
     var p = location.pathname, q = new URLSearchParams(location.search);
     if (/^\/amor\/(cuarto|tarjetas|mascota|prueba)/.test(p)) return;
