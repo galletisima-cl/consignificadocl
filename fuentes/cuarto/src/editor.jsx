@@ -168,15 +168,40 @@ function T(d) {
     ideas: ['Hay días en que pienso en todo lo que hemos caminado…', 'Te escribo esto para que lo leas cuando me extrañes…', 'Gracias por elegirme todos los días…'] };
 }
 
-/* ---------- compresión ---------- */
-async function achicar(file, max, q) {
-  const bmp = await createImageBitmap(file);
-  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
-  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-  let b = await new Promise(r => c.toBlob(r, 'image/webp', q));
-  if (!b || b.type !== 'image/webp') b = await new Promise(r => c.toBlob(r, 'image/jpeg', q + 0.05));
-  return b;
+/* ---------- compresión ----------
+   9 dic: en el iPhone (Chrome y Safari usan el mismo motor, WebKit) cada foto de la cámara (12 MP) ocupa unos 48 MB al abrirse.
+   Antes cada foto se abría DOS veces (grande y miniatura) y ni la imagen abierta ni los lienzos se soltaban; WebKit tiene un tope
+   de memoria para lienzos (~384 MB), así que desde la 5.ª foto ya no alcanzaba y las fotos no se procesaban.
+   Ahora: se abre una sola vez, la miniatura sale de la foto ya achicada, todo se suelta al terminar y se va de una en una. */
+let webpOk = null;
+const puedeWebp = () => { if (webpOk === null) { try { const c = document.createElement('canvas'); c.width = c.height = 1; webpOk = c.toDataURL('image/webp').startsWith('data:image/webp'); c.width = c.height = 0; } catch (e) { webpOk = false; } } return webpOk; };
+const soltarLienzo = c => { if (c) { c.width = 0; c.height = 0; } };
+const aBlob = (c, q) => new Promise(r => c.toBlob(r, puedeWebp() ? 'image/webp' : 'image/jpeg', puedeWebp() ? q : Math.min(0.92, q + 0.05)));
+async function abrirImagen(file) {
+  try { const b = await createImageBitmap(file); return { img: b, w: b.width, h: b.height, soltar: () => { try { b.close(); } catch (e) {} } }; } catch (e) {}
+  /* respaldo: algunos navegadores no abren HEIC u otros formatos con createImageBitmap, pero sí con <img> */
+  const url = URL.createObjectURL(file), im = new Image(); im.src = url;
+  try { await im.decode(); } catch (e) { URL.revokeObjectURL(url); throw e; }
+  return { img: im, w: im.naturalWidth, h: im.naturalHeight, soltar: () => { im.removeAttribute('src'); URL.revokeObjectURL(url); } };
+}
+function dibujar(src, w, h, max) {
+  const k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  return c;
+}
+/* devuelve { g, ch }: la foto grande (máx. 1600 px) y la miniatura (máx. 400 px) */
+async function achicarFoto(file) {
+  const o = await abrirImagen(file); let c1 = null, c2 = null;
+  try {
+    if (!o.w || !o.h) throw new Error('vacía');
+    c1 = dibujar(o.img, o.w, o.h, 1600); o.soltar();
+    const g = await aBlob(c1, 0.75);
+    c2 = dibujar(c1, c1.width, c1.height, 400);
+    const ch = await aBlob(c2, 0.7);
+    if (!g || !ch) throw new Error('memoria');
+    return { g, ch };
+  } finally { o.soltar(); soltarLienzo(c1); soltarLienzo(c2); }
 }
 async function achicarVideo(file, onp) {
   const src = URL.createObjectURL(file), v = document.createElement('video');
@@ -373,8 +398,7 @@ function Editor({ ses, onInicio }) {
       <Campo label="Escríbele algo que no le dices seguido" hint={(D.carta || '').length + ' de 5.000 letras'}><textarea rows={8} maxLength={5000} value={D.carta || ''} onChange={e => cambiar('carta', e.target.value)} /></Campo>
     </>,
     fotos: <Fotos D={D} setD={setD} base={base} subir={subir} borrar={borrar} hay={hay} />,
-    librero: <Lista valores={D.mensajes || []} max={20} min={5} largo={400} filas={2} nombre="Mensaje" agregar="+ Agregar un libro" onChange={v => cambiar('mensajes', v)}
-      hint={n => n < 5 ? `Escribe al menos 5 (llevas ${n}).` : `${n} de 20 libros.`} />,
+    librero: <Librero D={D} cambiar={cambiar} />,
     disco: <>
       <p className="hint">Pega hasta 5 links de Spotify o YouTube. En el cuarto, el tocadiscos las muestra como una lista.</p>
       {[0, 1, 2, 3, 4].map(k => { const v = (D.canciones || [])[k] || ''; return (
@@ -532,6 +556,79 @@ function Laminas({ lams, contenido, apagadas, onEst }) {
   </>);
 }
 
+/* 9 dic: el librero explica qué es y trae ideas de mensajes según el perfil. Tocar una idea la pone en el primer libro vacío (o agrega uno). */
+const IDEAS_LIBRERO = {
+  amor: [
+    ['Razón', 'Me encanta cómo te ríes cuando intentas no reírte.'],
+    ['Recuerdo', 'Nunca voy a olvidar nuestra primera cita: estaba tan nervioso/a que no me acuerdo de qué comí.'],
+    ['Gracias', 'Gracias por quedarte cuando todo estaba difícil.'],
+    ['Promesa', 'Te prometo que siempre te voy a guardar el último pedazo.'],
+    ['Lo que admiro', 'Admiro lo fuerte que eres, incluso en los días en que tú no lo ves.'],
+    ['Un sueño', 'Sueño con un domingo sin alarma, contigo, un café y ningún apuro.'],
+    ['Lo pequeño', 'Amo que me mandes canciones porque “te acordaste de mí”.'],
+    ['Para un mal día', 'Si hoy fue un mal día, abre este libro: aquí estoy, y no me voy a ninguna parte.'],
+    ['Futuro', 'Quiero conocer el mundo contigo, aunque sea de a una ciudad por año.'],
+    ['Simple', 'Contigo, hasta hacer el supermercado es un panorama.'],
+  ],
+  familiaHijo: [
+    ['Orgullo', 'Estoy orgulloso/a de la persona que eres, no solo de lo que logras.'],
+    ['Recuerdo', 'Todavía me acuerdo de tu primera palabra y de cómo se me apretó el corazón.'],
+    ['Consejo', 'Equivocarse no es fallar: es aprender. Yo me equivoqué mil veces y aquí estoy.'],
+    ['Siempre', 'Pase lo que pase, en esta casa siempre vas a tener un lugar.'],
+    ['Lo que admiro', 'Admiro lo valiente que eres cuando algo te da miedo y lo haces igual.'],
+    ['Gracias', 'Gracias por enseñarme a ser papá/mamá, día a día.'],
+    ['Para un mal día', 'Si hoy te sientes solo/a, recuerda: te quiero más de lo que sé decir.'],
+    ['Deseo', 'Te deseo una vida con amigos buenos, risas largas y mucha paz.'],
+  ],
+  familiaPadre: [
+    ['Gracias', 'Gracias por todas las veces que te cansaste por mí y no dijiste nada.'],
+    ['Recuerdo', 'Me acuerdo de los viajes en auto cantando a todo volumen.'],
+    ['Lo que aprendí', 'De ti aprendí que la palabra se cumple.'],
+    ['Lo que admiro', 'Admiro cómo sacaste adelante a la familia sin perder la sonrisa.'],
+    ['Perdón', 'Perdón por las veces que no te entendí. Hoy te entiendo mucho mejor.'],
+    ['Orgullo', 'Me encanta cuando alguien me dice que me parezco a ti.'],
+    ['Promesa', 'Te prometo más almuerzos de domingo y menos “después te llamo”.'],
+    ['Simple', 'Tu comida sigue siendo la mejor del mundo. Lo digo en serio.'],
+  ],
+  amistad: [
+    ['Recuerdo', '¿Te acuerdas de esa noche en que nos perdimos y terminamos riéndonos hasta llorar?'],
+    ['Gracias', 'Gracias por contestar a cualquier hora, incluso con audios de 5 minutos.'],
+    ['Razón', 'Eres la persona a la que le cuento las cosas primero.'],
+    ['Lo que admiro', 'Admiro lo leal que eres: contigo nunca hay que adivinar.'],
+    ['Promesa', 'Te prometo que el viaje que tenemos pendiente lo vamos a hacer.'],
+    ['Para un mal día', 'Si hoy está difícil: llámame. Llevo helado y no hago preguntas.'],
+    ['Chiste interno', 'Solo tú vas a entender esto: “ya, pero en serio”.'],
+    ['Futuro', 'Cuando seamos viejitos/as vamos a seguir pelando a todo el mundo en la plaza.'],
+  ],
+};
+function Librero({ D, cambiar }) {
+  const [abierta, setAbierta] = useState(false), vals = D.mensajes || [];
+  const k = D.tipo === 'familia' ? (HIJOS.includes(D.rolPara) ? 'familiaHijo' : 'familiaPadre') : D.tipo === 'amistad' ? 'amistad' : 'amor';
+  const lista = IDEAS_LIBRERO[k], usados = new Set(vals.map(v => String(v).trim()));
+  const usar = x => {
+    if (usados.has(x)) return;
+    const i = vals.findIndex(v => !String(v).trim());
+    if (i >= 0) cambiar('mensajes', vals.map((v, j) => j === i ? x : v));
+    else if (vals.length < 20) cambiar('mensajes', [...vals, x]);
+  };
+  return (<>
+    <div className="lib-que">
+      <Ico n="libros" t={20} />
+      <p><b>¿Qué es?</b> Cada libro guarda un mensaje corto que {D.para || 'quien recibe'} saca y lee. Escribe al menos 5: razones, recuerdos o promesas.</p>
+    </div>
+    <div className={'plantillas' + (abierta ? ' abierta' : '')}>
+      <button type="button" className="plant-abrir" aria-expanded={abierta} onClick={() => setAbierta(a => !a)}>
+        <Ico n="idea" t={16} /><span>Ideas de mensajes <small>({lista.length} ejemplos, toca para usar)</small></span><Ico n="flecha" t={16} style={{ transform: abierta ? 'rotate(180deg)' : 'none' }} />
+      </button>
+      {abierta && <div className="plant-lista">{lista.map(([t, x]) => { const ya = usados.has(x); return (
+        <button type="button" key={t + x} className={'plant' + (ya ? ' usada' : '')} disabled={ya || (vals.length >= 20 && !vals.some(v => !String(v).trim()))} onClick={() => usar(x)}>
+          <b>{ya ? '✓ ' : '+ '}{t}</b><span>{x}</span></button>); })}</div>}
+    </div>
+    <Lista valores={vals} max={20} min={5} largo={400} filas={2} nombre="Mensaje" agregar="+ Agregar un libro" onChange={v => cambiar('mensajes', v)}
+      hint={n => n < 5 ? `Escribe al menos 5 (llevas ${n}).` : `${n} de 20 libros.`} />
+  </>);
+}
+
 function Lista({ valores, max, min = 0, largo, filas = 1, nombre, agregar, onChange, hint }) {
   const set = (i, v) => onChange(valores.map((x, j) => j === i ? v : x));
   return (<>
@@ -547,34 +644,73 @@ function Lista({ valores, max, min = 0, largo, filas = 1, nombre, agregar, onCha
 
 function Fotos({ D, setD, base, subir, borrar, hay }) {
   const [msg, setMsg] = useState(''), [locales, setLocales] = useState({});
-  const elegir = async e => {
-    const files = [...e.target.files]; e.target.value = ''; let ok = 0;
-    for (const f of files) {
-      if ((Dact().fotos || []).length >= 20) { setMsg('Llegaste al máximo de 20 fotos.'); break; }
-      setMsg(`Preparando ${ok + 1} de ${files.length}…`);
-      let g, ch; try { g = await achicar(f, 1600, 0.75); ch = await achicar(f, 400, 0.7); } catch (err) { setMsg('No se pudo leer ' + f.name + '. Prueba con JPG o PNG.'); continue; }
-      if (!hay(g.size + ch.size)) { setMsg('Ya no queda espacio para más fotos.'); break; }
-      try {
-        setMsg(`Subiendo ${ok + 1} de ${files.length}…`);
-        const ruta = await subir(g, 'foto'), mini = await subir(ch, 'mini');
-        setLocales(l => ({ ...l, [mini]: URL.createObjectURL(ch) }));
-        setD(d => ({ ...d, fotos: [...(d.fotos || []), { ruta, mini, cap: '', peso: g.size + ch.size, orig: f.size }] })); ok++;
-      } catch (err) { setMsg(err.message); break; }
-    }
-    if (ok) setMsg(`${ok} foto${ok > 1 ? 's' : ''} lista${ok > 1 ? 's' : ''} ✓`);
-  };
+  /* 9 dic: mientras se suben las fotos, el editor queda bloqueado con una ventana emergente y una barra de avance por foto */
+  const [carga, setCarga] = useState(null);
   const ref = useRef(D); ref.current = D; const Dact = () => ref.current;
+  useEffect(() => {
+    if (!carga) return;
+    const avisar = e => { e.preventDefault(); e.returnValue = ''; };
+    addEventListener('beforeunload', avisar); return () => removeEventListener('beforeunload', avisar);
+  }, [!!carga]);
+  const elegir = async e => {
+    let files = [...e.target.files]; e.target.value = '';
+    if (!files.length) return;
+    const cupo = 20 - (Dact().fotos || []).length;
+    const sobran = Math.max(0, files.length - cupo); if (sobran) files = files.slice(0, Math.max(0, cupo));
+    if (!files.length) { setMsg('Llegaste al máximo de 20 fotos.'); return; }
+    const total = files.length; let ok = 0, extra = 0; const malas = []; let corte = '';
+    setMsg('');
+    for (let i = 0; i < total; i++) {
+      const f = files[i];
+      setCarga({ i, total, paso: 0, txt: 'Preparando' });
+      let g, ch;
+      try { ({ g, ch } = await achicarFoto(f)); } catch (err) { malas.push(i + 1); continue; }
+      if (!hay(extra + g.size + ch.size)) { corte = 'Ya no queda espacio para más fotos.'; break; }
+      setCarga({ i, total, paso: 1, txt: 'Subiendo' });
+      let ruta = null, mini = null;
+      for (let intento = 0; intento < 2 && !(ruta && mini); intento++) {
+        try { if (!ruta) ruta = await subir(g, 'foto'); setCarga({ i, total, paso: 2, txt: 'Subiendo' }); if (!mini) mini = await subir(ch, 'mini'); }
+        catch (err) { if (intento === 1 || /espacio|máximo|8 MB/.test(err.message)) { corte = err.message; } else await new Promise(r => setTimeout(r, 800)); }
+      }
+      if (!(ruta && mini)) { if (ruta) borrar(ruta); if (!corte) malas.push(i + 1); break; }
+      extra += g.size + ch.size;
+      setLocales(l => ({ ...l, [mini]: URL.createObjectURL(ch) }));
+      setD(d => ({ ...d, fotos: [...(d.fotos || []), { ruta, mini, cap: '', peso: g.size + ch.size, orig: f.size }] })); ok++;
+      setCarga({ i, total, paso: 3, txt: 'Lista' });
+    }
+    setCarga(null);
+    const partes = [];
+    if (ok) partes.push(`${ok} foto${ok > 1 ? 's' : ''} lista${ok > 1 ? 's' : ''} ✓`);
+    if (malas.length) partes.push(malas.length > 1 ? `No se pudieron leer las fotos ${malas.join(', ')}. Prueba otra vez o con otras fotos.` : `No se pudo leer la foto ${malas[0]}. Prueba otra vez o con otra foto.`);
+    if (corte) partes.push(corte);
+    if (sobran) partes.push(`Quedaron fuera ${sobran} (el máximo es 20).`);
+    setMsg(partes.join(' '));
+  };
+  const pct = carga ? Math.round(((carga.i + carga.paso / 3) / carga.total) * 100) : 0;
   return (<>
     <div className="grilla">
       <AnimatePresence>{(D.fotos || []).map((f, i) => (
         <motion.figure key={f.ruta} layout initial={{ scale: 0.8, opacity: 0, rotate: -4 }} animate={{ scale: 1, opacity: 1, rotate: i % 2 ? 1.5 : -1.5 }} exit={{ scale: 0.6, opacity: 0 }} className="polaroid">
           <img src={locales[f.mini] || base + f.mini} alt="" />
           <input value={f.cap || ''} maxLength={120} placeholder="Pie de foto" onChange={e => setD(d => ({ ...d, fotos: d.fotos.map((x, j) => j === i ? { ...x, cap: e.target.value } : x) }))} />
-          <button type="button" className="quitar" aria-label={'Quitar foto ' + (i + 1)} onClick={() => { borrar(f.ruta, f.mini); setD(d => ({ ...d, fotos: d.fotos.filter((_, j) => j !== i) })); }}>✕</button>
+          <button type="button" className="quitar quitar-foto" aria-label={'Quitar foto ' + (i + 1)} onClick={() => { borrar(f.ruta, f.mini); setD(d => ({ ...d, fotos: d.fotos.filter((_, j) => j !== i) })); }}>
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg>
+          </button>
         </motion.figure>))}</AnimatePresence>
-      {(D.fotos || []).length < 20 && <label className="polaroid agregar"><span>＋</span><small>Agregar fotos</small><input type="file" accept="image/*" multiple hidden onChange={elegir} /></label>}
+      {(D.fotos || []).length < 20 && <label className="polaroid agregar"><span>＋</span><small>Agregar fotos</small><input type="file" accept="image/*" multiple hidden disabled={!!carga} onChange={elegir} /></label>}
     </div>
     <p className="hint">{msg || `${(D.fotos || []).length} de 20 fotos. Se achican solas para que el regalo cargue rápido.`}</p>
+    {createPortal(<AnimatePresence>{carga && (
+      <motion.div className="carga-fondo" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.2 } }} exit={{ opacity: 0, transition: { duration: 0.25, delay: 0.15 } }}>
+        <motion.div className="carga-pop" role="dialog" aria-modal="true" aria-labelledby="cargaT" aria-live="polite" initial={{ opacity: 0, scale: 0.92, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.35, ease: [0.23, 1, 0.32, 1] } }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}>
+          <span className="carga-ico" aria-hidden="true"><Ico n="subir" t={26} /></span>
+          <p id="cargaT" className="carga-t">Subiendo tus fotos</p>
+          <p className="carga-n"><b>{Math.min(carga.i + 1, carga.total)}</b> de {carga.total}</p>
+          <div className="carga-barra" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><motion.i animate={{ width: pct + '%' }} transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }} /></div>
+          <div className="carga-pasos" aria-hidden="true">{Array.from({ length: carga.total }, (_, k) => <span key={k} className={k < carga.i || (k === carga.i && carga.paso === 3) ? 'hecha' : k === carga.i ? 'ahora' : ''} />)}</div>
+          <p className="carga-sub">{carga.txt === 'Preparando' ? 'Achicando la foto…' : carga.txt === 'Subiendo' ? 'Subiendo la foto…' : 'Foto lista ✓'} No cierres esta pantalla.</p>
+        </motion.div>
+      </motion.div>)}</AnimatePresence>, document.body)}
   </>);
 }
 

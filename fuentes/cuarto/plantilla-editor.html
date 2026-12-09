@@ -949,6 +949,40 @@ body.teclado .lam-barra{top:12px}
 .pop-pasos li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(43,27,54,.05);font:700 14px Mulish,sans-serif;color:#5A4B63}
 .pop-pasos li span{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:rgba(43,27,54,.12);color:#2B1B36;font:800 12px Mulish,sans-serif}
 .pop-pasos li.ok{background:#e3f3e6;color:#1f7a45}.pop-pasos li.ok span{background:#1f8a4c;color:#fff}
+/* 9 dic: carga de fotos del cuadro.
+   Ventana emergente que bloquea el editor: velo oscuro + tarjeta de vidrio esmerilado (desenfoque del fondo),
+   barra de avance con degradado ámbar y brillo que recorre la barra (efecto "shimmer"), y un punto por foto. */
+.carga-fondo{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:rgba(16,8,22,.62);touch-action:none;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.carga-pop{width:min(100%,360px);border-radius:24px;padding:24px 22px 18px;text-align:center;color:#2B1B36;background:rgba(255,255,255,.94);border:1px solid #fff;
+  box-shadow:0 30px 60px -20px rgba(43,27,54,.55),inset 0 1px 0 #fff;-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%)}
+.carga-ico{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;background:rgba(217,115,26,.14);color:#D9731A;animation:cargaLate 1.4s ease-in-out infinite}
+@keyframes cargaLate{50%{transform:translateY(-3px)}}
+.carga-t{margin:10px 0 2px!important;font:700 21px Arima,serif;color:#2B1B36!important}
+.carga-n{margin:0 0 12px!important;font:600 15px Mulish,sans-serif;color:#5A4B63!important}
+.carga-n b{font-size:22px;color:#D9731A;font-variant-numeric:tabular-nums}
+.carga-barra{position:relative;height:12px;border-radius:999px;background:rgba(43,27,54,.1);overflow:hidden}
+.carga-barra i{position:relative;display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#F0913F,#D9731A);overflow:hidden}
+.carga-barra i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.55) 50%,transparent 80%);transform:translateX(-100%);animation:cargaBrillo 1.3s linear infinite}
+@keyframes cargaBrillo{to{transform:translateX(100%)}}
+.carga-pasos{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:12px 0 4px}
+.carga-pasos span{width:8px;height:8px;border-radius:50%;background:rgba(43,27,54,.15);transition:background .3s,transform .3s}
+.carga-pasos span.ahora{background:#F0913F;transform:scale(1.3)}
+.carga-pasos span.hecha{background:#1f8a4c}
+.carga-sub{margin:8px 0 0!important;font:500 13px Mulish,sans-serif;color:#5A4B63!important}
+@media (prefers-reduced-motion:reduce){.carga-ico,.carga-barra i::after{animation:none}}
+/* 9 dic: la X para quitar una foto, roja y bien visible (botón rojo con borde blanco y sombra) */
+.polaroid .quitar.quitar-foto,.editor.laminas .polaroid .quitar.quitar-foto,.editor.laminas.claro .polaroid .quitar.quitar-foto{
+  top:-11px;right:-8px;width:34px;height:34px;display:grid;place-items:center;padding:0;border:2.5px solid #fff!important;border-radius:50%;
+  background:linear-gradient(180deg,#ef3b3b,#c81e1e)!important;color:#fff!important;box-shadow:0 4px 10px rgba(200,30,30,.45),0 1px 2px rgba(0,0,0,.25);z-index:2}
+.polaroid .quitar.quitar-foto:active{transform:scale(.92)}
+.polaroid .quitar.quitar-foto::before{content:"";position:absolute;inset:-6px}
+/* 9 dic: librero — tarjeta "¿Qué es?" con borde de acento a la izquierda, e ideas ya usadas atenuadas con ✓ */
+.lib-que{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:12px 14px;border-radius:14px;border-left:3px solid var(--a1,var(--a));background:rgba(255,255,255,.06)}
+.editor.laminas.claro .lib-que{background:rgba(var(--inkR),.05);border-left-color:var(--a)}
+.lib-que svg{flex:none;margin-top:2px;color:var(--a1,var(--a))}
+.lib-que p,.editor.laminas .lamina .lib-que p{margin:0;font-size:14px;line-height:1.45}
+.lib-que b{font-weight:800}
+.plant.usada{opacity:.5;cursor:default}
 </style>
 <script src="/pixel.js" async></script>
 </head>
