@@ -952,9 +952,9 @@ body.teclado .lam-barra{top:12px}
 /* 9 dic: carga de fotos del cuadro.
    Ventana emergente que bloquea el editor: velo oscuro + tarjeta de vidrio esmerilado (desenfoque del fondo),
    barra de avance con degradado ámbar y brillo que recorre la barra (efecto "shimmer"), y un punto por foto. */
-.carga-fondo{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:rgba(16,8,22,.62);touch-action:none;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.carga-fondo{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:rgba(16,8,22,.82);touch-action:none}
 .carga-pop{width:min(100%,360px);border-radius:24px;padding:24px 22px 18px;text-align:center;color:#2B1B36;background:rgba(255,255,255,.94);border:1px solid #fff;
-  box-shadow:0 30px 60px -20px rgba(43,27,54,.55),inset 0 1px 0 #fff;-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%)}
+  box-shadow:0 30px 60px -20px rgba(43,27,54,.55),inset 0 1px 0 #fff}
 .carga-ico{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;background:rgba(217,115,26,.14);color:#D9731A;animation:cargaLate 1.4s ease-in-out infinite}
 @keyframes cargaLate{50%{transform:translateY(-3px)}}
 .carga-t{margin:10px 0 2px!important;font:700 21px Arima,serif;color:#2B1B36!important}
@@ -983,6 +983,13 @@ body.teclado .lam-barra{top:12px}
 .lib-que p,.editor.laminas .lamina .lib-que p{margin:0;font-size:14px;line-height:1.45}
 .lib-que b{font-weight:800}
 .plant.usada{opacity:.5;cursor:default}
+/* 9 dic (2): mientras sube algo se esconden las láminas y se apagan los desenfoques: menos memoria para el iPhone */
+body.subiendo .pista,body.subiendo .lam-nav{visibility:hidden}
+body.subiendo *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.carga-barra.espera i{animation:cargaVaiven 1.2s ease-in-out infinite alternate}
+@keyframes cargaVaiven{from{margin-left:0}to{margin-left:65%}}
+.carga-cancelar{margin-top:10px;font-size:14px;color:#A8530A!important}
+.cont-fotos{font-weight:800}
 </style>
 <script src="/pixel.js" async></script>
 </head>

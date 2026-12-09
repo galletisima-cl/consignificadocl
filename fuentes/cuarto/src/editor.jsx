@@ -177,12 +177,14 @@ let webpOk = null;
 const puedeWebp = () => { if (webpOk === null) { try { const c = document.createElement('canvas'); c.width = c.height = 1; webpOk = c.toDataURL('image/webp').startsWith('data:image/webp'); c.width = c.height = 0; } catch (e) { webpOk = false; } } return webpOk; };
 const soltarLienzo = c => { if (c) { c.width = 0; c.height = 0; } };
 const aBlob = (c, q) => new Promise(r => c.toBlob(r, puedeWebp() ? 'image/webp' : 'image/jpeg', puedeWebp() ? q : Math.min(0.92, q + 0.05)));
+/* 9 dic (2): primero con <img>: en el iPhone, WebKit abre las fotos grandes con submuestreo (menos memoria) y respeta la orientación.
+   Si no se puede, con createImageBitmap. */
 async function abrirImagen(file) {
-  try { const b = await createImageBitmap(file); return { img: b, w: b.width, h: b.height, soltar: () => { try { b.close(); } catch (e) {} } }; } catch (e) {}
-  /* respaldo: algunos navegadores no abren HEIC u otros formatos con createImageBitmap, pero sí con <img> */
   const url = URL.createObjectURL(file), im = new Image(); im.src = url;
-  try { await im.decode(); } catch (e) { URL.revokeObjectURL(url); throw e; }
-  return { img: im, w: im.naturalWidth, h: im.naturalHeight, soltar: () => { im.removeAttribute('src'); URL.revokeObjectURL(url); } };
+  try { await im.decode(); if (im.naturalWidth) return { img: im, w: im.naturalWidth, h: im.naturalHeight, soltar: () => { im.removeAttribute('src'); URL.revokeObjectURL(url); } }; } catch (e) {}
+  im.removeAttribute('src'); URL.revokeObjectURL(url);
+  const b = await createImageBitmap(file);
+  return { img: b, w: b.width, h: b.height, soltar: () => { try { b.close(); } catch (e) {} } };
 }
 function dibujar(src, w, h, max) {
   const k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
@@ -341,11 +343,16 @@ function Editor({ ses, onInicio }) {
   };
   useEffect(() => { if (!D) return; if (!cargado.current) { cargado.current = true; return; } setEstado('Cambios sin guardar'); const t = setTimeout(guardar, 1200); return () => clearTimeout(t); }, [D]);
   const cambiar = (k, v) => setD(d => ({ ...d, [k]: typeof v === 'function' ? v(d[k]) : v }));
-  const subir = async (blob, clase) => {
+  /* 9 dic: la subida avisa cuánto lleva (onp de 0 a 1) para la barra de la ventana de carga */
+  const subir = async (blob, clase, onp) => {
     const tipo = (blob.type || '').split(';')[0];
     const j = await api({ accion: 'subir', id: ses.id, token: ses.token, tipo, bytes: blob.size, clase });
-    const r = await fetch(j.subida, { method: 'PUT', headers: { 'Content-Type': tipo, 'x-upsert': 'false' }, body: blob });
-    if (!r.ok) throw new Error('La subida falló (' + r.status + ')');
+    const st = await new Promise((ok, no) => {
+      const x = new XMLHttpRequest(); x.open('PUT', j.subida); x.setRequestHeader('Content-Type', tipo); x.setRequestHeader('x-upsert', 'false');
+      if (onp) x.upload.onprogress = e => { if (e.lengthComputable) onp(e.loaded / e.total); };
+      x.onload = () => ok(x.status); x.onerror = () => no(new Error('Se cortó la conexión. Revisa tu internet e intenta otra vez.')); x.send(blob);
+    });
+    if (st < 200 || st >= 300) throw new Error('La subida falló (' + st + ')');
     return j.ruta;
   };
   const borrar = (...rutas) => { rutas = rutas.filter(Boolean); if (rutas.length) api({ accion: 'borrar', id: ses.id, token: ses.token, rutas }).catch(() => {}); };
@@ -397,7 +404,7 @@ function Editor({ ses, onInicio }) {
       <Plantillas D={D} onUsar={t => cambiar('carta', t)} />
       <Campo label="Escríbele algo que no le dices seguido" hint={(D.carta || '').length + ' de 5.000 letras'}><textarea rows={8} maxLength={5000} value={D.carta || ''} onChange={e => cambiar('carta', e.target.value)} /></Campo>
     </>,
-    fotos: <Fotos D={D} setD={setD} base={base} subir={subir} borrar={borrar} hay={hay} />,
+    fotos: <Fotos D={D} setD={setD} base={base} subir={subir} borrar={borrar} hay={hay} guardar={guardar} />,
     librero: <Librero D={D} cambiar={cambiar} />,
     disco: <>
       <p className="hint">Pega hasta 5 links de Spotify o YouTube. En el cuarto, el tocadiscos las muestra como una lista.</p>
@@ -642,43 +649,74 @@ function Lista({ valores, max, min = 0, largo, filas = 1, nombre, agregar, onCha
   </>);
 }
 
-function Fotos({ D, setD, base, subir, borrar, hay }) {
+/* 9 dic: ventana emergente de carga (fotos y video). Bloquea el editor: mientras está abierta se esconden las láminas
+   y se apagan los desenfoques (body.subiendo), para dejarle al iPhone toda la memoria posible. */
+function CargaPop({ c, onCancelar }) {
+  useEffect(() => { if (!c) return; document.body.classList.add('subiendo');
+    const avisar = e => { e.preventDefault(); e.returnValue = ''; }; if (c.pct != null) addEventListener('beforeunload', avisar);
+    return () => { document.body.classList.remove('subiendo'); removeEventListener('beforeunload', avisar); }; }, [!!c, c && c.pct != null]);
+  const pct = c && c.pct != null ? Math.max(2, Math.min(100, Math.round(c.pct * 100))) : null;
+  return createPortal(<AnimatePresence>{c && (
+    <motion.div className="carga-fondo" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.2 } }} exit={{ opacity: 0, transition: { duration: 0.25, delay: 0.15 } }}>
+      <motion.div className="carga-pop" role="dialog" aria-modal="true" aria-labelledby="cargaT" aria-live="polite" initial={{ opacity: 0, scale: 0.92, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.35, ease: [0.23, 1, 0.32, 1] } }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}>
+        <span className="carga-ico" aria-hidden="true"><Ico n={c.ico || 'subir'} t={26} /></span>
+        <p id="cargaT" className="carga-t">{c.titulo}</p>
+        {c.total > 1 && <p className="carga-n"><b>{Math.min(c.i + 1, c.total)}</b> de {c.total}</p>}
+        <div className={'carga-barra' + (pct == null ? ' espera' : '')} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct == null ? undefined : pct}>
+          <motion.i animate={{ width: pct == null ? '35%' : pct + '%' }} transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }} /></div>
+        {c.total > 1 && <div className="carga-pasos" aria-hidden="true">{Array.from({ length: c.total }, (_, k) => <span key={k} className={k < c.hechas ? 'hecha' : k === c.i ? 'ahora' : ''} />)}</div>}
+        <p className="carga-sub">{c.sub}</p>
+        {onCancelar && <button type="button" className="enlace carga-cancelar" onClick={onCancelar}>Cancelar</button>}
+      </motion.div>
+    </motion.div>)}</AnimatePresence>, document.body);
+}
+
+function Fotos({ D, setD, base, subir, borrar, hay, guardar }) {
   const [msg, setMsg] = useState(''), [locales, setLocales] = useState({});
-  /* 9 dic: mientras se suben las fotos, el editor queda bloqueado con una ventana emergente y una barra de avance por foto */
-  const [carga, setCarga] = useState(null);
+  const [carga, setCarga] = useState(null), [esperando, setEsperando] = useState(false), trabajando = useRef(false), inp = useRef(null);
   const ref = useRef(D); ref.current = D; const Dact = () => ref.current;
-  useEffect(() => {
-    if (!carga) return;
-    const avisar = e => { e.preventDefault(); e.returnValue = ''; };
-    addEventListener('beforeunload', avisar); return () => removeEventListener('beforeunload', avisar);
-  }, [!!carga]);
+  /* si el teléfono cortó la página a mitad de una carga (se queda sin memoria y la recarga), se avisa al volver */
+  useEffect(() => { try { const b = JSON.parse(localStorage.getItem('cs_carga') || 'null'); localStorage.removeItem('cs_carga');
+    if (b && Date.now() - b.t < 15 * 60000) setMsg(`La carga anterior se cortó en la foto ${b.i + 1} de ${b.total} (el teléfono se quedó sin memoria). Las fotos que ves ya quedaron guardadas. Sube las que faltan de a 3 o 4.`); } catch (e) {} }, []);
+  /* al cerrar la galería sin elegir nada, se cierra la ventana de espera */
+  useEffect(() => { const el = inp.current; if (!el) return; const c = () => setEsperando(false); el.addEventListener('cancel', c); return () => el.removeEventListener('cancel', c); });
+  useEffect(() => { if (!esperando) return; const t = setTimeout(() => setEsperando(false), 90000); return () => clearTimeout(t); }, [esperando]);
+  const marca = v => { try { v ? localStorage.setItem('cs_carga', JSON.stringify({ ...v, t: Date.now() })) : localStorage.removeItem('cs_carga'); } catch (e) {} };
   const elegir = async e => {
-    let files = [...e.target.files]; e.target.value = '';
-    if (!files.length) return;
+    let files = [...e.target.files]; e.target.value = ''; setEsperando(false);
+    if (!files.length || trabajando.current) return;
     const cupo = 20 - (Dact().fotos || []).length;
     const sobran = Math.max(0, files.length - cupo); if (sobran) files = files.slice(0, Math.max(0, cupo));
     if (!files.length) { setMsg('Llegaste al máximo de 20 fotos.'); return; }
+    trabajando.current = true;
     const total = files.length; let ok = 0, extra = 0; const malas = []; let corte = '';
+    const ver = (i, pct, sub) => setCarga({ titulo: 'Subiendo tus fotos', i, total, hechas: ok + malas.length, pct: (i + pct) / total, sub: sub + ' No cierres esta pantalla.' });
     setMsg('');
     for (let i = 0; i < total; i++) {
-      const f = files[i];
-      setCarga({ i, total, paso: 0, txt: 'Preparando' });
+      const f = files[i]; marca({ i, total });
+      ver(i, 0.05, 'Achicando la foto…');
+      await new Promise(r => setTimeout(r, 120)); /* un respiro para que el teléfono suelte la memoria de la foto anterior */
       let g, ch;
       try { ({ g, ch } = await achicarFoto(f)); } catch (err) { malas.push(i + 1); continue; }
       if (!hay(extra + g.size + ch.size)) { corte = 'Ya no queda espacio para más fotos.'; break; }
-      setCarga({ i, total, paso: 1, txt: 'Subiendo' });
       let ruta = null, mini = null;
       for (let intento = 0; intento < 2 && !(ruta && mini); intento++) {
-        try { if (!ruta) ruta = await subir(g, 'foto'); setCarga({ i, total, paso: 2, txt: 'Subiendo' }); if (!mini) mini = await subir(ch, 'mini'); }
-        catch (err) { if (intento === 1 || /espacio|máximo|8 MB/.test(err.message)) { corte = err.message; } else await new Promise(r => setTimeout(r, 800)); }
+        try {
+          if (!ruta) ruta = await subir(g, 'foto', p => ver(i, 0.2 + p * 0.7, 'Subiendo la foto…'));
+          if (!mini) mini = await subir(ch, 'mini', p => ver(i, 0.9 + p * 0.1, 'Subiendo la foto…'));
+        } catch (err) { if (intento === 1 || /espacio|máximo|8 MB/.test(err.message)) corte = err.message; else await new Promise(r => setTimeout(r, 800)); }
       }
-      if (!(ruta && mini)) { if (ruta) borrar(ruta); if (!corte) malas.push(i + 1); break; }
+      if (!(ruta && mini)) { if (ruta) borrar(ruta); break; }
       extra += g.size + ch.size;
-      setLocales(l => ({ ...l, [mini]: URL.createObjectURL(ch) }));
-      setD(d => ({ ...d, fotos: [...(d.fotos || []), { ruta, mini, cap: '', peso: g.size + ch.size, orig: f.size }] })); ok++;
-      setCarga({ i, total, paso: 3, txt: 'Lista' });
+      const urlMini = URL.createObjectURL(ch), nueva = { ruta, mini, cap: '', peso: g.size + ch.size, orig: f.size };
+      setLocales(l => ({ ...l, [mini]: urlMini }));
+      setD(d => ({ ...d, fotos: [...(d.fotos || []), nueva] })); ok++;
+      g = ch = null;
+      ver(i, 1, 'Foto lista ✓');
+      /* se guarda al tiro: si el teléfono corta la página, las fotos ya subidas no se pierden */
+      await new Promise(r => setTimeout(r, 60)); guardar && guardar();
     }
-    setCarga(null);
+    marca(null); trabajando.current = false; setCarga(null);
     const partes = [];
     if (ok) partes.push(`${ok} foto${ok > 1 ? 's' : ''} lista${ok > 1 ? 's' : ''} ✓`);
     if (malas.length) partes.push(malas.length > 1 ? `No se pudieron leer las fotos ${malas.join(', ')}. Prueba otra vez o con otras fotos.` : `No se pudo leer la foto ${malas[0]}. Prueba otra vez o con otra foto.`);
@@ -686,31 +724,23 @@ function Fotos({ D, setD, base, subir, borrar, hay }) {
     if (sobran) partes.push(`Quedaron fuera ${sobran} (el máximo es 20).`);
     setMsg(partes.join(' '));
   };
-  const pct = carga ? Math.round(((carga.i + carga.paso / 3) / carga.total) * 100) : 0;
+  const n = (D.fotos || []).length;
   return (<>
     <div className="grilla">
       <AnimatePresence>{(D.fotos || []).map((f, i) => (
         <motion.figure key={f.ruta} layout initial={{ scale: 0.8, opacity: 0, rotate: -4 }} animate={{ scale: 1, opacity: 1, rotate: i % 2 ? 1.5 : -1.5 }} exit={{ scale: 0.6, opacity: 0 }} className="polaroid">
           <img src={locales[f.mini] || base + f.mini} alt="" />
           <input value={f.cap || ''} maxLength={120} placeholder="Pie de foto" onChange={e => setD(d => ({ ...d, fotos: d.fotos.map((x, j) => j === i ? { ...x, cap: e.target.value } : x) }))} />
-          <button type="button" className="quitar quitar-foto" aria-label={'Quitar foto ' + (i + 1)} onClick={() => { borrar(f.ruta, f.mini); setD(d => ({ ...d, fotos: d.fotos.filter((_, j) => j !== i) })); }}>
+          <button type="button" className="quitar quitar-foto" aria-label={'Quitar foto ' + (i + 1)} onClick={() => { borrar(f.ruta, f.mini); setMsg(''); setD(d => ({ ...d, fotos: d.fotos.filter((_, j) => j !== i) })); }}>
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg>
           </button>
         </motion.figure>))}</AnimatePresence>
-      {(D.fotos || []).length < 20 && <label className="polaroid agregar"><span>＋</span><small>Agregar fotos</small><input type="file" accept="image/*" multiple hidden disabled={!!carga} onChange={elegir} /></label>}
+      {n < 20 && <label className="polaroid agregar" onClick={() => { if (!trabajando.current) setEsperando(true); }}><span>＋</span><small>Agregar fotos</small><input ref={inp} type="file" accept="image/*" multiple hidden onChange={elegir} /></label>}
     </div>
-    <p className="hint">{msg || `${(D.fotos || []).length} de 20 fotos. Se achican solas para que el regalo cargue rápido.`}</p>
-    {createPortal(<AnimatePresence>{carga && (
-      <motion.div className="carga-fondo" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.2 } }} exit={{ opacity: 0, transition: { duration: 0.25, delay: 0.15 } }}>
-        <motion.div className="carga-pop" role="dialog" aria-modal="true" aria-labelledby="cargaT" aria-live="polite" initial={{ opacity: 0, scale: 0.92, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.35, ease: [0.23, 1, 0.32, 1] } }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}>
-          <span className="carga-ico" aria-hidden="true"><Ico n="subir" t={26} /></span>
-          <p id="cargaT" className="carga-t">Subiendo tus fotos</p>
-          <p className="carga-n"><b>{Math.min(carga.i + 1, carga.total)}</b> de {carga.total}</p>
-          <div className="carga-barra" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><motion.i animate={{ width: pct + '%' }} transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }} /></div>
-          <div className="carga-pasos" aria-hidden="true">{Array.from({ length: carga.total }, (_, k) => <span key={k} className={k < carga.i || (k === carga.i && carga.paso === 3) ? 'hecha' : k === carga.i ? 'ahora' : ''} />)}</div>
-          <p className="carga-sub">{carga.txt === 'Preparando' ? 'Achicando la foto…' : carga.txt === 'Subiendo' ? 'Subiendo la foto…' : 'Foto lista ✓'} No cierres esta pantalla.</p>
-        </motion.div>
-      </motion.div>)}</AnimatePresence>, document.body)}
+    {/* 9 dic: el contador siempre muestra cuántas fotos hay (antes, al borrar, seguía el mensaje «7 fotos listas») */}
+    <p className="hint"><b className="cont-fotos">{n} de 20 fotos</b>{msg ? ' · ' + msg : '. Se achican solas para que el regalo cargue rápido.'}</p>
+    <CargaPop c={carga || (esperando ? { titulo: 'Recibiendo tus fotos…', ico: 'cuadro', sub: 'Si ya las elegiste, el teléfono las está preparando. Puede tardar unos segundos.' } : null)}
+      onCancelar={!carga && esperando ? () => setEsperando(false) : null} />
   </>);
 }
 
@@ -755,15 +785,19 @@ function Video({ D, setD, base, subir, borrar, hay }) {
   const [msg, setMsg] = useState(''), [cam, setCam] = useState(null), [seg, setSeg] = useState(0), [grab, setGrab] = useState(false), [local, setLocal] = useState(null);
   const [frente, setFrente] = useState(true), [variasCam, setVariasCam] = useState(true);
   const vivo = useRef(null), rec = useRef(null), reloj = useRef(null);
+  /* 9 dic: misma ventana de carga que las fotos, con barra (preparar el video y después subirlo) */
+  const [carga, setCarga] = useState(null);
   useEffect(() => { if (vivo.current && cam) vivo.current.srcObject = cam; }, [cam]);
   useEffect(() => () => { clearInterval(reloj.current); cam && cam.getTracks().forEach(t => t.stop()); }, [cam]);
   /* si se cambia de app o se apaga la pantalla con la cámara abierta, se apaga (una cámara olvidada calienta mucho el celular) */
   useEffect(() => { if (!cam) return; const f = () => { if (document.hidden) { if (rec.current && rec.current.state !== 'inactive') rec.current.stop(); else cerrarCam(); } };
     document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, [cam]);
-  const guardarVideo = async (blob, orig) => {
-    if (!hay(blob.size - ((D.video && D.video.peso) || 0))) { setMsg('El video no cabe en el espacio que queda. Prueba uno más corto.'); return; }
-    try { setMsg('Subiendo…'); const ruta = await subir(blob, 'video'); if (D.video) borrar(D.video.ruta); setLocal(URL.createObjectURL(blob)); setD(d => ({ ...d, video: { ruta, peso: blob.size, orig: orig || blob.size } })); setMsg('Video listo ✓ Se verá en el televisor.'); }
+  const guardarVideo = async (blob, orig, desde = 0) => {
+    if (!hay(blob.size - ((D.video && D.video.peso) || 0))) { setCarga(null); setMsg('El video no cabe en el espacio que queda. Prueba uno más corto.'); return; }
+    const ver = p => setCarga({ titulo: 'Subiendo tu video', ico: 'tv', pct: desde + p * (1 - desde), sub: 'No cierres esta pantalla.' });
+    try { setMsg(''); ver(0); const ruta = await subir(blob, 'video', ver); if (D.video) borrar(D.video.ruta); setLocal(URL.createObjectURL(blob)); setD(d => ({ ...d, video: { ruta, peso: blob.size, orig: orig || blob.size } })); setMsg('Video listo ✓ Se verá en el televisor.'); }
     catch (err) { setMsg(err.message); }
+    setCarga(null);
   };
   /* la cámara se abre a pantalla completa (antes era un recuadro chico dentro de la lámina) y se puede cambiar entre la de adelante y la de atrás */
   const pedirCam = conFrente => navigator.mediaDevices.getUserMedia({ video: { facingMode: conFrente ? 'user' : { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true });
@@ -791,11 +825,13 @@ function Video({ D, setD, base, subir, borrar, hay }) {
   const elegir = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     if (f.size > 200 * 1048576) { setMsg('Ese video es muy pesado. Usa uno más corto o un link de YouTube.'); return; }
-    let blob; setMsg('Preparando el video… no cierres la pantalla.');
-    try { blob = await achicarVideo(f, p => setMsg(`Preparando el video… ${Math.round(p * 100)} %`)); }
-    catch (err) { if (err === 'dur') { setMsg('El video dura más de 30 segundos. Recórtalo o usa un link de YouTube.'); return; } if (f.size <= 6 * 1048576) blob = f; else { setMsg('Este navegador no pudo preparar el video. Prueba con uno más corto o un link de YouTube.'); return; } }
-    if (!hay(blob.size - ((D.video && D.video.peso) || 0))) { setMsg('El video no cabe en el espacio que queda.'); return; }
-    guardarVideo(blob, f.size);
+    let blob; setMsg('');
+    const prep = p => setCarga({ titulo: 'Preparando tu video', ico: 'tv', pct: p * 0.6, sub: 'Se achica para que cargue rápido. No cierres esta pantalla.' });
+    prep(0);
+    try { blob = await achicarVideo(f, prep); }
+    catch (err) { if (err === 'dur') { setCarga(null); setMsg('El video dura más de 30 segundos. Recórtalo o usa un link de YouTube.'); return; } if (f.size <= 6 * 1048576) blob = f; else { setCarga(null); setMsg('Este navegador no pudo preparar el video. Prueba con uno más corto o un link de YouTube.'); return; } }
+    if (!hay(blob.size - ((D.video && D.video.peso) || 0))) { setCarga(null); setMsg('El video no cabe en el espacio que queda.'); return; }
+    guardarVideo(blob, f.size, 0.6);
   };
   return (<div className="voz">
     {cam && createPortal(<div className="cam-full" role="dialog" aria-label="Grabar video">
@@ -816,6 +852,7 @@ function Video({ D, setD, base, subir, borrar, hay }) {
       {D.video && <button type="button" className="enlace" onClick={() => { borrar(D.video.ruta); setD(d => ({ ...d, video: null })); }}>Quitar video</button>}</div>
     {D.video && !cam && <video className="mini-video" src={local || base + D.video.ruta} controls playsInline />}
     {msg && <p className="hint">{msg}</p>}
+    <CargaPop c={carga} />
   </div>);
 }
 
