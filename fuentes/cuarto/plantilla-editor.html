@@ -925,6 +925,30 @@ body.teclado .lam-barra{top:12px}
 .entrar-pag .hoja input{background:rgba(255,255,255,.85);border-color:rgba(43,27,54,.15);color:#2B1B36}
 .entrar-pag .hoja .boton:not(.claro){background:linear-gradient(135deg,#3d2650,#2B1B36);color:#fff;border:0;box-shadow:0 10px 22px rgba(43,27,54,.3)}
 .entrar-pag .hoja .boton.claro{background:rgba(255,255,255,.75);color:#2B1B36;border:1px solid rgba(43,27,54,.12);box-shadow:0 4px 12px rgba(43,27,54,.08)}
+/* ===== 9 dic: inicio de quien regala ===== */
+/* Botones de activar en verde: "botón gel" (degradado esmeralda + brillo interior arriba + resplandor verde abajo), el mismo verde del sello ✓ Activado */
+.pago-btn,.boton.boton-verde,.pop-info .boton.pop-verde{background:linear-gradient(180deg,#34b36b,#1f8a4c 55%,#1a7a43)!important;color:#fff!important;border:0!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.12),0 10px 22px rgba(31,138,76,.35)!important;text-shadow:0 1px 1px rgba(0,0,0,.18)}
+.pago-btn:active,.boton.boton-verde:active{transform:scale(.98)}
+.pago-btn .webpay{text-shadow:none}
+/* Texto de pago seguro: más grande, en negrita y con candado */
+.pago-pie{display:block;text-align:center;font:800 14px/1.4 Mulish,sans-serif!important;color:#2B1B36!important;text-wrap:balance}
+.pago-pie svg{display:inline-block;vertical-align:-3px;margin-right:5px;color:#1f8a4c}
+/* Ver respuestas y Resultados de los juegos cerrados: tarjeta algo apagada (desaturada) y un candado en vez de la flecha */
+.editor.inicio .inicio-op.op-cerrada .op-arte{filter:grayscale(.55);opacity:.75}
+.editor.inicio .inicio-op.op-cerrada .op-txt{opacity:.78}
+.op-candado{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:rgba(43,27,54,.08);color:#5A4B63}
+/* Ventana emergente en versión clara (vidrio blanco) para las pantallas de marca */
+.pop-info.claro{color:#2B1B36;background:rgba(255,255,255,.92);border-color:rgba(255,255,255,.95);box-shadow:0 30px 60px -20px rgba(43,27,54,.45),inset 0 1px 0 #fff}
+.pop-info.claro p{font-size:16px;font-weight:600;margin:12px 0 14px}
+.pop-info.claro .pop-ico{background:rgba(217,115,26,.14);color:#D9731A}
+.pop-info.claro .boton{margin-top:8px}
+.pop-info.claro .boton:not(.claro):not(.pop-verde){background:linear-gradient(135deg,#3d2650,#2B1B36);color:#fff;border:0}
+.pop-info.claro .boton.claro{background:rgba(255,255,255,.8);color:#2B1B36;border:1px solid rgba(43,27,54,.14)}
+.pop-pasos{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px;text-align:left}
+.pop-pasos li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(43,27,54,.05);font:700 14px Mulish,sans-serif;color:#5A4B63}
+.pop-pasos li span{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:rgba(43,27,54,.12);color:#2B1B36;font:800 12px Mulish,sans-serif}
+.pop-pasos li.ok{background:#e3f3e6;color:#1f7a45}.pop-pasos li.ok span{background:#1f8a4c;color:#fff}
 </style>
 <script src="/pixel.js" async></script>
 </head>

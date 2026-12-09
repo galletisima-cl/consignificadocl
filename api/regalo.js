@@ -407,6 +407,7 @@ module.exports = async (req, res) => {
       res.status(200).json({ id: row.id, slug: row.slug, datos: publico(row.datos), base,
         perfil: { email: pv.email || "", off: !!pv.off, conClave: String(row.token_hash).startsWith("scrypt$"), paraClave: !!pv.passPara },
         pago: { necesita: W.porPagar(row.datos), pagado: !!pv.pago, at: pv.pago ? pv.pago.at : null, monto: pv.pago ? pv.pago.monto : null }, precio: W.precio(),
+        abierto: !!(row.datos && row.datos._abierto), /* 9 dic: quien recibe ya lo abrió (entregado): recién ahí se ven las respuestas y los juegos */
         gadget: GADGET || !!pv.envio, envio: pv.envio || null, despacho: pv.despacho ? { estado: pv.despacho.estado, empresa: pv.despacho.empresa || "", seguimiento: pv.despacho.seguimiento || "", url: pv.despacho.url || "", at: pv.despacho.at } : null });
       return;
     }
@@ -520,7 +521,11 @@ module.exports = async (req, res) => {
       const buyOrder = W.nuevaOrden();
       let t;
       try { t = await W.crear(buyOrder, row.slug, pr.monto, W.retorno(req)); }
-      catch (e) { console.error("Webpay create", e); res.status(502).json({ error: "No pudimos conectar con Webpay. Intenta en unos minutos." }); return; }
+      catch (e) {
+        console.error("Webpay create", W.MODO, e);
+        /* 9 dic: el motivo corto va en la respuesta (sin claves) para poder ver qué falla desde el celular */
+        res.status(502).json({ error: "No pudimos conectar con Webpay. Intenta en unos minutos.", motivo: (W.MODO + ": " + String((e && e.message) || e)).slice(0, 160) }); return;
+      }
       const out = await cambiar("id=eq." + row.id, fila => {
         const d = fila.datos || {}, p = Object.assign({}, d._priv || {});
         p.pagos = [...(Array.isArray(p.pagos) ? p.pagos : []), { buyOrder, monto: pr.monto, codigo: pr.descuento ? pr.descuento.codigo : "", token: t.token, at: new Date().toISOString(), estado: "pendiente" }].slice(-10);

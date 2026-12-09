@@ -75,7 +75,7 @@ const CUOTA = 15 * 1048576;
 const api = async body => {
   const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+  if (!r.ok) throw new Error((j.error || 'Error ' + r.status) + (j.motivo ? ' · Detalle: ' + j.motivo : ''));
   return j;
 };
 const store = {
@@ -752,7 +752,7 @@ function Compartir({ slug, D, porPagar, onInicio }) {
   };
   const texto = (D.tipo === 'amistad' ? '🙌 ' : '❤️ ') + 'Te preparé algo: ' + url;
   return (<div className="compartir">
-    {porPagar && <div className="pago-falta"><b>Falta activarlo</b><span>Si lo envías ahora, {D.para || 'quien recibe'} verá que lo estás preparando. Actívalo desde el inicio para que lo pueda abrir.</span>{onInicio && <button className="boton chico" onClick={onInicio}>Ir a activarlo</button>}</div>}
+    {porPagar && <div className="pago-falta"><b>Falta activarlo</b><span>Si lo envías ahora, {D.para || 'quien recibe'} verá que lo estás preparando. Actívalo desde el inicio para que lo pueda abrir.</span>{onInicio && <button className="boton chico boton-verde" onClick={onInicio}>Ir a activarlo</button>}</div>}
     <div className="qr" dangerouslySetInnerHTML={{ __html: svg }} />
     <div><input readOnly value={url} onFocus={e => e.target.select()} />
       <div className="fila-acc"><button type="button" className="boton chico" onClick={copiar}>Copiar link</button>
@@ -816,11 +816,15 @@ function Centro({ ses }) {
     try {
       const j = await api({ accion: 'pago', id: ses.id, token: ses.token, monto: info.precio && info.precio.monto, codigo: codigoOk || undefined });
       if (j.simulado) { location.href = location.pathname + '?pago=ok'; return; } /* modo prueba */
+      /* 9 dic: sin dirección o sin token el formulario se enviaba a esta misma página y Webpay nunca se abría */
+      if (!j.url || !j.token) throw new Error('Webpay no respondió bien. Intenta de nuevo en unos minutos.');
       /* Webpay pide que el navegador envíe token_ws por POST a su dirección: un formulario oculto */
-      const f = document.createElement('form'); f.method = 'POST'; f.action = j.url;
+      const f = document.createElement('form'); f.method = 'POST'; f.action = j.url; f.target = '_self';
       const i = document.createElement('input'); i.type = 'hidden'; i.name = 'token_ws'; i.value = j.token; f.appendChild(i); document.body.appendChild(f); f.submit();
     } catch (e) { setErrPago(e.message); setPagando(false); }
   };
+  /* 9 dic: Ver respuestas y Resultados de los juegos se abren solo cuando el regalo está activado (pagado o con tarjeta) y entregado (quien recibe ya lo abrió) */
+  const [avisoVer, setAvisoVer] = useState(false);
   const [info, setInfo] = useState(null), [nuevos, setNuevos] = useState(0), [cuenta, setCuenta] = useState(false), [juego, setJuego] = useState(null), [jugando, setJugando] = useState(0);
   useEffect(() => { const h = () => setVista(vistaDeHash()); addEventListener('popstate', h); return () => removeEventListener('popstate', h); }, []);
   const ir = v => { history.pushState(null, '', location.pathname + location.search + (v === 'inicio' ? '' : '#' + v)); setVista(v); scrollTo(0, 0); };
@@ -828,10 +832,14 @@ function Centro({ ses }) {
     if (vista !== 'inicio') return;
     fetch(API + '?id=' + encodeURIComponent(ses.id) + '&k=' + encodeURIComponent(ses.token)).then(r => r.json().then(j => ({ ok: r.ok, j }))).then(({ ok, j }) => {
       if (!ok) throw new Error(j.error || 'No se pudo abrir');
-      const d = j.datos || {}; setInfo({ slug: j.slug, de: d.de || '', para: d.para || '', telPara: d.telPara || '', tipo: d.tipo || 'amor', temporada: d.temporada || '', perfil: j.perfil || null, pago: j.pago || null, precio: j.precio || null, gadget: !!j.gadget, envio: j.envio || null, despacho: j.despacho || null });
+      const d = j.datos || {}; setInfo({ abierto: !!j.abierto, slug: j.slug, de: d.de || '', para: d.para || '', telPara: d.telPara || '', tipo: d.tipo || 'amor', temporada: d.temporada || '', perfil: j.perfil || null, pago: j.pago || null, precio: j.precio || null, gadget: !!j.gadget, envio: j.envio || null, despacho: j.despacho || null });
       api({ accion: 'cabina', op: 'leer', r: j.slug, s: ses.token }).then(c => setNuevos((c.items || []).filter(x => !x.visto).length)).catch(() => {});
     }).catch(() => { store.set(null); location.reload(); });
   }, [vista]);
+  const activado = !!(info && info.pago && (info.pago.pagado || !info.pago.necesita)), entregado = !!(info && (info.abierto || nuevos > 0));
+  const cerrado = !(activado && entregado);
+  const abrirVer = v => cerrado ? setAvisoVer(true) : ir(v);
+  const irActivar = () => { setAvisoVer(false); setTimeout(() => { const c = document.querySelector('.pago-caja'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 200); };
   if (vista === 'armar') return <Editor ses={ses} onInicio={() => ir('inicio')} />;
   if (vista === 'respuestas') return info ? (
     <div className="cabina-amb">
@@ -886,7 +894,7 @@ function Centro({ ses }) {
             {msgCodigo && <p className="pago-err">{msgCodigo}</p>}
             <button className="pago-btn" onClick={pagar} disabled={pagando}>{pagando ? 'Abriendo Webpay…' : <>Activar con <span className="webpay">Webpay</span></>}</button>
             {errPago && <p className="pago-err">{errPago}</p>}
-            <p className="pago-pie">Pago seguro con Transbank: tarjeta de débito, crédito o prepago.</p>
+            <p className="pago-pie"><Ico n="candado" t={16} />Pago seguro con Transbank: tarjeta de débito, crédito o prepago.</p>
           </motion.section>)}
         {info.gadget && <EnvioCaja ses={ses} info={info} setInfo={setInfo} />}
         <div className="inicio-ops">
@@ -895,18 +903,31 @@ function Centro({ ses }) {
             <span className="op-txt"><b>Armar regalo con significado</b><small>Carta, fotos, canciones, mensajes… cada estación del cuarto.</small></span>
             <span className="op-ir" aria-hidden="true">→</span>
           </motion.button>
-          <motion.button className="inicio-op op-resp" onClick={() => ir('respuestas')} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.2, type: 'spring', stiffness: 160, damping: 18 } }} whileTap={{ scale: 0.97 }}>
+          <motion.button className={'inicio-op op-resp' + (cerrado ? ' op-cerrada' : '')} onClick={() => abrirVer('respuestas')} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.2, type: 'spring', stiffness: 160, damping: 18 } }} whileTap={{ scale: 0.97 }}>
             <span className="op-arte op-cabina" aria-hidden="true"><span className="mini-cabina"><i className="mc-letrero">TELÉFONO</i><i className="mc-vidrio" /><i className="mc-tel">📞</i></span></span>
             <span className="op-txt"><b>Ver respuestas</b><small>Las cartas, mensajes de voz y fotos que {info.para || 'quien recibe'} te mandó desde la cabina.</small></span>
-            {nuevos > 0 ? <motion.span className="op-nuevos" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 12, delay: 0.5 }}>{nuevos} {nuevos === 1 ? 'nuevo' : 'nuevos'}</motion.span> : <span className="op-ir" aria-hidden="true">→</span>}
+            {cerrado ? <span className="op-candado" aria-label="Disponible cuando el regalo esté activado y entregado"><Ico n="candado" t={20} /></span> : nuevos > 0 ? <motion.span className="op-nuevos" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 12, delay: 0.5 }}>{nuevos} {nuevos === 1 ? 'nuevo' : 'nuevos'}</motion.span> : <span className="op-ir" aria-hidden="true">→</span>}
           </motion.button>
-          <motion.button className="inicio-op op-juegos" onClick={() => ir('juegos')} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.28, type: 'spring', stiffness: 160, damping: 18 } }} whileTap={{ scale: 0.97 }}>
+          <motion.button className={'inicio-op op-juegos' + (cerrado ? ' op-cerrada' : '')} onClick={() => abrirVer('juegos')} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.28, type: 'spring', stiffness: 160, damping: 18 } }} whileTap={{ scale: 0.97 }}>
             <span className="op-arte" aria-hidden="true"><span className="mini-consola"><i className="mco-pant"><b>♥</b></i><i className="mco-cruz" /><i className="mco-a" /><i className="mco-b" /></span></span>
             <span className="op-txt"><b>Resultados de los juegos</b><small>Cuánto se conocen, qué preferirían y quién tiene el récord. También puedes jugar.</small></span>
-            <span className="op-ir" aria-hidden="true">→</span>
+            {cerrado ? <span className="op-candado" aria-label="Disponible cuando el regalo esté activado y entregado"><Ico n="candado" t={20} /></span> : <span className="op-ir" aria-hidden="true">→</span>}
           </motion.button>
         </div>
       </main>}
+      <AnimatePresence>{avisoVer && info && (
+        <motion.div className="pop-fondo" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.25 } }} exit={{ opacity: 0, transition: { duration: 0.18 } }} onClick={e => { if (e.target === e.currentTarget) setAvisoVer(false); }}>
+          <motion.div className="pop-info claro" role="dialog" aria-modal="true" aria-labelledby="popVerT" initial={{ opacity: 0, scale: 0.92, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.35, ease: [0.23, 1, 0.32, 1] } }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}>
+            <span className="pop-ico" aria-hidden="true"><Ico n="candado" t={26} /></span>
+            <p id="popVerT">Podrás ver las respuestas y los resultados de los juegos cuando el regalo esté <b>activado</b> y <b>entregado</b> a {info.para || 'quien recibe'}.</p>
+            <ul className="pop-pasos">
+              <li className={activado ? 'ok' : ''}><span aria-hidden="true">{activado ? '✓' : '1'}</span>{activado ? 'Regalo activado' : 'Activa el regalo'}</li>
+              <li className={entregado ? 'ok' : ''}><span aria-hidden="true">{entregado ? '✓' : '2'}</span>{entregado ? `${info.para || 'Quien recibe'} ya lo abrió` : `Envíaselo y espera que ${info.para || 'quien recibe'} lo abra`}</li>
+            </ul>
+            {!activado && info.pago && info.pago.necesita ? <button className="boton pop-verde" autoFocus onClick={irActivar}>Activar ahora</button> : null}
+            <button className={'boton' + (!activado && info.pago && info.pago.necesita ? ' claro' : '')} autoFocus={activado} onClick={() => setAvisoVer(false)}>Entendido</button>
+          </motion.div>
+        </motion.div>)}</AnimatePresence>
       <AnimatePresence>{cuenta && info && (
         <motion.div className="hoja-fondo" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.3 } }} exit={{ opacity: 0, transition: { duration: 0.2 } }} onClick={e => { if (e.target === e.currentTarget) setCuenta(false); }}>
           <motion.div className="hoja-cuenta" role="dialog" aria-modal="true" aria-label="Mi cuenta" initial={{ transform: 'translateY(100%)' }} animate={{ transform: 'translateY(0%)', transition: { duration: 0.5, ease: [0.32, 0.72, 0, 1] } }} exit={{ transform: 'translateY(100%)', transition: { duration: 0.25, ease: [0.23, 1, 0.32, 1] } }}>

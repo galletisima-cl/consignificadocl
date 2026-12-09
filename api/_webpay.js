@@ -51,15 +51,22 @@ function transaccion() {
   return new WebpayPlus.Transaction(new Options(IntegrationCommerceCodes.WEBPAY_PLUS, IntegrationApiKeys.WEBPAY, Environment.Integration));
 }
 async function puente(body) {
-  const r = await fetch(PUENTE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  /* redirect "manual": si galletisima.cl redirige (www ↔ sin www) un POST, fetch lo convertiría en GET y el puente fallaría sin decir por qué */
+  const r = await fetch(PUENTE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), redirect: "manual", signal: AbortSignal.timeout(15000) });
+  if (r.status >= 300 && r.status < 400) throw new Error("el puente redirige (" + r.status + ") a " + (r.headers.get("location") || "?") + ": revisa WEBPAY_PUENTE");
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || "El puente de pagos respondió " + r.status);
+  if (!r.ok) throw new Error(j.error || "el puente de pagos respondió " + r.status);
   return j;
 }
-/* crear y confirmar iguales en los tres modos; confirmar devuelve los campos de commit de Transbank */
+/* crear y confirmar iguales en los tres modos; confirmar devuelve los campos de commit de Transbank.
+   9 dic: crear siempre devuelve {url, token}; si falta alguno, error claro (antes el formulario se enviaba sin dirección y Webpay no se abría) */
 async function crear(buyOrder, sessionId, monto, retorno) {
-  if (MODO === "puente") return puente({ op: "crear", buyOrder, sessionId, amount: monto, returnUrl: retorno });
-  return transaccion().create(buyOrder, sessionId, monto, retorno);
+  const t = MODO === "puente" ? await puente({ op: "crear", buyOrder, sessionId, amount: monto, returnUrl: retorno })
+    : await transaccion().create(buyOrder, sessionId, monto, retorno);
+  const d = (t && t.data) || {};
+  const url = (t && (t.url || t.redirectUrl)) || d.url, token = (t && (t.token || t.token_ws)) || d.token;
+  if (!url || !token) throw new Error("Webpay no devolvió url y token (" + MODO + "): " + Object.keys(t || {}).join(",").slice(0, 80));
+  return { url, token };
 }
 async function confirmar(token) {
   if (MODO === "puente") { const j = await puente({ op: "confirmar", token }); return Object.assign(j, { card_detail: { card_number: j.card_number || "" } }); }

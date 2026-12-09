@@ -27,6 +27,7 @@ const P = {
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   flecha: <path d="m6 9 6 6 6-6" />,
   regalo: <><rect x="3.5" y="9" width="17" height="4" rx="1" /><path d="M5 13v7.5h14V13" /><path d="M12 9v11.5" /><path d="M12 9S10.5 4 8 4.5 7 8.5 12 9zM12 9s1.5-5 4-4.5S17 8.5 12 9z" /></>,
+  candado: <><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /><path d="M12 14.5v2.5" /></>,
   llave: <><circle cx="8" cy="14" r="4.5" /><path d="m11.2 10.8 8.3-8.3" /><path d="m17 5 2.5 2.5M14.5 7.5l2 2" /></>,
   nfc: <><rect x="6.5" y="2.5" width="11" height="19" rx="2.2" /><path d="M11 18.5h2" /><path d="M10 9.2a3 3 0 0 1 0 4.6M12.3 7.6a5.3 5.3 0 0 1 0 7.8" /></>,
   movil: <><rect x="6.5" y="2.5" width="11" height="19" rx="2.2" /><path d="M11 18.5h2" /></>,
