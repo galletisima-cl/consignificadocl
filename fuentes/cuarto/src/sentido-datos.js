@@ -83,52 +83,27 @@ export const SENTIDO = {
       amor: 'Nuestras metas, juntos.', familia: 'Siempre voy a creer en tus metas.', amistad: 'Apuntemos alto: vamos por nuestros sueños.' } },
     { k: 'centauro', n: 'El Centauro', pre: 'Alfa Centauri es la estrella más cercana al Sol.', s: {
       amor: 'La que siempre está cerca.', familia: 'Aunque estemos lejos, siempre cerca.', amistad: 'La amistad más cercana.' } },
+    /* 9 dic: más constelaciones (cada una se ve en algunos meses, ver VISIBLE en estrellas.js) */
+    { k: 'pleyades', n: 'Las Siete Cabritas', pre: 'Las Pléyades: un grupito de estrellas hermanas que viajan juntas por el cielo.', s: {
+      amor: 'Como nosotros: aunque el cielo gire, seguimos juntos.', familia: 'Hermanas que nacieron juntas y nunca se separan: así es la familia.', amistad: 'Un grupo que brilla más porque está junto: mis amigos de siempre.' } },
+    { k: 'geminis', n: 'Géminis', pre: 'Los gemelos Cástor y Pólux: la leyenda dice que no quisieron separarse ni en el cielo.', s: {
+      amor: 'Mi otra mitad: donde vas tú, voy yo.', familia: 'Unidos desde siempre, como hermanos.', amistad: 'Eres mi gemelo del alma.' } },
+    { k: 'quilla', n: 'La Quilla', pre: 'Es la quilla de un barco antiguo y ahí brilla Canopo, la segunda estrella más brillante.', s: {
+      amor: 'Contigo cualquier viaje tiene rumbo.', familia: 'La familia es el barco que nos lleva a buen puerto.', amistad: 'Compañeros de viaje en cualquier tormenta.' } },
+    { k: 'leo', n: 'Leo', pre: 'El león, con Régulo, «el pequeño rey», en su corazón.', s: {
+      amor: 'Valentía: por ti me atrevo a todo.', familia: 'Fuerza y coraje para cuidar a los nuestros.', amistad: 'Valiente y leal, como un buen amigo.' } },
+    { k: 'virgo', n: 'Virgo', pre: 'Lleva una espiga de trigo: Espiga, su estrella azul, anunciaba las cosechas.', s: {
+      amor: 'Lo que sembramos juntos ya está dando fruto.', familia: 'Lo que se siembra con cariño en la casa, florece.', amistad: 'Una amistad que se cultiva con los años.' } },
+    { k: 'lira', n: 'La Lira', pre: 'La lira de Orfeo, que tocaba música para su amada; ahí brilla Vega.', s: {
+      amor: 'Eres mi canción favorita.', familia: 'La música de la casa: tu voz.', amistad: 'La banda sonora de nuestras mejores historias.' } },
+    { k: 'aguila', n: 'El Águila', pre: 'Altaír es su ojo: una de las estrellas más cercanas que se ven a simple vista.', s: {
+      amor: 'Volar alto, juntos.', familia: 'Te miro desde arriba para cuidarte siempre.', amistad: 'Libres y con alas para todas nuestras aventuras.' } },
+    { k: 'triangulo', n: 'El Triángulo Austral', pre: 'Solo se ve desde el sur del mundo, como desde Chile.', s: {
+      amor: 'Lo nuestro es único, como este cielo del sur.', familia: 'Tres puntas que se sostienen: así es una familia.', amistad: 'Un cielo que pocos ven, como nuestra amistad.' } },
+    { k: 'pegaso', n: 'Pegaso', pre: 'El caballo alado, con su gran cuadrado de estrellas.', s: {
+      amor: 'Contigo siento que vuelo.', familia: 'Alas para que llegues tan lejos como sueñes.', amistad: 'Juntos llegamos más lejos.' } },
   ] },
   luna: { n: 'La luna de esa noche', e: '🌙', d: 'La fase real de la luna en su fecha especial.', ops: [{ k: 'luna', n: 'La luna de esa noche' }] },
-  arbol: { n: 'Un árbol nativo', e: '🌳', d: 'Árboles de Chile y lo que representan.', ops: [
-    { k: 'araucaria', n: 'Araucaria', pre: 'Sagrada para el pueblo pehuenche, puede vivir más de mil años.', s: {
-      amor: 'Lo nuestro es para largo.', familia: 'Con sus piñones alimentó a generaciones: raíces de familia.', amistad: 'Una amistad para toda la vida.' } },
-    { k: 'canelo', n: 'Canelo', pre: 'El árbol sagrado mapuche, símbolo de paz.', s: {
-      amor: 'Contigo hay calma.', familia: 'Paz y unión: el centro de nuestra casa.', amistad: 'Contigo no hay pelea que dure.' } },
-    { k: 'roble', n: 'Roble', s: {
-      amor: 'Fortaleza: mi refugio cuando hay tormenta.', familia: 'Fortaleza y protección: el pilar de la familia.', amistad: 'Fuerte y firme: el amigo que sostiene.' } },
-    { k: 'arrayan', n: 'Arrayán', pre: 'Sus troncos crecen juntos y entrelazados.', s: {
-      amor: 'Unidos, sin dejar de ser quienes somos.', familia: 'Así crece una familia.', amistad: 'Como los amigos de toda la vida.' } },
-    { k: 'palma', n: 'Palma chilena', pre: 'Crece despacio y vive siglos.', s: {
-      amor: 'El amor bueno toma su tiempo.', familia: 'Paciencia y raíces profundas.', amistad: 'Las amistades buenas también duran.' } },
-  ] },
-  animal: { n: 'Un animal guardián', e: '🦌', d: 'Animales de Chile que acompañan y cuidan.', ops: [
-    { k: 'condor', n: 'Cóndor', s: {
-      amor: 'Libertad: volar alto juntos, sin miedo.', familia: 'Vuela alto y cuida desde arriba: siempre te voy a cuidar.', amistad: 'Libertad y aventuras: volemos alto.' } },
-    { k: 'huemul', n: 'Huemul', pre: 'Está en el escudo de Chile.', s: {
-      amor: 'Nobleza y valentía.', familia: 'Nobleza y valentía para cuidar a los suyos.', amistad: 'Valentía: contigo me atrevo.' } },
-    { k: 'pudu', n: 'Pudú', pre: 'Es uno de los ciervos más pequeños del mundo.', s: {
-      amor: 'Un amor tierno que no se mide por el tamaño.', familia: 'El cariño más grande cabe en lo más chico.', amistad: 'Así son los gestos de un buen amigo: pequeños y enormes.' } },
-    { k: 'picaflor', n: 'Picaflor', pre: 'Mensajero de alegría.', s: {
-      amor: 'Llegaste de repente y me cambiaste el día.', familia: 'La alegría de la casa.', amistad: 'Llega volando justo cuando más se necesita.' } },
-    { k: 'zorro', n: 'Zorro culpeo', s: {
-      amor: 'Astuto y compañero: mi cómplice en todo.', familia: 'Astuto y protector de su madriguera.', amistad: 'Mi cómplice de travesuras.' } },
-    { k: 'pinguino', n: 'Pingüino de Humboldt', s: {
-      amor: 'Muchos vuelven cada año con la misma pareja: fidelidad.', familia: 'Papá y mamá cuidan los huevos por turnos: familia que se acompaña.', amistad: 'Andan siempre en grupo: nadie se queda solo.' } },
-  ] },
-  nudo: { n: 'Un lazo', e: '🪢', d: 'Lazos que unen sin soltarse.', ops: [
-    { k: 'infinito', n: 'Infinito', pre: 'Sin principio ni fin.', s: {
-      amor: 'Lo que siento no se acaba.', familia: 'Así es el amor de familia.', amistad: 'Amigos para siempre.' } },
-    { k: 'hilo', n: 'Hilo rojo', pre: 'Una leyenda de Asia dice que un hilo rojo invisible une a quienes están destinados a encontrarse.', s: {
-      amor: 'El nuestro nunca se cortó.', familia: 'Estábamos destinados a ser familia.', amistad: 'Estábamos destinados a ser amigos.' } },
-    { k: 'trebol', n: 'Nudo trébol', pre: 'Tres vueltas que no se sueltan.', s: {
-      amor: 'Lo que fuimos, lo que somos y lo que seremos.', familia: 'Los que vinieron antes, nosotros y los que vendrán.', amistad: 'Lo que ya vivimos, lo de hoy y todo lo que nos falta.' } },
-    { k: 'anillos', n: 'Dos anillos', solo: ['amor'], s: {
-      amor: 'Dos caminos que se enlazan y ya no se pueden separar.' } },
-  ] },
-  origami: { n: 'Un origami', e: '🕊️', d: 'Papel doblado a mano, con un deseo adentro.', ops: [
-    { k: 'grulla', n: 'Grulla', pre: 'En Japón se dice que quien dobla mil grullas ve cumplido un deseo.', s: {
-      amor: 'Esta es la primera de las mil para los dos.', familia: 'Mi deseo para ti: salud y una vida larga.', amistad: 'Esta es para tu deseo más grande.' } },
-    { k: 'barco', n: 'Barquito de papel', s: {
-      amor: 'Un viaje que recién empieza contigo.', familia: 'La alegría de cuando eras niño o niña: el viaje de crecer juntos.', amistad: 'Aventuras como cuando éramos niños.' } },
-    { k: 'corazonp', n: 'Corazón de papel', s: {
-      amor: 'Hecho con mis manos, doblado con paciencia para ti.', familia: 'Hecho con mis manos, con todo el cariño de la casa.', amistad: 'Hecho con mis manos para mi persona favorita.' } },
-  ] },
   amuleto: { n: 'Un amuleto', e: '🗝️', d: 'Símbolos que se regalan para dar suerte y protección.', ops: [
     { k: 'llave', n: 'Llave', s: {
       amor: 'Tienes la llave de mi corazón.', familia: 'La llave de la casa: aquí siempre tienes un lugar.', amistad: 'Tienes la llave de mi confianza.' } },
@@ -141,15 +116,17 @@ export const SENTIDO = {
     { k: 'atrapasuenos', n: 'Atrapasueños', pre: 'Nació en pueblos originarios de Norteamérica: atrapa los malos sueños y deja pasar los buenos.', s: {
       amor: 'Que soñemos juntos.', familia: 'Que cuide tus sueños mientras duermes.', amistad: 'Que tus sueños se cumplan.' } },
   ] },
-  color: { n: 'Un color', e: '🎨', trad: true, d: 'Una luz del color que mejor te describe.', ops: [
-    { k: 'ambar', n: 'Ámbar', c: '#ff8c12', s: { amor: 'La calidez de una tarde contigo que no se quiere terminar.', familia: 'La calidez del hogar.', amistad: 'Alegría y buena energía.' } },
-    { k: 'rojo', n: 'Rojo', c: '#e8203c', solo: ['amor'], s: { amor: 'Pasión: lo que me haces sentir.' } },
-    { k: 'rosado', n: 'Rosado', c: '#ff7fae', s: { amor: 'Ternura.', familia: 'Cuidado y cariño.', amistad: 'Ternura y complicidad.' } },
-    { k: 'ciruela', n: 'Ciruela', c: '#8b3fa8', s: { amor: 'Profundidad: lo que hay detrás de las palabras.', familia: 'Sabiduría y respeto.', amistad: 'Confianza: los secretos que guardamos.' } },
-    { k: 'azul', n: 'Azul noche', c: '#3a6cf0', s: { amor: 'Calma y confianza.', familia: 'Tranquilidad y protección.', amistad: 'Confianza: puedo contarte todo.' } },
-    { k: 'verde', n: 'Verde', c: '#2fbf6a', s: { amor: 'Esperanza y crecer juntos.', familia: 'Crecer y florecer en familia.', amistad: 'Esperanza y crecer al lado.' } },
-    { k: 'dorado', n: 'Dorado', c: '#f2c14e', s: { amor: 'Lo más valioso: tú.', familia: 'Lo más valioso que tengo.', amistad: 'Una amistad de oro.' } },
-    { k: 'blanco', n: 'Blanco', c: '#f4f1ea', s: { amor: 'Paz y nuevos comienzos juntos.', familia: 'Paz en la casa.', amistad: 'Sinceridad y paz.' } },
+  /* 9 dic: «Un color» pasa a ser «Un aura» (los mismos colores, en 3D como un aura de luz). La clave sigue siendo color para no romper los regalos guardados.
+     a: nombre del aura que se ve en la tarjeta */
+  color: { n: 'Un aura', e: '💫', trad: true, d: 'El aura del color que mejor te describe: la luz que irradias.', ops: [
+    { k: 'ambar', a: 'Aura ámbar', n: 'Ámbar', c: '#ff8c12', s: { amor: 'La calidez de una tarde contigo que no se quiere terminar.', familia: 'La calidez del hogar.', amistad: 'Alegría y buena energía.' } },
+    { k: 'rojo', a: 'Aura roja', n: 'Rojo', c: '#e8203c', solo: ['amor'], s: { amor: 'Pasión: lo que me haces sentir.' } },
+    { k: 'rosado', a: 'Aura rosada', n: 'Rosado', c: '#ff7fae', s: { amor: 'Ternura.', familia: 'Cuidado y cariño.', amistad: 'Ternura y complicidad.' } },
+    { k: 'ciruela', a: 'Aura ciruela', n: 'Ciruela', c: '#8b3fa8', s: { amor: 'Profundidad: lo que hay detrás de las palabras.', familia: 'Sabiduría y respeto.', amistad: 'Confianza: los secretos que guardamos.' } },
+    { k: 'azul', a: 'Aura azul noche', n: 'Azul noche', c: '#3a6cf0', s: { amor: 'Calma y confianza.', familia: 'Tranquilidad y protección.', amistad: 'Confianza: puedo contarte todo.' } },
+    { k: 'verde', a: 'Aura verde', n: 'Verde', c: '#2fbf6a', s: { amor: 'Esperanza y crecer juntos.', familia: 'Crecer y florecer en familia.', amistad: 'Esperanza y crecer al lado.' } },
+    { k: 'dorado', a: 'Aura dorada', n: 'Dorado', c: '#f2c14e', s: { amor: 'Lo más valioso: tú.', familia: 'Lo más valioso que tengo.', amistad: 'Una amistad de oro.' } },
+    { k: 'blanco', a: 'Aura blanca', n: 'Blanco', c: '#f4f1ea', s: { amor: 'Paz y nuevos comienzos juntos.', familia: 'Paz en la casa.', amistad: 'Sinceridad y paz.' } },
   ] },
 };
 export const CATEGORIAS = Object.keys(SENTIDO);
@@ -181,13 +158,19 @@ export function faseLuna(fecha, tipo = 'amor') {
   return { edad, a, ilum, n: FASES[i][0], s: FASES[i][col] + ` (iluminada al ${Math.round(ilum * 100)} %)` };
 }
 
+/* 9 dic: se quitaron árboles, animales, lazos y origami. Un regalo ya guardado con uno de ellos se muestra como otro parecido
+   (la naturaleza chilena pasa al copihue; los lazos y el origami, a la llave del corazón). Lo demás del regalo (la nota) se mantiene. */
+const RETIRADOS = { arbol: ['flor', 'copihue'], animal: ['flor', 'copihue'], nudo: ['amuleto', 'llave'], origami: ['amuleto', 'llave'] };
+export const sentidoValido = sen => { if (!sen || !RETIRADOS[sen.t]) return sen; const [t, k] = RETIRADOS[sen.t]; return { ...sen, t, k }; };
+
 /* lo que se muestra en la tarjeta: { cat, n, s, e, trad } según el perfil */
 export function regaloDe(sen, fechaLuna, tipo = 'amor') {
+  sen = sentidoValido(sen);
   if (!sen || !SENTIDO[sen.t]) return null;
   const C = SENTIDO[sen.t];
   if (sen.t === 'luna') { const L = faseLuna(fechaLuna, tipo); return { cat: 'luna', n: L.n, s: L.s, e: C.e }; }
   const o = C.ops.find(x => x.k === sen.k); if (!o || (o.solo && !o.solo.includes(perfil(tipo)))) return null; /* p. ej. la rosa roja si el regalo pasó a ser de familia */
-  return { cat: sen.t, k: o.k, n: o.n, s: significado(o, tipo), e: C.e, trad: !!C.trad };
+  return { cat: sen.t, k: o.k, n: o.a || o.n, s: significado(o, tipo), e: C.e, trad: !!C.trad };
 }
 /* las constelaciones que se pueden elegir: solo las que se veían esa noche */
 export const constelacionesDe = fecha => clavesCielo(fecha instanceof Date && !isNaN(fecha) ? fecha : new Date());

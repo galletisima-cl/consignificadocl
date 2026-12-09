@@ -9,7 +9,7 @@ import { Cabina } from './cabina.jsx';
 import { Guia, LlaveIco, Vinilo, ListaCanciones } from './guia.jsx';
 import { abrirJuego, cerrarJuego } from './juegos.js';
 import { Respuestas } from './respuestas.jsx';
-import { regaloDe } from './sentido3d.js';
+import { regaloDe, sentidoValido } from './sentido3d.js';
 
 /* ---------- datos del regalo ---------- */
 const spotify = u => { const m = String(u || '').match(/open\.spotify\.com\/(?:intl-\w+\/)?(track|album|playlist)\/(\w+)/); return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}` : null; };
@@ -27,7 +27,7 @@ function armarDatos(j) {
     voz: d.voz ? base + d.voz.ruta : null, cancion: d.cancion || '', canciones: (d.canciones && d.canciones.length ? d.canciones : d.cancion ? [d.cancion] : []).filter(u => spotify(u) || idYoutube(u)), apagadas: d.apagadas || [], yt: d.yt || '', video: d.video ? base + d.video.ruta : null,
     notas: razones.length ? razones : NOTAS,
     cieloFecha: fechaLocal(c.f || d.fecha, c.h || '22:00') || new Date(), lugar: lugarTxt(c),
-    final: d.final || '', juegos: !!j.juegos, sentido: d.sentido && d.sentido.t ? d.sentido : null,
+    final: d.final || '', juegos: !!j.juegos, sentido: d.sentido && d.sentido.t ? sentidoValido(d.sentido) : null,
     qs: (d.qs || []).map(q => ({ q: q.q, ops: (q.ops || []).map((o, i) => ({ o, ok: i === q.ok })).filter(x => String(x.o || '').trim()) })).filter(q => q.q && q.ops.length > 1 && q.ops.some(x => x.ok)),
     tl: (d.tl || []).filter(x => x.t && x.f).sort((a, b) => a.f < b.f ? -1 : 1), fecha: d.fecha || '', rolPara: d.rolPara || '',
     wrapped: !!d.wrapped && !(d.ocultas || []).includes('juegos'), ocultas: d.ocultas || [], telDe: d.telDe || '', telPara: d.telPara || '',

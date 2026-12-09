@@ -4,9 +4,9 @@
    crearRegalo3D(def, ctx) → { g, anim(t, dt, p), luz }  (p = avance de la aparición, de 0 a 1) */
 import * as THREE from 'three';
 import { CONST } from './estrellas.js';
-import { SENTIDO, faseLuna } from './sentido-datos.js';
-import { flor, piedra, arbol, animal, nudo, origami, amuleto } from './realista.js';
-export { SENTIDO, CATEGORIAS, opcionesDe, faseLuna, regaloDe, constelacionesDe, significado } from './sentido-datos.js';
+import { SENTIDO, faseLuna, sentidoValido } from './sentido-datos.js';
+import { flor, piedra, amuleto } from './realista.js';
+export { SENTIDO, CATEGORIAS, opcionesDe, faseLuna, regaloDe, constelacionesDe, significado, sentidoValido } from './sentido-datos.js';
 
 /* ---------- utilidades ---------- */
 const easeBack = u => u <= 0 ? 0 : u >= 1 ? 1 : 1 + 2.70158 * Math.pow(u - 1, 3) + 1.70158 * Math.pow(u - 1, 2);
@@ -58,7 +58,7 @@ function constelacion(op) {
   const trazos = K.l.map(tr => { const curva = new THREE.CurvePath(); for (let i = 1; i < tr.length; i++) curva.add(new THREE.LineCurve3(P(tr[i - 1], 0.01), P(tr[i], 0.01))); const geo = new THREE.TubeGeometry(curva, (tr.length - 1) * 12, 0.006, 5, false); const m = new THREE.Mesh(geo, mLin); m.geometry.setDrawRange(0, 0); g.add(m); return m; });
   const vistas = new Map(); pts.forEach(p => vistas.set(p.join(','), p));
   const estrellas = [...vistas.values()].map((p, i) => {
-    const grande = K.b && K.b[0] === p[0] && K.b[1] === p[1], c = grande ? (op.k === 'escorpio' ? '#ff6a4a' : op.k === 'tauro' ? '#ffb35a' : '#bfe0ff') : '#ffffff';
+    const grande = K.b && K.b[0] === p[0] && K.b[1] === p[1], c = grande ? (K.bc || '#bfe0ff') : '#ffffff';
     const s = new THREE.Group(); s.position.copy(P(p, 0.02));
     s.add(bola(grande ? 0.022 : 0.014, new THREE.MeshBasicMaterial({ color: c, toneMapped: false }), [0, 0, 0]), halo(c, grande ? 0.26 : 0.15, 0.9)); g.add(s); return { s, i, f: Math.random() * 6 };
   });
@@ -87,28 +87,49 @@ function luna(op, ctx) {
   return { g, luz: '#fff1cf', anim(t, dt, p) { U.giro.value = t * 0.006; U.luz.value = easeOut(tramo(p, 0.2, 0.9)); aura.material.opacity = 0.18 * L.ilum * U.luz.value + 0.05; g.position.y = Math.sin(t * 0.9) * 0.02; } };
 }
 
-/* ---------- COLOR ---------- */
-/* una esfera de luz del color, dentro de una burbuja de vidrio, con partículas que orbitan (bloom + mezcla aditiva) */
+/* ---------- AURA (antes «color») ---------- */
+/* 9 dic: un aura de luz del color elegido. Un núcleo que brilla con borde luminoso (brillo de borde, efecto Fresnel),
+   capas de resplandor que respiran (halos con mezcla aditiva), dos anillos de energía que giran y chispas que suben en espiral */
 function color(op) {
   const C = new THREE.Color(op.c), g = new THREE.Group();
-  const nucleo = bola(0.16, new THREE.MeshBasicMaterial({ color: C.clone().multiplyScalar(1.6), toneMapped: false }), [0, 0, 0]);
-  const burbuja = bola(0.33, new THREE.MeshPhysicalMaterial({ color: C, transmission: 1, roughness: 0.05, thickness: 0.3, ior: 1.3, iridescence: 0.6, clearcoat: 1, transparent: true, opacity: 0.85 }), [0, 0, 0]);
-  const brillo = halo(C, 1.2, 0.7); g.add(nucleo, burbuja, brillo);
-  const n = 60, pos = new Float32Array(n * 3), datos = [];
-  for (let i = 0; i < n; i++) datos.push({ r: 0.38 + Math.random() * 0.2, a: Math.random() * 7, v: 0.4 + Math.random() * 0.8, y: (Math.random() - 0.5) * 0.5 });
+  const claro = C.clone().lerp(new THREE.Color('#ffffff'), 0.55);
+  /* núcleo: más claro en el centro y con borde que brilla (Fresnel) */
+  const U = { col: { value: C.clone() }, centro: { value: claro }, k: { value: 0 } };
+  const nucleo = new THREE.Mesh(new THREE.SphereGeometry(0.2, 48, 32), new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+    vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 col; uniform vec3 centro; uniform float k; varying vec3 vN; varying vec3 vV; void main(){ float f = 1.0 - max(dot(vN, vV), 0.0); vec3 c = mix(centro, col, smoothstep(0.0, 0.7, f)) * (0.55 + 1.2 * pow(f, 2.0)); gl_FragColor = vec4(c * k * (0.55 + 0.45 * f), k * (0.3 + 0.7 * f)); }' }));
+  g.add(nucleo);
+  /* capas del aura: halos de distinto tamaño que respiran a destiempo */
+  const capas = [[0.6, 0.75, 0], [0.9, 0.45, 1.3], [1.2, 0.28, 2.6], [1.55, 0.16, 3.9]].map(([s, op2, f]) => { const h = halo(C, s, 0); g.add(h); return { h, s, op: op2, f }; });
+  const nube = halo(claro, 0.5, 0); g.add(nube);
+  /* anillos de energía: toros finos y brillantes, inclinados */
+  const mAn = new THREE.MeshBasicMaterial({ color: claro, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const anillos = [[0.34, 1.1, 0.3], [0.4, -0.5, 1.2]].map(([r, rx, rz]) => { const a = new THREE.Mesh(new THREE.TorusGeometry(r, 0.004, 6, 120), mAn); a.rotation.set(rx, 0, rz); g.add(a); return a; });
+  /* chispas que suben en espiral alrededor */
+  const n = 70, pos = new Float32Array(n * 3), datos = [];
+  for (let i = 0; i < n; i++) datos.push({ r: 0.22 + Math.random() * 0.25, a: Math.random() * 7, v: 0.3 + Math.random() * 0.7, s: Math.random() });
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const puntos = new THREE.Points(geo, new THREE.PointsMaterial({ map: glowTex(), color: C, size: 0.07, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); g.add(puntos);
+  const mPt = new THREE.PointsMaterial({ map: glowTex(), color: claro, size: 0.06, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  g.add(new THREE.Points(geo, mPt));
+  /* caja invisible para que el regalo se mida bien al centrarlo (los sprites no cuentan) */
+  const caja = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), new THREE.MeshBasicMaterial({ visible: false })); g.add(caja);
   return { g, luz: op.c, anim(t, dt, p) {
-    const k = easeBack(tramo(p, 0.1, 0.6)); nucleo.scale.setScalar(Math.max(0.001, k * (1 + Math.sin(t * 2.2) * 0.06))); brillo.material.opacity = 0.55 * k + Math.sin(t * 2.2) * 0.08;
-    datos.forEach((d, i) => { const a = d.a + t * d.v, r = d.r * easeOut(tramo(p, 0.3, 1)); pos[i * 3] = Math.cos(a) * r; pos[i * 3 + 1] = d.y + Math.sin(t * d.v + i) * 0.05; pos[i * 3 + 2] = Math.sin(a) * r; });
+    const k = easeBack(tramo(p, 0.05, 0.5)), suave = easeOut(tramo(p, 0.15, 0.9));
+    U.k.value = Math.min(1, k); nucleo.scale.setScalar(Math.max(0.001, k * (1 + Math.sin(t * 1.6) * 0.05)));
+    nube.material.opacity = 0.9 * suave; nube.scale.setScalar(0.5 * Math.max(0.001, k));
+    capas.forEach(c => { const r = Math.sin(t * 1.1 + c.f); c.h.material.opacity = c.op * suave * (0.8 + r * 0.2); c.h.scale.setScalar(c.s * Math.max(0.001, suave) * (1 + r * 0.06)); });
+    mAn.opacity = 0.55 * easeOut(tramo(p, 0.35, 1)); anillos[0].rotation.y = t * 0.6; anillos[1].rotation.y = -t * 0.45;
+    mPt.opacity = 0.9 * easeOut(tramo(p, 0.3, 1));
+    datos.forEach((d, i) => { const u = (d.s + t * d.v * 0.18) % 1, a = d.a + t * d.v, r = d.r * (1 - u * 0.4) * suave; pos[i * 3] = Math.cos(a) * r; pos[i * 3 + 1] = -0.3 + u * 0.65; pos[i * 3 + 2] = Math.sin(a) * r; });
     geo.attributes.position.needsUpdate = true;
   } };
 }
 
-const CONSTRUCTORES = { flor, gema: piedra, constelacion, luna, arbol, animal, nudo, origami, amuleto, color };
+const CONSTRUCTORES = { flor, gema: piedra, constelacion, luna, amuleto, color };
 
 /* arma el regalo: lo centra y lo deja de ~0,9 de alto o ancho para que quepa sobre el corazón */
 export function crearRegalo3D(sen, ctx = {}) {
+  sen = sentidoValido(sen);
   if (!sen || !CONSTRUCTORES[sen.t]) return null;
   const op = sen.t === 'luna' ? { k: 'luna' } : (SENTIDO[sen.t].ops.find(o => o.k === sen.k) || SENTIDO[sen.t].ops[0]);
   const r = CONSTRUCTORES[sen.t](op, ctx);
