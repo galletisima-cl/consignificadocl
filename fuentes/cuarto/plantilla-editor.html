@@ -4,7 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- Sin zoom (pedido del usuario, 2 dic): sin pellizco ni doble toque; en iOS Safari, que ignora user-scalable, se bloquea con touch-action y gesturestart -->
-<style>html{touch-action:pan-x pan-y}</style>
+<style>
+/* 10 dic (pedido de Joan): los textos corridos del editor van justificados, con guiones para que no queden huecos.
+   Con :where() no pesa nada: lo que ya estaba centrado a propósito (títulos, tarjetas) sigue centrado. */
+:where(p,.hint,.aviso-p){text-align:justify;-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:7 3 3}
+.pop-info p,.carga-sub,.aviso-bienvenida .aviso-p{text-align:justify;text-align-last:center}
+.aviso-bienvenida .aviso-t{text-align:center;text-align-last:center;-webkit-hyphens:manual;hyphens:manual}
+html{touch-action:pan-x pan-y}</style>
 <script>document.addEventListener("gesturestart",function(e){e.preventDefault()},{passive:false})</script>
 <title>Arma tu regalo · ConSignificado.cl</title>
 <meta name="theme-color" content="#352B36">
