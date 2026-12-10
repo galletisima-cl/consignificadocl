@@ -202,6 +202,15 @@ textarea{resize:vertical;line-height:1.5}
 .lamina.activa .lam-obj,.lamina.activa .lam-trio img,.lamina.activa .lam-ico{animation:flota 6s ease-in-out infinite}
 .lamina.activa .lam-trio img:nth-child(2){animation-delay:-2s}.lamina.activa .lam-trio img:nth-child(3){animation-delay:-4s}
 @keyframes flota{0%,100%{translate:0 0}50%{translate:0 -7px}}
+/* 10 dic: el regalo de «Envíale su regalo» gira sobre sí mismo (una vuelta en 3D cada 5 s, con pausa) y brilla con un halo
+   dorado que respira detrás. Solo mueve transform y opacity (no recalcula el vidrio), así que sigue andando también en el celular. */
+.lam-ico{perspective:600px}
+.lam-ico::before{content:'';position:absolute;inset:-28%;border-radius:50%;z-index:-1;pointer-events:none;opacity:0;
+  background:radial-gradient(closest-side,rgba(255,222,150,.85),rgba(255,190,110,.35) 55%,rgba(255,190,110,0))}
+.lamina.activa .lam-ico svg{animation:regalo-gira 5s cubic-bezier(.65,0,.35,1) infinite;will-change:transform}
+.lamina.activa .lam-ico::before{animation:regalo-brilla 2.5s ease-in-out infinite;will-change:opacity,transform}
+@keyframes regalo-gira{0%,55%{transform:rotateY(0)}85%,100%{transform:rotateY(360deg)}}
+@keyframes regalo-brilla{0%,100%{opacity:.15;transform:scale(.8)}50%{opacity:.9;transform:scale(1.05)}}
 .lam-num{position:absolute;left:30px;top:24px;z-index:4;font:800 12px Mulish,sans-serif;letter-spacing:.08em;color:rgba(28,25,23,.7);font-variant-numeric:tabular-nums}
 .lam-listo{position:absolute;right:28px;top:22px;z-index:4;display:inline-flex;align-items:center;gap:5px;padding:5px 10px 5px 8px;border-radius:999px;
   background:rgba(255,255,255,.7);color:#1f7a49;font-size:12px;font-weight:800;border:1px solid rgba(255,255,255,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -236,12 +245,17 @@ textarea{resize:vertical;line-height:1.5}
   -webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 30px 60px -20px rgba(0,0,0,.6)}
 .pop-info p{color:inherit!important;margin:12px 0 18px;font-size:17px;line-height:1.5;font-weight:600}
 .pop-info .boton{width:100%}
+.pop-info p.aviso-bienvenida{font-weight:500;font-size:16px;line-height:1.45}
+.aviso-bienvenida .aviso-t{display:block;font:700 22px/1.2 Arima,Georgia,serif;margin-bottom:10px;text-wrap:balance}
+.aviso-bienvenida .aviso-p{display:block;opacity:.9;text-wrap:pretty}
+.aviso-bienvenida .aviso-nfc{margin-top:10px;padding-top:10px;border-top:1px solid rgba(237,233,227,.18);font-size:15px}
+.editor.laminas.claro .aviso-bienvenida .aviso-nfc{border-top-color:rgba(var(--inkR),.14)}
 .pop-ico{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;background:rgba(255,140,18,.16);color:var(--acento,#FF8C12)}
 .editor.laminas.claro .pop-info{color:var(--ink);background:rgba(var(--bR),.96);border-color:rgba(var(--inkR),.12)}
 .hoja-fondo{position:fixed;inset:0;z-index:60;background:rgba(28,25,23,.28);display:flex;align-items:flex-end;justify-content:center}
 .hoja-cuenta{width:min(100%,560px);max-height:88dvh;overflow-y:auto;background:rgba(241,238,233,.96);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);
   border:1px solid var(--borde-v);border-radius:26px 26px 0 0;padding:16px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -20px 40px rgba(28,25,23,.25)}
-@media (prefers-reduced-motion:reduce){.lamina.activa .lam-obj,.lamina.activa .lam-trio img,.lamina.activa .lam-ico{animation:none}}
+@media (prefers-reduced-motion:reduce){.lamina.activa .lam-obj,.lamina.activa .lam-trio img,.lamina.activa .lam-ico,.lamina.activa .lam-ico svg,.lamina.activa .lam-ico::before{animation:none}}
 @media (min-width:960px){.lam-escena{--eh:clamp(180px,30dvh,300px)}}
 @media (hover:hover) and (pointer:fine){.laminas .barra .boton.claro:hover,.laminas .lam-nav .boton.claro:hover{background:rgba(237,233,227,.18)}}
 /* ===== Vidrio oscuro en todas las láminas y en la hoja de cuenta (2 dic, 11:42) =====

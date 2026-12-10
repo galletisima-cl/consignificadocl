@@ -205,10 +205,13 @@ async function achicarFoto(file) {
     return { g, ch };
   } finally { o.soltar(); soltarLienzo(c1); soltarLienzo(c2); }
 }
-async function achicarVideo(file, onp) {
+/* 10 dic: ctl = { cancelado, abortar } deja cancelar la preparación y la subida desde la ventana de carga */
+const cancelarCarga = ctl => { if (!ctl || ctl.cancelado) return; ctl.cancelado = true; ctl.abortar && ctl.abortar(); };
+async function achicarVideo(file, onp, ctl = {}) {
   const src = URL.createObjectURL(file), v = document.createElement('video');
   v.src = src; v.playsInline = true; v.preload = 'auto';
   await new Promise((r, j) => { v.onloadedmetadata = r; v.onerror = () => j('leer'); });
+  if (ctl.cancelado) { URL.revokeObjectURL(src); throw 'cancelado'; }
   if (v.duration > 30.5) throw 'dur';
   const k = Math.min(1, 720 / Math.min(v.videoWidth, v.videoHeight));
   const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k / 2) * 2; c.height = Math.round(v.videoHeight * k / 2) * 2;
@@ -221,7 +224,9 @@ async function achicarVideo(file, onp) {
   const fin = new Promise(r => rec.onstop = r);
   let raf; const dibujar = () => { ctx.drawImage(v, 0, 0, c.width, c.height); onp(v.currentTime / v.duration); raf = requestAnimationFrame(dibujar); };
   rec.start(1000); await v.play(); dibujar();
-  await new Promise(r => v.onended = r); cancelAnimationFrame(raf); rec.stop(); await fin; URL.revokeObjectURL(src);
+  const cortado = await new Promise(r => { v.onended = () => r(false); ctl.abortar = () => { v.pause(); r(true); }; });
+  ctl.abortar = null; cancelAnimationFrame(raf); rec.stop(); await fin; URL.revokeObjectURL(src);
+  if (cortado) throw 'cancelado';
   return new Blob(partes, { type: mime.split(';')[0] });
 }
 
@@ -322,7 +327,12 @@ function Editor({ ses, onInicio }) {
   const [vistaMovil, setVistaMovil] = useState(false), [ancho, setAncho] = useState(innerWidth), [cuenta, setCuenta] = useState(false);
   /* 8 dic: el mensaje de bienvenida sale como ventana emergente solo la primera vez (al crear el regalo);
      después se vuelve a ver con el botón «i» de la barra. Se recuerda si fue gratis o con tarjeta. */
-  const textoAviso = t => t === 'tarjeta' ? '¡Listo! Tu tarjeta quedó registrada. Arma tu cuarto: todo se guarda solo.' : '¡Listo! Tu regalo quedó creado. Arma tu cuarto: todo se guarda solo. Al final, en «Compartir», está tu código QR.';
+  /* 10 dic: bienvenida al Editor. Charm 3D NFC = el adorno con la tarjeta NFC; si se llegó con la tarjeta, ya quedó asociada */
+  const textoAviso = t => (<>
+    <b className="aviso-t">Estás en el Editor, donde nace la magia de tu regalo</b>
+    <span className="aviso-p">Aquí armas su cuarto, lámina por lámina, y todo se guarda solo. Al final, en «Envíale su regalo», se crea su código QR.</span>
+    <span className="aviso-p aviso-nfc">{t === 'tarjeta' ? 'Tu Charm 3D NFC ya quedó asociado a este regalo: al acercarlo a un celular, se abre el cuarto.' : '¿Tienes un Charm 3D NFC? Al final puedes grabar su tarjeta con este regalo.'}</span>
+  </>);
   const [tipoAviso] = useState(() => { const b = sessionStorage.getItem('amor_bienvenida'); let t = null; try { t = localStorage.getItem('cs_aviso_tipo'); } catch (e) {} if (b) { t = b === 'gratis' ? 'gratis' : 'tarjeta'; try { localStorage.setItem('cs_aviso_tipo', t); } catch (e) {} } return t || 'gratis'; });
   const [aviso, setAviso] = useState(() => { const b = sessionStorage.getItem('amor_bienvenida'); if (b) sessionStorage.removeItem('amor_bienvenida'); return !!b; });
   const cargado = useRef(false), guardando = useRef(false), otraVez = useRef(false), Dref = useRef(null); Dref.current = D;
@@ -344,14 +354,18 @@ function Editor({ ses, onInicio }) {
   useEffect(() => { if (!D) return; if (!cargado.current) { cargado.current = true; return; } setEstado('Cambios sin guardar'); const t = setTimeout(guardar, 1200); return () => clearTimeout(t); }, [D]);
   const cambiar = (k, v) => setD(d => ({ ...d, [k]: typeof v === 'function' ? v(d[k]) : v }));
   /* 9 dic: la subida avisa cuánto lleva (onp de 0 a 1) para la barra de la ventana de carga */
-  const subir = async (blob, clase, onp) => {
+  const subir = async (blob, clase, onp, ctl = {}) => {
     const tipo = (blob.type || '').split(';')[0];
     const j = await api({ accion: 'subir', id: ses.id, token: ses.token, tipo, bytes: blob.size, clase });
+    if (ctl.cancelado) throw new Error('cancelado');
+    /* 10 dic: el modo prueba guarda en el navegador y solo entiende fetch (con XMLHttpRequest las fotos de prueba fallaban) */
+    if (String(j.subida).startsWith('prueba-subida:')) { await fetch(j.subida, { method: 'PUT', body: blob }); onp && onp(1); return j.ruta; }
     const st = await new Promise((ok, no) => {
       const x = new XMLHttpRequest(); x.open('PUT', j.subida); x.setRequestHeader('Content-Type', tipo); x.setRequestHeader('x-upsert', 'false');
       if (onp) x.upload.onprogress = e => { if (e.lengthComputable) onp(e.loaded / e.total); };
+      ctl.abortar = () => x.abort(); x.onabort = () => no(new Error('cancelado'));
       x.onload = () => ok(x.status); x.onerror = () => no(new Error('Se cortó la conexión. Revisa tu internet e intenta otra vez.')); x.send(blob);
-    });
+    }).finally(() => { ctl.abortar = null; });
     if (st < 200 || st >= 300) throw new Error('La subida falló (' + st + ')');
     return j.ruta;
   };
@@ -493,7 +507,7 @@ function Editor({ ses, onInicio }) {
         <motion.div className="pop-fondo" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.25 } }} exit={{ opacity: 0, transition: { duration: 0.18 } }} onClick={e => { if (e.target === e.currentTarget) setAviso(false); }}>
           <motion.div className="pop-info" role="dialog" aria-modal="true" aria-labelledby="popInfoT" initial={{ opacity: 0, scale: 0.92, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.35, ease: [0.23, 1, 0.32, 1] } }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}>
             <span className="pop-ico" aria-hidden="true"><Ico n="info" t={26} /></span>
-            <p id="popInfoT">{textoAviso(tipoAviso)}</p>
+            <p id="popInfoT" className="aviso-bienvenida">{textoAviso(tipoAviso)}</p>
             <button className="boton" autoFocus onClick={() => setAviso(false)}>Entendido</button>
           </motion.div>
         </motion.div>
@@ -676,9 +690,13 @@ function CargaPop({ c, onCancelar }) {
     </motion.div>)}</AnimatePresence>, document.body);
 }
 
+/* 10 dic: en iPhone con iOS 17 o más se piden las fotos tal cual (HEIC), así iOS no las convierte a JPEG dentro del
+   selector, que es lo que dejaba la pantalla de fotos quieta varios segundos tras tocar el check. iOS 17+ abre HEIC con <img>. */
+const aceptaFotos = /iP(hone|ad|od).*OS (1[7-9]|[2-9]\d)_/.test(navigator.userAgent) ? 'image/*,image/heic,image/heif' : 'image/*';
+
 function Fotos({ D, setD, base, subir, borrar, hay, guardar }) {
   const [msg, setMsg] = useState(''), [locales, setLocales] = useState({});
-  const [carga, setCarga] = useState(null), [esperando, setEsperando] = useState(false), trabajando = useRef(false), inp = useRef(null);
+  const [carga, setCarga] = useState(null), [esperando, setEsperando] = useState(false), trabajando = useRef(false), inp = useRef(null), ctlRef = useRef(null);
   const ref = useRef(D); ref.current = D; const Dact = () => ref.current;
   /* si el teléfono cortó la página a mitad de una carga (se queda sin memoria y la recarga), se avisa al volver */
   useEffect(() => { try { const b = JSON.parse(localStorage.getItem('cs_carga') || 'null'); localStorage.removeItem('cs_carga');
@@ -693,25 +711,27 @@ function Fotos({ D, setD, base, subir, borrar, hay, guardar }) {
     const cupo = 20 - (Dact().fotos || []).length;
     const sobran = Math.max(0, files.length - cupo); if (sobran) files = files.slice(0, Math.max(0, cupo));
     if (!files.length) { setMsg('Llegaste al máximo de 20 fotos.'); return; }
-    trabajando.current = true;
+    trabajando.current = true; const ctl = ctlRef.current = { cancelado: false, abortar: null };
     const total = files.length; let ok = 0, extra = 0; const malas = []; let corte = '';
-    const ver = (i, pct, sub) => setCarga({ titulo: 'Subiendo tus fotos', i, total, hechas: ok + malas.length, pct: (i + pct) / total, sub: sub + ' No cierres esta pantalla.' });
+    const ver = (i, pct, sub) => !ctl.cancelado && setCarga({ titulo: 'Subiendo tus fotos', i, total, hechas: ok + malas.length, pct: (i + pct) / total, sub: sub + ' No cierres esta pantalla.' });
     setMsg('');
     for (let i = 0; i < total; i++) {
+      if (ctl.cancelado) break;
       const f = files[i]; marca({ i, total });
       ver(i, 0.05, 'Achicando la foto…');
       await new Promise(r => setTimeout(r, 120)); /* un respiro para que el teléfono suelte la memoria de la foto anterior */
       let g, ch;
       try { ({ g, ch } = await achicarFoto(f)); } catch (err) { malas.push(i + 1); continue; }
+      if (ctl.cancelado) break;
       if (!hay(extra + g.size + ch.size)) { corte = 'Ya no queda espacio para más fotos.'; break; }
       let ruta = null, mini = null;
       for (let intento = 0; intento < 2 && !(ruta && mini); intento++) {
         try {
-          if (!ruta) ruta = await subir(g, 'foto', p => ver(i, 0.2 + p * 0.7, 'Subiendo la foto…'));
-          if (!mini) mini = await subir(ch, 'mini', p => ver(i, 0.9 + p * 0.1, 'Subiendo la foto…'));
-        } catch (err) { if (intento === 1 || /espacio|máximo|8 MB/.test(err.message)) corte = err.message; else await new Promise(r => setTimeout(r, 800)); }
+          if (!ruta) ruta = await subir(g, 'foto', p => ver(i, 0.2 + p * 0.7, 'Subiendo la foto…'), ctl);
+          if (!mini) mini = await subir(ch, 'mini', p => ver(i, 0.9 + p * 0.1, 'Subiendo la foto…'), ctl);
+        } catch (err) { if (ctl.cancelado) break; if (intento === 1 || /espacio|máximo|8 MB/.test(err.message)) corte = err.message; else await new Promise(r => setTimeout(r, 800)); }
       }
-      if (!(ruta && mini)) { if (ruta) borrar(ruta); break; }
+      if (!(ruta && mini)) { if (ruta) borrar(ruta); if (mini) borrar(mini); break; }
       extra += g.size + ch.size;
       const urlMini = URL.createObjectURL(ch), nueva = { ruta, mini, cap: '', peso: g.size + ch.size, orig: f.size };
       setLocales(l => ({ ...l, [mini]: urlMini }));
@@ -721,12 +741,13 @@ function Fotos({ D, setD, base, subir, borrar, hay, guardar }) {
       /* se guarda al tiro: si el teléfono corta la página, las fotos ya subidas no se pierden */
       await new Promise(r => setTimeout(r, 60)); guardar && guardar();
     }
-    marca(null); trabajando.current = false; setCarga(null);
+    marca(null); trabajando.current = false; ctlRef.current = null; setCarga(null);
     const partes = [];
     if (ok) partes.push(`${ok} foto${ok > 1 ? 's' : ''} lista${ok > 1 ? 's' : ''} ✓`);
+    if (ctl.cancelado) partes.push(ok ? 'Cancelaste el resto.' : 'Cancelaste la carga.');
     if (malas.length) partes.push(malas.length > 1 ? `No se pudieron leer las fotos ${malas.join(', ')}. Prueba otra vez o con otras fotos.` : `No se pudo leer la foto ${malas[0]}. Prueba otra vez o con otra foto.`);
     if (corte) partes.push(corte);
-    if (sobran) partes.push(`Quedaron fuera ${sobran} (el máximo es 20).`);
+    if (sobran && !ctl.cancelado) partes.push(`Quedaron fuera ${sobran} (el máximo es 20).`);
     setMsg(partes.join(' '));
   };
   const n = (D.fotos || []).length;
@@ -740,12 +761,12 @@ function Fotos({ D, setD, base, subir, borrar, hay, guardar }) {
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg>
           </button>
         </motion.figure>))}</AnimatePresence>
-      {n < 20 && <label className="polaroid agregar" onClick={() => { if (!trabajando.current) setEsperando(true); }}><span>＋</span><small>Agregar fotos</small><input ref={inp} type="file" accept="image/*" multiple hidden onChange={elegir} /></label>}
+      {n < 20 && <label className="polaroid agregar" onClick={() => { if (!trabajando.current) setEsperando(true); }}><span>＋</span><small>Agregar fotos</small><input ref={inp} type="file" accept={aceptaFotos} multiple hidden onChange={elegir} /></label>}
     </div>
     {/* 9 dic: el contador siempre muestra cuántas fotos hay (antes, al borrar, seguía el mensaje «7 fotos listas») */}
     <p className="hint"><b className="cont-fotos">{n} de 20 fotos</b>{msg ? ' · ' + msg : '. Se achican solas para que el regalo cargue rápido.'}</p>
     <CargaPop c={carga || (esperando ? { titulo: 'Recibiendo tus fotos…', ico: 'cuadro', sub: 'Si ya las elegiste, el teléfono las está preparando. Puede tardar unos segundos.' } : null)}
-      onCancelar={!carga && esperando ? () => setEsperando(false) : null} />
+      onCancelar={carga ? (carga.cancelando ? null : () => { setCarga(c => c && { ...c, titulo: 'Cancelando…', sub: 'Las fotos que ya subieron se quedan.', cancelando: true }); cancelarCarga(ctlRef.current); }) : esperando ? () => setEsperando(false) : null} />
   </>);
 }
 
@@ -791,18 +812,19 @@ function Video({ D, setD, base, subir, borrar, hay }) {
   const [frente, setFrente] = useState(true), [variasCam, setVariasCam] = useState(true);
   const vivo = useRef(null), rec = useRef(null), reloj = useRef(null);
   /* 9 dic: misma ventana de carga que las fotos, con barra (preparar el video y después subirlo) */
-  const [carga, setCarga] = useState(null);
+  const [carga, setCarga] = useState(null), ctlV = useRef(null);
   useEffect(() => { if (vivo.current && cam) vivo.current.srcObject = cam; }, [cam]);
   useEffect(() => () => { clearInterval(reloj.current); cam && cam.getTracks().forEach(t => t.stop()); }, [cam]);
   /* si se cambia de app o se apaga la pantalla con la cámara abierta, se apaga (una cámara olvidada calienta mucho el celular) */
   useEffect(() => { if (!cam) return; const f = () => { if (document.hidden) { if (rec.current && rec.current.state !== 'inactive') rec.current.stop(); else cerrarCam(); } };
     document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, [cam]);
-  const guardarVideo = async (blob, orig, desde = 0) => {
+  const guardarVideo = async (blob, orig, desde = 0, ctl = ctlV.current = { cancelado: false, abortar: null }) => {
+    if (ctl.cancelado) { setCarga(null); setMsg('Cancelaste la subida del video.'); return; }
     if (!hay(blob.size - ((D.video && D.video.peso) || 0))) { setCarga(null); setMsg('El video no cabe en el espacio que queda. Prueba uno más corto.'); return; }
-    const ver = p => setCarga({ titulo: 'Subiendo tu video', ico: 'tv', pct: desde + p * (1 - desde), sub: 'No cierres esta pantalla.' });
-    try { setMsg(''); ver(0); const ruta = await subir(blob, 'video', ver); if (D.video) borrar(D.video.ruta); setLocal(URL.createObjectURL(blob)); setD(d => ({ ...d, video: { ruta, peso: blob.size, orig: orig || blob.size } })); setMsg('Video listo ✓ Se verá en el televisor.'); }
-    catch (err) { setMsg(err.message); }
-    setCarga(null);
+    const ver = p => !ctl.cancelado && setCarga({ titulo: 'Subiendo tu video', ico: 'tv', pct: desde + p * (1 - desde), sub: 'No cierres esta pantalla.' });
+    try { setMsg(''); ver(0); const ruta = await subir(blob, 'video', ver, ctl); if (D.video) borrar(D.video.ruta); setLocal(URL.createObjectURL(blob)); setD(d => ({ ...d, video: { ruta, peso: blob.size, orig: orig || blob.size } })); setMsg('Video listo ✓ Se verá en el televisor.'); }
+    catch (err) { setMsg(ctl.cancelado ? 'Cancelaste la subida del video.' : err.message); }
+    setCarga(null); ctlV.current = null;
   };
   /* la cámara se abre a pantalla completa (antes era un recuadro chico dentro de la lámina) y se puede cambiar entre la de adelante y la de atrás */
   const pedirCam = conFrente => navigator.mediaDevices.getUserMedia({ video: { facingMode: conFrente ? 'user' : { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true });
@@ -830,13 +852,13 @@ function Video({ D, setD, base, subir, borrar, hay }) {
   const elegir = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     if (f.size > 200 * 1048576) { setMsg('Ese video es muy pesado. Usa uno más corto o un link de YouTube.'); return; }
-    let blob; setMsg('');
-    const prep = p => setCarga({ titulo: 'Preparando tu video', ico: 'tv', pct: p * 0.6, sub: 'Se achica para que cargue rápido. No cierres esta pantalla.' });
+    let blob; setMsg(''); const ctl = ctlV.current = { cancelado: false, abortar: null };
+    const prep = p => !ctl.cancelado && setCarga({ titulo: 'Preparando tu video', ico: 'tv', pct: p * 0.6, sub: 'Se achica para que cargue rápido. No cierres esta pantalla.' });
     prep(0);
-    try { blob = await achicarVideo(f, prep); }
-    catch (err) { if (err === 'dur') { setCarga(null); setMsg('El video dura más de 30 segundos. Recórtalo o usa un link de YouTube.'); return; } if (f.size <= 6 * 1048576) blob = f; else { setCarga(null); setMsg('Este navegador no pudo preparar el video. Prueba con uno más corto o un link de YouTube.'); return; } }
+    try { blob = await achicarVideo(f, prep, ctl); }
+    catch (err) { if (ctl.cancelado || err === 'cancelado') { setCarga(null); setMsg('Cancelaste la subida del video.'); return; } if (err === 'dur') { setCarga(null); setMsg('El video dura más de 30 segundos. Recórtalo o usa un link de YouTube.'); return; } if (f.size <= 6 * 1048576) blob = f; else { setCarga(null); setMsg('Este navegador no pudo preparar el video. Prueba con uno más corto o un link de YouTube.'); return; } }
     if (!hay(blob.size - ((D.video && D.video.peso) || 0))) { setCarga(null); setMsg('El video no cabe en el espacio que queda.'); return; }
-    guardarVideo(blob, f.size, 0.6);
+    guardarVideo(blob, f.size, 0.6, ctl);
   };
   return (<div className="voz">
     {cam && createPortal(<div className="cam-full" role="dialog" aria-label="Grabar video">
@@ -857,7 +879,7 @@ function Video({ D, setD, base, subir, borrar, hay }) {
       {D.video && <button type="button" className="enlace" onClick={() => { borrar(D.video.ruta); setD(d => ({ ...d, video: null })); }}>Quitar video</button>}</div>
     {D.video && !cam && <video className="mini-video" src={local || base + D.video.ruta} controls playsInline />}
     {msg && <p className="hint">{msg}</p>}
-    <CargaPop c={carga} />
+    <CargaPop c={carga} onCancelar={carga && !carga.cancelando ? () => { setCarga(c => c && { ...c, titulo: 'Cancelando…', sub: 'Un momento.', cancelando: true }); cancelarCarga(ctlV.current); } : null} />
   </div>);
 }
 
