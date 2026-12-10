@@ -339,7 +339,8 @@ function Estaciones({ lista, vistos, finales, onIr, onCerrar }) {
 function CapaJuegos({ G, juego, onSalir }) {
   const ref = useRef(null);
   useEffect(() => {
-    const soy = G.soy || (G.prueba ? 'para' : null);
+    /* 10 dic: no se pregunta quién juega. En el cuarto juega quien recibe (quien regala se va al editor, que pasa soy 'de') */
+    const soy = G.soy || 'para';
     abrirJuego(ref.current, { slug: G.slug, ses: G.ses, soy, de: G.de, para: G.para, telDe: G.telDe, telPara: G.telPara, tipo: G.tipo, fotos: G.fotos, salir: onSalir }, juego);
     return () => cerrarJuego();
   }, [juego]);
