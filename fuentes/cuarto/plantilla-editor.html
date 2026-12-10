@@ -260,6 +260,20 @@ textarea{resize:vertical;line-height:1.5}
 .editor.laminas.claro .aviso-bienvenida .aviso-nfc{border-top-color:rgba(var(--inkR),.14)}
 .pop-ico{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;background:rgba(255,140,18,.16);color:var(--acento,#FF8C12)}
 .editor.laminas.claro .pop-info{color:var(--ink);background:rgba(var(--bR),.96);border-color:rgba(var(--inkR),.12)}
+/* 10 dic: botón «Limpiar» de cada lámina (chip chico bajo el título; se achica un poco al presionarlo) y su confirmación */
+.lam-limpiar{display:inline-flex;align-items:center;gap:5px;margin-top:8px;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--borde);background:rgba(255,255,255,.06);color:var(--tinta);font:700 13px Mulish,sans-serif;cursor:pointer;transition:transform 140ms cubic-bezier(.23,1,.32,1),color 140ms ease,border-color 140ms ease;-webkit-tap-highlight-color:transparent}
+.lam-limpiar:active{transform:scale(.95)}
+@media (hover:hover) and (pointer:fine){.lam-limpiar:hover{color:#FF8A80;border-color:rgba(255,138,128,.55)}}
+.editor.laminas.claro .lam-limpiar{background:rgba(255,255,255,.5)}
+.pop-limpiar .pop-t{display:block;margin-top:12px;font:700 21px/1.2 Arima,Georgia,serif;text-wrap:balance}
+.pop-limpiar p{margin:8px 0 18px;font-size:15px;font-weight:500;line-height:1.45;opacity:.92;text-wrap:pretty}
+.pop-acc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pop-info .pop-acc .boton{width:auto;padding:0 12px}
+.pop-ico.rojo{background:rgba(229,72,62,.16);color:#FF7A70}
+.editor.laminas.claro .pop-ico.rojo{color:#C2352B}
+.pop-info .boton.pop-rojo,.laminas .pop-info .boton.pop-rojo{background:linear-gradient(180deg,#E8584D,#C2352B)!important;color:#fff!important;border:0!important;box-shadow:0 8px 18px -8px rgba(194,53,43,.6)!important}
+.laminas .pop-info .boton.claro{background:rgba(255,255,255,.1);color:inherit;border:1px solid rgba(237,233,227,.3);box-shadow:none}
+.editor.laminas.claro .pop-info .boton.claro{background:rgba(255,255,255,.6);border-color:rgba(var(--inkR),.2)}
 .hoja-fondo{position:fixed;inset:0;z-index:60;background:rgba(28,25,23,.28);display:flex;align-items:flex-end;justify-content:center}
 .hoja-cuenta{width:min(100%,560px);max-height:88dvh;overflow-y:auto;background:rgba(241,238,233,.96);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);
   border:1px solid var(--borde-v);border-radius:26px 26px 0 0;padding:16px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -20px 40px rgba(28,25,23,.25)}

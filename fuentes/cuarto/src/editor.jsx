@@ -324,6 +324,8 @@ function Editor({ ses, onInicio }) {
   const [pagoEd, setPagoEd] = useState(null);
   const [D, setD] = useState(null), [base, setBase] = useState(''), [perfil, setPerfil] = useState(null), [slug, setSlug] = useState(ses.slug);
   const [estado, setEstado] = useState(''), [error, setError] = useState(''), [abierta, setAbierta] = useState('para');
+  /* 10 dic: botón «Limpiar» de cada lámina: cuál se está por limpiar (ventana de confirmación) y cuántas veces se limpió cada una (para reiniciar sus mensajes) */
+  const [limpiando, setLimpiando] = useState(null), [vueltas, setVueltas] = useState({});
   const [vistaMovil, setVistaMovil] = useState(false), [ancho, setAncho] = useState(innerWidth), [cuenta, setCuenta] = useState(false);
   /* 8 dic: el mensaje de bienvenida sale como ventana emergente solo la primera vez (al crear el regalo);
      después se vuelve a ver con el botón «i» de la barra. Se recuerda si fue gratis o con tarjeta. */
@@ -399,6 +401,23 @@ function Editor({ ses, onInicio }) {
   const S = id => { const x = SECS.find(z => z[0] === id); return { id, ico: x[1], titulo: x[2], objeto: x[3], listo: x[4], est: x[5], apagadas, onEst, abierta: abierta === id, onAbrir: () => abrir(id) }; };
   const listos = SECS.filter(s => s[4] && !apagadas.includes(s[5])).length, total = SECS.filter(s => !apagadas.includes(s[5])).length;
   const ancha = ancho >= 960;
+  /* 10 dic: qué tiene cada lámina, qué borra «Limpiar» y cómo queda vacía. El tipo (Amor, Familia, Amistad) y «Ocultar en el cuarto» no se tocan. */
+  const nFotos = (D.fotos || []).length;
+  const LIMPIAR = {
+    para: { hay: !!(D.fecha || D.temporada), que: 'Se borran la fecha y el ambiente. El tipo de regalo (Amor, Familia o Amistad) se mantiene.', fn: d => ({ ...d, fecha: '', temporada: '' }) },
+    carta: { hay: !!(D.carta || '').trim(), que: 'Se borra todo el texto de la carta.', fn: d => ({ ...d, carta: '' }) },
+    fotos: { hay: nFotos > 0, que: `Se borran ${nFotos === 1 ? 'la foto subida' : 'las ' + nFotos + ' fotos subidas'} y sus pies de foto.`, archivos: () => (D.fotos || []).flatMap(f => [f.ruta, f.mini]), fn: d => ({ ...d, fotos: [] }) },
+    librero: { hay: (D.mensajes || []).length > 0, que: 'Se borran todos los mensajes de los libros.', fn: d => ({ ...d, mensajes: [] }) },
+    disco: { hay: (D.canciones || []).some(Boolean) || !!D.cancion, que: 'Se borran los links de todas las canciones.', fn: d => ({ ...d, canciones: [], cancion: '' }) },
+    radio: { hay: !!D.voz, que: 'Se borra tu mensaje de voz.', archivos: () => [D.voz && D.voz.ruta], fn: d => ({ ...d, voz: null }) },
+    tv: { hay: !!D.video, que: 'Se borra el video que subiste.', archivos: () => [D.video && D.video.ruta], fn: d => ({ ...d, video: null }) },
+    cielo: { hay: !!(D.cielo && (D.cielo.on || D.cielo.f)), que: 'Se apaga el cielo y se borran la fecha, la hora y el lugar.', fn: d => ({ ...d, cielo: { on: false, pais: 'Chile', region: 'Metropolitana de Santiago', ciudad: 'Santiago', f: '', h: '22:00' } }) },
+    ventana: { hay: !!D.wrapped, que: 'Se apaga el Wrapped de la persiana.', fn: d => ({ ...d, wrapped: false }) },
+    corazon: { hay: (D.qs || []).length > 0 || !!(D.final || '').trim(), que: 'Se borran todas las preguntas y el mensaje de la sorpresa final.', fn: d => ({ ...d, qs: [], final: '' }) },
+    regalo: { hay: !!(D.sentido && D.sentido.t), que: 'Se quita el regalo que elegiste.', fn: d => ({ ...d, sentido: null }) },
+  };
+  const limpiar = id => { const L = LIMPIAR[id]; if (!L) return; if (L.archivos) borrar(...L.archivos()); setD(L.fn); setVueltas(v => ({ ...v, [id]: (v[id] || 0) + 1 })); setLimpiando(null); };
+  const tituloDe = id => { const x = SECS.find(z => z[0] === id); return x ? x[2] : ''; };
   const abrir = id => setAbierta(a => a === id ? '' : id);
 
   /* contenido de cada lámina (los mismos campos de antes) */
@@ -493,7 +512,7 @@ function Editor({ ses, onInicio }) {
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 3.5h11l3.5 3.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5z" /><path d="M7.5 3.5v5h8v-5" /><rect x="7" y="13" width="10" height="7.5" rx="1" />{estado && estado !== 'Guardado ✓' && <path d="M3 21 21 3" strokeWidth="2.2" />}</svg>
               </span></span>
           </div>
-          <Laminas lams={LAMS} contenido={C} apagadas={apagadas} onEst={onEst} />
+          <Laminas lams={LAMS} contenido={C} apagadas={apagadas} onEst={onEst} vueltas={vueltas} onLimpiar={id => LIMPIAR[id] && LIMPIAR[id].hay ? () => setLimpiando(id) : null} />
         </main>
         {ancha && <aside className="lado"><p className="mano centro">Así lo verá {D.para || 'quien recibe'}</p><Vista datos={D} base={base} slug={slug} visible /></aside>}
       </div>
@@ -512,6 +531,20 @@ function Editor({ ses, onInicio }) {
           </motion.div>
         </motion.div>
       )}</AnimatePresence>
+      {/* 10 dic: confirmación antes de limpiar una lámina (aparece con fundido y un leve zoom, igual que la ventana de información) */}
+      <AnimatePresence>{limpiando && LIMPIAR[limpiando] && (
+        <motion.div className="pop-fondo" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.2 } }} exit={{ opacity: 0, transition: { duration: 0.15 } }} onClick={e => { if (e.target === e.currentTarget) setLimpiando(null); }}>
+          <motion.div className="pop-info pop-limpiar" role="alertdialog" aria-modal="true" aria-labelledby="popLimT" aria-describedby="popLimD" initial={{ opacity: 0, scale: 0.94, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.25, ease: [0.23, 1, 0.32, 1] } }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}>
+            <span className="pop-ico rojo" aria-hidden="true"><Ico n="limpiar" t={26} /></span>
+            <b id="popLimT" className="pop-t">¿Limpiar «{tituloDe(limpiando)}»?</b>
+            <p id="popLimD">{LIMPIAR[limpiando].que} No se puede deshacer.</p>
+            <div className="pop-acc">
+              <button type="button" className="boton claro" autoFocus onClick={() => setLimpiando(null)}>Cancelar</button>
+              <button type="button" className="boton pop-rojo" onClick={() => limpiar(limpiando)}>Sí, limpiar</button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}</AnimatePresence>
       <AnimatePresence>{cuenta && (
         <motion.div className="hoja-fondo" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.3 } }} exit={{ opacity: 0, transition: { duration: 0.2 } }} onClick={e => { if (e.target === e.currentTarget) setCuenta(false); }}>
           <motion.div className="hoja-cuenta" role="dialog" aria-modal="true" aria-label="Mi cuenta" initial={{ transform: 'translateY(100%)' }} animate={{ transform: 'translateY(0%)', transition: { duration: 0.5, ease: [0.32, 0.72, 0, 1] } }} exit={{ transform: 'translateY(100%)', transition: { duration: 0.25, ease: [0.23, 1, 0.32, 1] } }}>
@@ -526,7 +559,7 @@ function Editor({ ses, onInicio }) {
 }
 
 /* ---------- láminas: una estación por lámina, se pasan de izquierda a derecha ---------- */
-function Laminas({ lams, contenido, apagadas, onEst }) {
+function Laminas({ lams, contenido, apagadas, onEst, vueltas = {}, onLimpiar = () => null }) {
   useTeclado();
   const pista = useRef(null), [i, setI] = useState(() => Math.min(lams.length - 1, +(sessionStorage.getItem('amor_lam') || 0))), iRef = useRef(i);
   const pintar = () => {
@@ -567,10 +600,11 @@ function Laminas({ lams, contenido, apagadas, onEst }) {
           </div>
           <Cuerpo inert={k !== i}>
             <div className="lam-cab">
-              <div><h2>{L.titulo}</h2><p>{off ? 'Oculto en el cuarto' : L.objeto}</p></div>
+              <div><h2>{L.titulo}</h2><p>{off ? 'Oculto en el cuarto' : L.objeto}</p>
+                {(() => { const fn = onLimpiar(L.id); return fn && <button type="button" className="lam-limpiar" onClick={fn} aria-label={'Limpiar ' + L.titulo}><Ico n="limpiar" t={15} />Limpiar</button>; })()}</div>
               {L.est && <Interruptor on={!off} onChange={() => onEst(L.est)}><span className="sr">{(off ? 'Mostrar ' : 'Ocultar ') + L.titulo + ' en el cuarto'}</span></Interruptor>}
             </div>
-            <div className="lam-campos">{contenido[L.id]}</div>
+            <div className="lam-campos" key={vueltas[L.id] || 0}>{contenido[L.id]}</div>
           </Cuerpo>
         </section>); })}
     </div>
