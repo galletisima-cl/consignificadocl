@@ -2,7 +2,7 @@ import { lugarTxt } from './lugares.js';
 import './prueba.js'; /* modo prueba: el regalo «modo-prueba» vive solo en este navegador (ver /amor/prueba/) */
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MotionConfig, motion, AnimatePresence } from 'motion/react';
+import { MotionConfig, motion, AnimatePresence, PresenceContext } from 'motion/react';
 import { RECUERDOS, NOTAS, MENSAJES, cajaDeMusica, crearEscena } from './rincon3d.js';
 import { TiempoJuntos, Telescopio, Planner, Consola } from './extras4.jsx';
 import { Cabina } from './cabina.jsx';
@@ -199,7 +199,9 @@ function Abanico({ fotos, inicio, onCerrar, auto = false }) {
   return (
     <motion.div className="abanico" onClick={e => e.stopPropagation()} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <button className="abanico-x" aria-label="Cerrar fotos" onClick={onCerrar}>✕</button>
-      <div className="abanico-mesa">
+      {/* 10 dic: las cartas quedan fuera del aviso de salida. Con motion 11, después de pasar de foto una carta nunca avisaba que
+          terminó de salir: el abanico y el velo quedaban invisibles encima del cuarto y no se podía tocar nada hasta recargar */}
+      <PresenceContext.Provider value={null}><div className="abanico-mesa">
         {cartas.sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).map(({ d, k }) => {
           const f = fotos[k], frente = d === 0;
           return (
@@ -216,7 +218,7 @@ function Abanico({ fotos, inicio, onCerrar, auto = false }) {
             </motion.div>
           );
         })}
-      </div>
+      </div></PresenceContext.Provider>
     </motion.div>
   );
 }
@@ -634,7 +636,7 @@ function App({ G }) {
       <AnimatePresence>
         {modal && (
           /* clave por modal: si se abre otro antes de que termine de cerrarse el anterior, no hereda su animación a medias */
-          <motion.div key={'m-' + modal.tipo} className="velo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={cerrar}>
+          <motion.div key={'m-' + modal.tipo} className="velo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, pointerEvents: 'none' }} onClick={cerrar}>
             {modal.tipo === 'libro' ? (
               <motion.div key={'libro' + modal.i} className="libro-abierto" onClick={e => e.stopPropagation()} initial={{ y: 60, scale: 0.7, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: 30, scale: 0.9, opacity: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 16 }}>
                 <div className="paginas">
