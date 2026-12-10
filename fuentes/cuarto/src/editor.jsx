@@ -327,7 +327,12 @@ function Editor({ ses, onInicio }) {
   const [vistaMovil, setVistaMovil] = useState(false), [ancho, setAncho] = useState(innerWidth), [cuenta, setCuenta] = useState(false);
   /* 8 dic: el mensaje de bienvenida sale como ventana emergente solo la primera vez (al crear el regalo);
      después se vuelve a ver con el botón «i» de la barra. Se recuerda si fue gratis o con tarjeta. */
-  const textoAviso = t => t === 'tarjeta' ? '¡Listo! Tu tarjeta quedó registrada. Arma tu cuarto: todo se guarda solo.' : '¡Listo! Tu regalo quedó creado. Arma tu cuarto: todo se guarda solo. Al final, en «Compartir», está tu código QR.';
+  /* 10 dic: bienvenida al Editor. Charm 3D NFC = el adorno con la tarjeta NFC; si se llegó con la tarjeta, ya quedó asociada */
+  const textoAviso = t => (<>
+    <b className="aviso-t">Estás en el Editor, donde nace la magia de tu regalo</b>
+    <span className="aviso-p">Aquí armas su cuarto, lámina por lámina, y todo se guarda solo. Al final, en «Envíale su regalo», se crea su código QR.</span>
+    <span className="aviso-p aviso-nfc">{t === 'tarjeta' ? 'Tu Charm 3D NFC ya quedó asociado a este regalo: al acercarlo a un celular, se abre el cuarto.' : '¿Tienes un Charm 3D NFC? Al final puedes grabar su tarjeta con este regalo.'}</span>
+  </>);
   const [tipoAviso] = useState(() => { const b = sessionStorage.getItem('amor_bienvenida'); let t = null; try { t = localStorage.getItem('cs_aviso_tipo'); } catch (e) {} if (b) { t = b === 'gratis' ? 'gratis' : 'tarjeta'; try { localStorage.setItem('cs_aviso_tipo', t); } catch (e) {} } return t || 'gratis'; });
   const [aviso, setAviso] = useState(() => { const b = sessionStorage.getItem('amor_bienvenida'); if (b) sessionStorage.removeItem('amor_bienvenida'); return !!b; });
   const cargado = useRef(false), guardando = useRef(false), otraVez = useRef(false), Dref = useRef(null); Dref.current = D;
@@ -497,7 +502,7 @@ function Editor({ ses, onInicio }) {
         <motion.div className="pop-fondo" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.25 } }} exit={{ opacity: 0, transition: { duration: 0.18 } }} onClick={e => { if (e.target === e.currentTarget) setAviso(false); }}>
           <motion.div className="pop-info" role="dialog" aria-modal="true" aria-labelledby="popInfoT" initial={{ opacity: 0, scale: 0.92, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.35, ease: [0.23, 1, 0.32, 1] } }} exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}>
             <span className="pop-ico" aria-hidden="true"><Ico n="info" t={26} /></span>
-            <p id="popInfoT">{textoAviso(tipoAviso)}</p>
+            <p id="popInfoT" className="aviso-bienvenida">{textoAviso(tipoAviso)}</p>
             <button className="boton" autoFocus onClick={() => setAviso(false)}>Entendido</button>
           </motion.div>
         </motion.div>
