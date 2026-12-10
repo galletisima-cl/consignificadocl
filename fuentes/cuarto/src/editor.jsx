@@ -931,7 +931,6 @@ function Sentido({ D, cambiar }) {
               <option value="" disabled>Elige {({ flor: 'una flor', gema: 'una gema', constelacion: 'una constelación', amuleto: 'un amuleto', color: 'un aura' })[cat] || 'uno'}…</option>
               {ops.map(o => <option key={o.k} value={o.k}>{o.n}</option>)}
             </select></Campo>}
-      {cat === 'constelacion' && <p className="hint">Solo aparecen las que se veían en el cielo de esa fecha ({fechaCielo ? fechaTxt(fechaCielo).toLocaleDateString('es-CL', { month: 'long' }) : 'hoy'}).</p>}
     </motion.div>}</AnimatePresence>
     <div className={'sentido-vista' + (elegido ? '' : ' vacia')}>
       <iframe ref={ifr} src={src} title="Vista previa del regalo en 3D" loading="lazy" onLoad={() => { listoIfr.current = true; ifr.current.contentWindow.postMessage({ sentido: sen.t ? { t: sen.t, k: sen.k } : null, fecha: fLuna }, location.origin); }} />
