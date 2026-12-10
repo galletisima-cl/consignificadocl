@@ -671,6 +671,10 @@ function CargaPop({ c, onCancelar }) {
     </motion.div>)}</AnimatePresence>, document.body);
 }
 
+/* 10 dic: en iPhone con iOS 17 o más se piden las fotos tal cual (HEIC), así iOS no las convierte a JPEG dentro del
+   selector, que es lo que dejaba la pantalla de fotos quieta varios segundos tras tocar el check. iOS 17+ abre HEIC con <img>. */
+const aceptaFotos = /iP(hone|ad|od).*OS (1[7-9]|[2-9]\d)_/.test(navigator.userAgent) ? 'image/*,image/heic,image/heif' : 'image/*';
+
 function Fotos({ D, setD, base, subir, borrar, hay, guardar }) {
   const [msg, setMsg] = useState(''), [locales, setLocales] = useState({});
   const [carga, setCarga] = useState(null), [esperando, setEsperando] = useState(false), trabajando = useRef(false), inp = useRef(null);
@@ -735,7 +739,7 @@ function Fotos({ D, setD, base, subir, borrar, hay, guardar }) {
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg>
           </button>
         </motion.figure>))}</AnimatePresence>
-      {n < 20 && <label className="polaroid agregar" onClick={() => { if (!trabajando.current) setEsperando(true); }}><span>＋</span><small>Agregar fotos</small><input ref={inp} type="file" accept="image/*" multiple hidden onChange={elegir} /></label>}
+      {n < 20 && <label className="polaroid agregar" onClick={() => { if (!trabajando.current) setEsperando(true); }}><span>＋</span><small>Agregar fotos</small><input ref={inp} type="file" accept={aceptaFotos} multiple hidden onChange={elegir} /></label>}
     </div>
     {/* 9 dic: el contador siempre muestra cuántas fotos hay (antes, al borrar, seguía el mensaje «7 fotos listas») */}
     <p className="hint"><b className="cont-fotos">{n} de 20 fotos</b>{msg ? ' · ' + msg : '. Se achican solas para que el regalo cargue rápido.'}</p>
