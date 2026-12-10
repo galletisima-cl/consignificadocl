@@ -468,7 +468,7 @@ function Editor({ ses, onInicio }) {
   const LAMS = [
     ...SECS.map(([id, ico, titulo, objeto, listo, est]) => ({ id, titulo, objeto, listo, est, img: IMG[id], ico: IMG[id] ? undefined : ico })),
     { id: 'mas', titulo: 'Más objetos del cuarto', objeto: 'Enciende o apaga el reloj, el calendario y la consola', listo: false, trio: true },
-    { id: 'compartir', titulo: 'Envíale su regalo', objeto: 'Link, código QR, WhatsApp o tarjeta NFC', listo: false, ico: 'regalo' },
+    { id: 'compartir', titulo: 'Envíale su regalo', objeto: 'Link, código QR, WhatsApp o tarjeta NFC', listo: false, ico: 'regalo', logo: true }, /* 10 dic: con el logo de la marca, que gira y brilla */
   ];
 
   return (
@@ -563,7 +563,7 @@ function Laminas({ lams, contenido, apagadas, onEst }) {
             {off ? <span className="lam-listo oculto"><Ico n="ojo-no" t={13} strokeWidth="2.4" />Oculto</span> : L.listo && <span className="lam-listo"><Ico n="check" t={13} strokeWidth="3" />Listo</span>}
             {L.img && <img key={off ? 'off' : 'on'} className="lam-obj" src={'/amor/crear/estaciones/' + L.img + '.webp'} alt="" width="280" height="280" draggable="false" />}
             {L.trio && <div key={off ? 'off' : 'on'} className="lam-trio">{['reloj', 'calendario', 'consola'].map(x => <img key={x} src={'/amor/crear/estaciones/' + x + '.webp'} alt="" width="120" height="120" draggable="false" />)}</div>}
-            {L.ico && <span className="lam-ico"><Ico n={L.ico} t={96} strokeWidth="1.4" /></span>}
+            {L.logo ? <span className="lam-ico lam-logo"><img src="/amor/logo-regalo.svg" alt="" width="112" height="112" draggable="false" /></span> : L.ico && <span className="lam-ico"><Ico n={L.ico} t={96} strokeWidth="1.4" /></span>}
           </div>
           <Cuerpo inert={k !== i}>
             <div className="lam-cab">
