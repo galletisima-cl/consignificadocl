@@ -376,7 +376,9 @@ function Editor({ ses, onInicio }) {
     ['tv', 'tv', 'El televisor', 'Un video grabado por ti', !!D.video, 'tv'],
     ['cielo', 'telescopio', 'El telescopio', 'Junto al ventanal, mirando el mar', !!(D.cielo && D.cielo.on && D.cielo.f), 'telescopio'],
     ['ventana', 'ola', 'La ventana al mar', 'La persiana con su Wrapped', !!D.wrapped, 'ventana'],
-    ['corazon', 'corazon', 'El corazón', 'Preguntas y la sorpresa final', qsOk > 0 || !!(D.final || '').trim(), 'corazon'],
+    ['corazon', 'corazon', 'El corazón: las preguntas', 'Preguntas y la sorpresa final', qsOk > 0 || !!(D.final || '').trim(), 'corazon'],
+    /* 10 dic: el regalo con significado va en su propia lámina (antes compartía la del corazón y se confundía con las preguntas) */
+    ['regalo', 'regalo', 'Su regalo con significado', 'Sale del corazón cuando responde bien', !!sentidoValido(D.sentido)],
   ];
   const apagadas = D.apagadas || [];
   const onEst = k => cambiar('apagadas', a => (a || []).includes(k) ? a.filter(x => x !== k) : [...(a || []), k]);
@@ -435,8 +437,11 @@ function Editor({ ses, onInicio }) {
     corazon: <>
       <Preguntas D={D} cambiar={cambiar} />
       <Campo label="Mensaje de la sorpresa final" hint="Aparece cuando responde bien todas las preguntas."><textarea rows={4} maxLength={1500} value={D.final || ''} onChange={e => cambiar('final', e.target.value)} /></Campo>
-      <Sentido D={D} cambiar={cambiar} />
+      <p className="hint">El regalo que sale del corazón se elige en la lámina siguiente.</p>
     </>,
+    regalo: apagadas.includes('corazon')
+      ? <p className="aviso">El corazón está oculto en el cuarto, así que este regalo no aparecerá. Vuelve a mostrarlo en la lámina anterior.</p>
+      : <Sentido D={D} cambiar={cambiar} />,
     mas: <div className="mas-lista">
       {[['reloj', 'El reloj', 'Cuenta el tiempo juntos'], ['calendario', 'El calendario', 'Sus panoramas pendientes'], ['consola', 'La consola', 'Juegos para los dos']].map(([k, n, d]) =>
         <div className={'mas-item' + (apagadas.includes(k) ? ' off' : '')} key={k}><img key={apagadas.includes(k) ? 'off' : 'on'} src={'/amor/crear/estaciones/' + k + '.webp'} alt="" width="64" height="64" /><span><b>{n}</b><small>{d}</small></span>
@@ -447,7 +452,7 @@ function Editor({ ses, onInicio }) {
   };
   const IMG = { para: 'reloj', carta: 'carta', fotos: 'cuadro', librero: 'librero', disco: 'disco', radio: 'radio', tv: 'tv', cielo: 'telescopio', ventana: 'ventana', corazon: 'corazon' };
   const LAMS = [
-    ...SECS.map(([id, , titulo, objeto, listo, est]) => ({ id, titulo, objeto, listo, est, img: IMG[id] })),
+    ...SECS.map(([id, ico, titulo, objeto, listo, est]) => ({ id, titulo, objeto, listo, est, img: IMG[id], ico: IMG[id] ? undefined : ico })),
     { id: 'mas', titulo: 'Más objetos del cuarto', objeto: 'Enciende o apaga el reloj, el calendario y la consola', listo: false, trio: true },
     { id: 'compartir', titulo: 'Envíale su regalo', objeto: 'Link, código QR, WhatsApp o tarjeta NFC', listo: false, ico: 'regalo' },
   ];
@@ -890,7 +895,7 @@ function Sentido({ D, cambiar }) {
   useEffect(() => { if (listoIfr.current && ifr.current && ifr.current.contentWindow) ifr.current.contentWindow.postMessage({ sentido: sen.t ? { t: sen.t, k: sen.k } : null, fecha: fLuna }, location.origin); }, [sen.t, sen.k, fLuna]);
   const src = useMemo(() => '/amor/crear/sentido.html?t=' + (sen.t || '') + '&k=' + (sen.k || '') + '&f=' + (fLuna || ''), []); // solo la primera vez
   return (<div className="sentido">
-    <div className="sentido-cab"><b>Su regalo con significado</b><span className="hint">Elige uno. Cuando {D.para || 'quien recibe'} responda las preguntas, el corazón se abre y sale este regalo en 3D, con lo que significa.</span></div>
+    <p className="hint">Elige uno. Cuando {D.para || 'quien recibe'} responda bien las preguntas, el corazón se abre y sale este regalo en 3D, con lo que significa.</p>
     <div className="sentido-cats" role="tablist">{CATEGORIAS.map(c => { const C = SENTIDO[c]; if (!opcionesDe(c, tipo).length) return null;
       return <button type="button" key={c} role="tab" aria-selected={cat === c} className={'sentido-cat' + (cat === c ? ' on' : '') + (sen.t === c ? ' elegida' : '')}
         onClick={() => { setCat(c); if (c === 'luna') poner('luna', 'luna'); }}><span aria-hidden>{C.e}</span>{CORTO[c]}</button>; })}</div>
@@ -898,8 +903,12 @@ function Sentido({ D, cambiar }) {
       <p className="hint">{SENTIDO[cat].d}</p>
       {cat === 'luna' ? <Campo label="¿La luna de qué fecha?" hint={fechaCielo ? 'Si lo dejas vacío, se usa la fecha del cielo de esa noche.' : 'Pon la fecha de ese día especial.'}>
           <input type="date" value={sen.f || ''} onChange={e => cambiar('sentido', x => ({ ...(x || {}), t: 'luna', k: 'luna', f: e.target.value }))} /></Campo>
-        : <div className="sentido-ops">{ops.map(o => <button type="button" key={o.k} className={'sentido-op' + (sen.t === cat && sen.k === o.k ? ' on' : '')} aria-pressed={sen.t === cat && sen.k === o.k} onClick={() => poner(cat, o.k)}>
-            {o.c && <i style={{ background: o.c }} aria-hidden />}<b>{o.n}</b></button>)}</div>}
+        : <Campo label={'¿Qué ' + ({ flor: 'flor', gema: 'gema', constelacion: 'constelación', amuleto: 'amuleto', color: 'aura' }[cat] || 'regalo') + '?'}>
+            {/* 10 dic: lista desplegable en vez de botones (eran muchas opciones y se perdían) */}
+            <select value={sen.t === cat && ops.some(o => o.k === sen.k) ? sen.k : ''} onChange={e => e.target.value && poner(cat, e.target.value)}>
+              <option value="" disabled>Elige {({ flor: 'una flor', gema: 'una gema', constelacion: 'una constelación', amuleto: 'un amuleto', color: 'un aura' })[cat] || 'uno'}…</option>
+              {ops.map(o => <option key={o.k} value={o.k}>{o.n}</option>)}
+            </select></Campo>}
       {cat === 'constelacion' && <p className="hint">Solo aparecen las que se veían en el cielo de esa fecha ({fechaCielo ? fechaTxt(fechaCielo).toLocaleDateString('es-CL', { month: 'long' }) : 'hoy'}).</p>}
     </motion.div>}</AnimatePresence>
     <div className={'sentido-vista' + (elegido ? '' : ' vacia')}>
