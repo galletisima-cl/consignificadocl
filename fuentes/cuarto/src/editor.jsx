@@ -287,8 +287,68 @@ function Marca() {
   return <a className="logo marca-cs" href="/"><img src="/amor/logo-regalo.svg" alt="" width="32" height="32" /><span>Con<em>Significado</em>.cl</span></a>;
 }
 
+/* 10 dic: recuperar contraseña. «¿Olvidaste tu contraseña?» pide el correo y manda un enlace (sirve 1 vez, vence en 1 hora)
+   que abre /amor/crear/#clave=ID.TOKEN: ahí se escribe la nueva y se entra directo al editor. */
+function Olvide({ correo, volver }) {
+  const [email, setEmail] = useState(correo.includes('@') ? correo : ''), [msg, setMsg] = useState(''), [env, setEnv] = useState(false), [listo, setListo] = useState(false);
+  const enviar = async e => {
+    e.preventDefault(); setMsg(''); setEnv(true);
+    try { await api({ accion: 'olvide', email: email.trim().toLowerCase() }); setListo(true); }
+    catch (err) { setMsg(err.message); }
+    setEnv(false);
+  };
+  if (listo) return <>
+    <p className="mano">Revisa tu correo</p>
+    <h1>Te mandamos un enlace</h1>
+    <p>Si hay un regalo con <b>{email.trim().toLowerCase()}</b>, te llegó un correo para crear una contraseña nueva. El enlace sirve una vez y vence en 1 hora.</p>
+    <p className="entrar-nota">¿No llega? Revisa spam o promociones. Puedes pedir otro en 2 minutos.</p>
+    <button type="button" className="boton claro" onClick={volver}>Volver a entrar</button>
+  </>;
+  return <>
+    <p className="mano">No pasa nada</p>
+    <h1>Recupera tu contraseña</h1>
+    <p>Escribe el correo con que creaste tu regalo y te mandamos un enlace para crear una nueva.</p>
+    <form onSubmit={enviar}>
+      <Campo label="Tu correo"><input value={email} onChange={e => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" placeholder="tu@correo.cl" autoCapitalize="none" required autoFocus /></Campo>
+      <button className="boton" disabled={env}>{env ? 'Enviando…' : 'Mandarme el enlace'}</button>
+      {msg && <p className="error">{msg}</p>}
+    </form>
+    <button type="button" className="enlace volver-entrar" onClick={volver}>Volver a entrar</button>
+  </>;
+}
+
+function NuevaClave({ id, t }) {
+  const [pass, setPass] = useState(''), [msg, setMsg] = useState(''), [env, setEnv] = useState(false), [malo, setMalo] = useState(false);
+  const enviar = async e => {
+    e.preventDefault(); setMsg(''); setEnv(true);
+    try { const j = await api({ accion: 'nuevaClave', id, t, pass }); store.set({ id: j.id, token: j.token, slug: j.slug }); location.replace(location.pathname); }
+    catch (err) { setMsg(err.message); setMalo(/enlace/.test(err.message)); setEnv(false); }
+  };
+  return (
+    <div className="editor inicio entrar-pag">
+    <div className="inicio-fondo" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><span className="grano" /></div>
+    <header className="barra"><Marca /></header>
+    <main className="entrar">
+      <motion.div className="hoja" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 16 }}>
+        <p className="mano">Casi listo</p>
+        <h1>Crea tu contraseña nueva</h1>
+        <p>Escríbela y entras directo a seguir armando tu regalo. Al guardarla se cierra la sesión en otros celulares.</p>
+        <form onSubmit={enviar}>
+          <Campo label="Contraseña nueva"><Clave value={pass} onChange={e => setPass(e.target.value)} minLength={6} autoComplete="new-password" required autoFocus /></Campo>
+          <p className="entrar-nota izq">Mínimo 6 caracteres.</p>
+          <button className="boton" disabled={env || malo}>{env ? 'Guardando…' : 'Guardar y entrar'}</button>
+          {msg && <p className="error">{msg}</p>}
+        </form>
+        {malo && <a className="boton claro" href="/amor/crear/?olvide=1">Pedir otro enlace</a>}
+      </motion.div>
+    </main>
+    </div>
+  );
+}
+
 function Entrar() {
   const [cod, setCod] = useState(ES_ADMIN ? ADMIN_COD : ''), [pass, setPass] = useState(''), [msg, setMsg] = useState(''), [env, setEnv] = useState(false);
+  const [olvide, setOlvide] = useState(() => new URLSearchParams(location.search).has('olvide'));
   const enviar = async e => {
     e.preventDefault(); setMsg(''); setEnv(true);
     try { const c = cod.trim().toLowerCase(); const j = await api(c.includes('@') ? { accion: 'entrar', email: c, pass } : { accion: 'entrar', r: c, pass }); store.set({ id: j.id, token: j.token, slug: j.slug }); if (ES_ADMIN) try { localStorage.setItem('cs-admin-codigo', j.slug); } catch (e) {} location.reload(); }
@@ -300,12 +360,14 @@ function Entrar() {
     <header className="barra"><Marca /></header>
     <main className="entrar">
       <motion.div className="hoja" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 16 }}>
+        {olvide ? <Olvide correo={cod} volver={() => setOlvide(false)} /> : <>
         <p className="mano">Hola de nuevo</p>
         <h1>Sigue armando tu regalo</h1>
         <p>Entra con el correo y la contraseña que usaste al crearlo. Da lo mismo si tienes tarjeta o no.</p>
         <form onSubmit={enviar}>
           <Campo label="Tu correo"><input value={cod} onChange={e => setCod(e.target.value)} type={ES_ADMIN ? 'text' : 'email'} inputMode="email" autoComplete="email" placeholder="tu@correo.cl" autoCapitalize="none" required /></Campo>
           <Campo label="Contraseña"><Clave value={pass} onChange={e => setPass(e.target.value)} autoComplete="current-password" required autoFocus={ES_ADMIN} /></Campo>
+          {!ES_ADMIN && <button type="button" className="enlace olvide-link" onClick={() => { setMsg(''); setOlvide(true); }}>¿Olvidaste tu contraseña?</button>}
           <button className="boton" disabled={env}>{env ? 'Entrando…' : 'Entrar'}</button>
           {msg && <p className="error">{msg}</p>}
         </form>
@@ -313,6 +375,7 @@ function Entrar() {
         <a className="boton claro" href="/amor/?gratis=1"><Ico n="regalo" t={20} />Crear un regalo nuevo</a>
         <p className="entrar-nota">¿Tienes una tarjeta nueva? Acércala a tu celular para registrarla.</p>
         {ES_ADMIN && <p className="enlace admin"><Ico n="llave" t={16} />Acceso admin · regalo de demostración</p>}
+        </>}
       </motion.div>
     </main>
     </div>
@@ -1023,7 +1086,14 @@ function Cuenta({ ses, slug, perfil, setPerfil, tx }) {
   </div>);
 }
 
+/* enlace del correo «recuperar contraseña»: se lee y se borra de la barra (no queda en el historial) */
+const CLAVE_LINK = (() => {
+  const m = location.hash.match(/^#clave=([0-9a-f-]{36})\.([0-9a-f]{48})$/);
+  if (location.hash.startsWith('#clave=')) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  return m ? { id: m[1], t: m[2] } : location.hash.startsWith('#clave=') ? { id: '', t: '' } : null;
+})();
 function Raiz() {
+  if (CLAVE_LINK) return <NuevaClave id={CLAVE_LINK.id} t={CLAVE_LINK.t} />;
   const p = new URLSearchParams(location.search);
   const ses = p.get('editar') && p.get('k') ? { id: p.get('editar'), token: p.get('k') } : store.get();
   return ses && ses.id && ses.token ? <Centro ses={ses} /> : <Entrar />;

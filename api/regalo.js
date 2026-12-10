@@ -8,6 +8,8 @@
 //        tipo: "amor" (pareja) | "familia" (rolDe/rolPara: hijo, hija, padre, madre) | "amistad"
 //   POST {accion:"entrar", r | email, pass}  → inicia sesión de quien regala con el código de la tarjeta o con su correo (devuelve id y token de sesión)
 //   (8 dic: un regalo por correo; registrar y cambiar el correo en el perfil rechazan un correo que ya tiene regalo)
+//   POST {accion:"olvide", email} → manda al correo un enlace para crear contraseña nueva (sirve 1 vez, vence en 1 hora; uno cada 2 min)
+//   POST {accion:"nuevaClave", id, t, pass} → con el enlace del correo pone la contraseña nueva y entra (devuelve id, slug y token de sesión)
 //   POST {accion:"perfil", id, token, email?, off?, passActual?, passNueva?} → perfil, contraseña y deshabilitar
 //   POST {accion:"crear", datos}     → (antiguo) crea un regalo sin tarjeta, con link secreto de edición
 //   POST {accion:"guardar"|"subir"|"borrar", id, token, ...}
@@ -37,6 +39,9 @@
 const crypto = require("crypto");
 const PUSH = require("./_push");
 const W = require("./_webpay");
+const CORREO = require("./_correo");
+const SITIO = String(process.env.SITIO_URL || "https://consignificado.cl").replace(/\/+$/, "");
+const RESET_MIN = 60, RESET_ESPERA = 2 * 60000; // el enlace vence en 1 hora; se puede pedir uno cada 2 minutos
 
 const URL_ = String(process.env.SUPABASE_URL || "").trim().replace(/\/rest\/v1\/?$/, "").replace(/\/+$/, "");
 const KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -534,6 +539,50 @@ module.exports = async (req, res) => {
       res.status(out.status).json(out.j); return;
     }
 
+    /* 10 dic: recuperar contraseña de quien regala. Se guarda solo el hash del enlace en datos._priv.reset {h, vence, pedido}.
+       Usarlo o cambiar la contraseña lo invalida. La respuesta es la misma haya o no un regalo con ese correo. */
+    if (b.accion === "olvide") {
+      if (!CORREO.listo()) { res.status(503).json({ error: "Todavía no podemos mandar correos. Escríbenos y te ayudamos." }); return; }
+      const email = String(b.email || "").trim().toLowerCase().slice(0, 120);
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { res.status(400).json({ error: "Revisa el correo" }); return; }
+      const filas = (await regalosDeCorreo(email)) || [];
+      const f0 = filas.sort((x, y) => String(y.registrado || "").localeCompare(String(x.registrado || "")))[0];
+      if (f0) {
+        const t = rand(24); let mandar = false;
+        const out = await cambiar("id=eq." + f0.id, fila => {
+          if (!fila) return corta(404, "");
+          const pv = Object.assign({}, privDe(fila.datos)), ahora = Date.now();
+          if (pv.reset && ahora - (+pv.reset.pedido || 0) < RESET_ESPERA) return { status: 200, j: {} }; // muy seguido: no manda otro
+          pv.reset = { h: hash(t), vence: ahora + RESET_MIN * 60000, pedido: ahora };
+          mandar = true;
+          return { cambio: { datos: Object.assign({}, fila.datos, { _priv: pv }) }, ok: {} };
+        });
+        if (mandar && out.status === 200) {
+          const c = CORREO.recuperar(SITIO + "/amor/crear/#clave=" + f0.id + "." + t, RESET_MIN);
+          if (!(await CORREO.enviar({ para: email, asunto: c.asunto, html: c.html, texto: c.texto }))) {
+            res.status(502).json({ error: "No pudimos mandar el correo. Intenta en unos minutos." }); return;
+          }
+        }
+      }
+      res.status(200).json({ ok: true }); return;
+    }
+    if (b.accion === "nuevaClave") {
+      const id = String(b.id || ""), t = String(b.t || ""), pass = String(b.pass || "");
+      const MALO = "Este enlace ya se usó o venció. Pide uno nuevo desde «¿Olvidaste tu contraseña?».";
+      if (!esId(id) || !/^[0-9a-f]{48}$/.test(t)) { res.status(400).json({ error: MALO }); return; }
+      if (pass.length < 6) { res.status(400).json({ error: "La contraseña debe tener al menos 6 caracteres" }); return; }
+      const out = await cambiar("id=eq." + id, fila => {
+        const pv = Object.assign({}, privDe(fila && fila.datos)), r = pv.reset;
+        if (!fila || !r || !(+r.vence > Date.now()) || !r.h) return corta(400, MALO);
+        const a = Buffer.from(String(r.h)), c = Buffer.from(hash(t));
+        if (a.length !== c.length || !crypto.timingSafeEqual(a, c)) return corta(400, MALO);
+        delete pv.reset;
+        const th = passHash(pass);
+        return { cambio: { token_hash: th, datos: Object.assign({}, fila.datos, { _priv: pv }) }, ok: { id: fila.id, slug: fila.slug, token: sesion(fila.id, th) } };
+      }, "No se pudo guardar la contraseña");
+      res.status(out.status).json(out.j); return;
+    }
+
     if (b.accion === "registrar" || b.accion === "entrar") {
       // Versión gratuita (solo QR, sin tarjeta): el código lo crea el servidor
       const gratis = b.accion === "registrar" && b.gratis === true;
@@ -958,6 +1007,7 @@ module.exports = async (req, res) => {
           if (nueva.length < 6) return corta(400, "La contraseña debe tener al menos 6 caracteres");
           if (String(th).startsWith("scrypt$") && !passOk(String(b.passActual || ""), th)) return corta(401, "La contraseña actual no es correcta");
           th = cambio.token_hash = passHash(nueva);
+          delete pv.reset; // un enlace de "olvidé mi contraseña" pendiente deja de servir
         }
         cambio.datos = Object.assign({}, fila.datos, { _priv: pv });
         return { cambio, ok: { ok: true, perfil: { email: pv.email || "", off: !!pv.off, conClave: String(th).startsWith("scrypt$"), paraClave: !!pv.passPara },
