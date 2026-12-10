@@ -11,7 +11,7 @@ import { MotionConfig, motion, AnimatePresence } from 'motion/react';
 import qrcode from 'qrcode-generator';
 import { PLANTILLAS_CARTA, armarPlantilla } from './plantillas-carta.js';
 import { Ico } from './iconos.jsx';
-import { SENTIDO, CATEGORIAS, opcionesDe, regaloDe, constelacionesDe } from './sentido-datos.js';
+import { SENTIDO, CATEGORIAS, opcionesDe, regaloDe, constelacionesDe, sentidoValido } from './sentido-datos.js';
 
 const API = '/api/regalo';
 /* cambio de perfil o ambiente: inmediato. Antes usaba View Transitions (foto de toda la página + fundido de 450 ms),
@@ -876,16 +876,16 @@ function Preguntas({ D, cambiar }) {
 /* 8 dic: el regalo con significado. Quien regala elige UNO (una flor, una gema, una constelación…) y sale del corazón en 3D
    cuando quien recibe responde las preguntas. Vista previa en un iframe liviano (/amor/crear/sentido.html) para no cargar three.js aquí */
 const fechaTxt = f => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(f || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], 22) : null; };
-const CORTO = { flor: 'Flor', gema: 'Gema', constelacion: 'Estrellas', luna: 'Luna', arbol: 'Árbol', animal: 'Animal', nudo: 'Lazo', origami: 'Origami', amuleto: 'Amuleto', color: 'Color' };
+const CORTO = { flor: 'Flor', gema: 'Gema', constelacion: 'Estrellas', luna: 'Luna', amuleto: 'Amuleto', color: 'Aura' };
 function Sentido({ D, cambiar }) {
-  const sen = D.sentido || {}, tipo = D.tipo || 'amor';
+  const sen = sentidoValido(D.sentido) || {}, tipo = D.tipo || 'amor'; /* 9 dic: si era un árbol, animal, lazo u origami, ya aparece como su reemplazo */
   const fechaCielo = (D.cielo && D.cielo.f) || D.fecha || '';
   const fLuna = sen.f || fechaCielo;
   const [cat, setCat] = useState(sen.t || '');
   const ifr = useRef(null), listoIfr = useRef(false);
   const ops = cat === 'constelacion' ? opcionesDe(cat, tipo).filter(o => constelacionesDe(fechaTxt(fechaCielo) || new Date()).includes(o.k)) : opcionesDe(cat, tipo);
   const elegido = sen.t ? regaloDe(sen, fechaTxt(fLuna) || new Date(), tipo) : null;
-  const poner = (t, k) => cambiar('sentido', x => ({ ...(x || {}), t, k: k || '', f: t === 'luna' ? ((x && x.f) || '') : '' }));
+  const poner = (t, k) => cambiar('sentido', x => ({ ...(sentidoValido(x) || {}), t, k: k || '', f: t === 'luna' ? ((x && x.f) || '') : '' }));
   /* al cambiar de regalo, la vista previa lo cambia sin recargar (postMessage) y repite la aparición */
   useEffect(() => { if (listoIfr.current && ifr.current && ifr.current.contentWindow) ifr.current.contentWindow.postMessage({ sentido: sen.t ? { t: sen.t, k: sen.k } : null, fecha: fLuna }, location.origin); }, [sen.t, sen.k, fLuna]);
   const src = useMemo(() => '/amor/crear/sentido.html?t=' + (sen.t || '') + '&k=' + (sen.k || '') + '&f=' + (fLuna || ''), []); // solo la primera vez
