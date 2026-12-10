@@ -331,7 +331,7 @@ function Editor({ ses, onInicio }) {
   const textoAviso = t => (<>
     <b className="aviso-t">Estás en el Editor, donde nace la magia de tu regalo</b>
     <span className="aviso-p">Aquí armas su cuarto, lámina por lámina, y todo se guarda solo. Al final, en «Envíale su regalo», se crea su código QR.</span>
-    <span className="aviso-p aviso-nfc">{t === 'tarjeta' ? 'Tu Charm 3D NFC ya quedó asociado a este regalo: al acercarlo a un celular, se abre el cuarto.' : '¿Tienes un Charm 3D NFC? Al final puedes grabar su tarjeta con este regalo.'}</span>
+    <span className="aviso-p aviso-nfc">{t === 'tarjeta' ? 'Tu Charm 3D NFC ya quedó asociado a este regalo: al acercarlo a un celular, se abre el cuarto.' : '¿Tienes un Charm 3D NFC? Acerca su tarjeta a tu celular para registrarla.'}</span>
   </>);
   const [tipoAviso] = useState(() => { const b = sessionStorage.getItem('amor_bienvenida'); let t = null; try { t = localStorage.getItem('cs_aviso_tipo'); } catch (e) {} if (b) { t = b === 'gratis' ? 'gratis' : 'tarjeta'; try { localStorage.setItem('cs_aviso_tipo', t); } catch (e) {} } return t || 'gratis'; });
   const [aviso, setAviso] = useState(() => { const b = sessionStorage.getItem('amor_bienvenida'); if (b) sessionStorage.removeItem('amor_bienvenida'); return !!b; });
@@ -960,7 +960,8 @@ function Compartir({ slug, D, porPagar, onInicio }) {
     <div><input readOnly value={url} onFocus={e => e.target.select()} />
       <div className="fila-acc"><button type="button" className="boton chico" onClick={copiar}>Copiar link</button>
         <a className="boton chico claro" target="_blank" rel="noopener" href={'https://wa.me/' + String(D.telPara || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(texto)}>WhatsApp</a>
-        <button type="button" className="boton chico claro" onClick={nfc}><Ico n="nfc" t={18} />Grabar tarjeta NFC</button></div>
+        {/* 10 dic: bloqueado por ahora (pedido de Joan); la función nfc queda lista para reactivarlo */}
+        <button type="button" className="boton chico claro nfc-bloq" disabled aria-disabled="true" title="Bloqueado por ahora" data-nfc={!!nfc}><Ico n="candado" t={16} />Grabar tarjeta NFC</button></div>
       {msg && <p className="hint">{msg}</p>}</div>
   </div>);
 }
