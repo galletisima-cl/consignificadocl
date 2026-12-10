@@ -848,7 +848,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
 
   tag = 'telescopio'; /* telescopio: junto al ventanal, mirando el mar */
   const tele = new THREE.Group(); tele.position.set(1.55, 0, 14.4); esc.add(tele);
-  const TELE_MAR = new THREE.Vector3(0.6, 3.4, 22), TELE_FONDO = new THREE.Vector3(-0.2, 5.2, -5.2), teleMeta = TELE_MAR.clone(), teleGuia = new THREE.Object3D();
+  const TELE_MAR = new THREE.Vector3(0.6, 3.4, 22), teleMeta = TELE_MAR.clone(), teleGuia = new THREE.Object3D();
   /* 7 dic: telescopio refractor antiguo más real: trípode de madera con bisagras y regatones de bronce, bandeja de oculares,
      tubo lacado con barniz (clearcoat), parasol, lente con reflejo, abrazaderas, enfocador con perillas moleteadas,
      ocular con goma y buscador encima. Materiales físicos (MeshPhysicalMaterial) con metal y barniz */
@@ -1343,8 +1343,8 @@ export function crearEscena(canvas, avisar, opts = {}) {
     solFondo.visible = m === 'madrugada';
     { const L = PAISAJE[m] || PAISAJE.manana, U = paisaje.U; U.solDir.value.set(...L.dir).normalize(); U.solCol.value.set(L.sol[0]).multiplyScalar(L.sol[1]);
       U.cieloC.value.set(L.cielo[0]).multiplyScalar(L.cielo[1]); U.sueloC.value.set(L.suelo[0]).multiplyScalar(L.suelo[1]); U.bruma.value.set(L.bruma); U.brumaK.value = L.k * (TEMP === 'verano' ? 0.3 : 1); }
-    /* el telescopio apunta siempre a la ventana que está de noche o de madrugada */
-    teleMeta.copy(m === 'noche' || m === 'madrugada' ? TELE_FONDO : TELE_MAR);
+    /* 10 dic: el telescopio apunta siempre al ventanal del mar, a cualquier hora (antes de noche y de madrugada giraba hacia el fondo y cruzaba el cuarto) */
+    teleMeta.copy(TELE_MAR);
     cielo.material.map.dispose(); cielo.material.map = texCieloM(M.cielo, M.estrellas, M.nube); cielo.material.needsUpdate = true;
     sol.color.set(M.sol[0]); sol.intensity = M.sol[1]; sol.position.set(...M.sol[2]);
     hemi.color.set(M.hemi[0]); hemi.groundColor.set(M.hemi[1]); hemi.intensity = M.hemi[2];
@@ -1458,7 +1458,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     st.focoAnt = st.foco;
     if (st.tour && st.tour.fase === 'ver' && !st.tourPausa) { st.tour.t += dt; if (st.tour.t > st.tour.espera) { st.foco = null; avisar('sinfoco'); st.tour.i++; if (st.tour.i >= st.tour.lista.length) { st.tour = null; avisar('tourfin'); } else { st.tour.fase = 'ir'; st.tour.puesto = false; } } }
     { const v = dt * 0.42; PER.t = PER.meta > PER.t ? Math.min(PER.meta, PER.t + v) : Math.max(PER.meta, PER.t - v * 1.3); ponerPersiana(); if (PER.avisar && PER.t === PER.meta) { PER.avisar = false; avisar(PER.meta ? 'persiana:abajo' : 'persiana:arriba'); } }
-    /* el telescopio gira despacio (slerp) hacia la ventana que está de noche */
+    /* el telescopio se mantiene (slerp) mirando al ventanal del mar */
     teleGuia.position.set(1.55, 1.32, 14.4); teleGuia.lookAt(teleMeta); teleGuia.rotateY(Math.PI); cabeza.quaternion.slerp(teleGuia.quaternion, 1 - Math.pow(0.35, dt));
     if (solFondo.visible) solFondo.position.y = 4 + avanceSol(4, 8) * 34; /* sube por detrás de la cordillera */
     if (momentoActual === 'tarde' && Date.now() - (st.marHora || 0) > 60000) { marMat.map.dispose(); marMat.map = texMar(MOMENTOS.tarde, avanceSol(16, 20)); marMat.needsUpdate = true; pintarAgua(MOMENTOS.tarde, avanceSol(16, 20)); st.marHora = Date.now(); }

@@ -47,8 +47,12 @@ export function Telescopio({ fecha = DESDE, lugar = 'Santiago, Región Metropoli
   ], [lista]);
   const [sub, setSub] = useState(-1);
   const subRef = useRef(-1); /* los subtítulos siguen el reloj del dibujo, así van siempre sincronizados */
+  /* 10 dic: flecha para avanzar el texto: adelanta el reloj del dibujo hasta el subtítulo siguiente (las constelaciones se dibujan al mismo tiempo) */
+  const salto = useRef(0), tsRef = useRef(0);
+  const avanzar = () => { const k = subRef.current + 1; if (k < SUBS.length) salto.current += Math.max(0, SUBS[k][0] - tsRef.current); };
   useEffect(() => {
-    const c = ref.current, d = Math.min(2, window.devicePixelRatio || 1), W = c.clientWidth; c.width = c.height = W * d;
+    /* 10 dic: el cielo ocupa toda la pantalla (rectángulo W×H); las constelaciones y la luna van en el cuadrado central S×S para no deformarse */
+    const c = ref.current, d = Math.min(2, window.devicePixelRatio || 1), W = c.clientWidth, H = c.clientHeight || W, S = Math.min(W, H), OX = (W - S) / 2, OY = (H - S) / 2, D = Math.hypot(W, H); c.width = W * d; c.height = H * d;
     const x = c.getContext('2d'); x.scale(d, d);
     let sem = 7; const r = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
     /* 7 dic: cielo más real. Se pinta una vez en un lienzo aparte (offscreen canvas): fondo con brillo del cielo hacia el borde,
@@ -56,23 +60,23 @@ export function Telescopio({ fecha = DESDE, lugar = 'Santiago, Región Metropoli
        (azuladas, blancas, amarillas y anaranjadas) y una distribución de brillo real (muchas débiles, pocas brillantes). */
     const COLS = ['#a9c4ff', '#cad8ff', '#ffffff', '#fff4e0', '#ffe2b0', '#ffc78a'];
     const colorE = () => { const k = r(); return COLS[k < 0.12 ? 0 : k < 0.3 ? 1 : k < 0.62 ? 2 : k < 0.8 ? 3 : k < 0.93 ? 4 : 5]; };
-    const fondo = document.createElement('canvas'); fondo.width = fondo.height = W * d; const f = fondo.getContext('2d'); f.scale(d, d);
-    { const g = f.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2); g.addColorStop(0, '#0a1030'); g.addColorStop(0.7, '#0d1438'); g.addColorStop(1, '#1a1c40'); f.fillStyle = g; f.fillRect(0, 0, W, W);
+    const fondo = document.createElement('canvas'); fondo.width = W * d; fondo.height = H * d; const f = fondo.getContext('2d'); f.scale(d, d);
+    { const g = f.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, D / 2); g.addColorStop(0, '#0a1030'); g.addColorStop(0.7, '#0d1438'); g.addColorStop(1, '#1a1c40'); f.fillStyle = g; f.fillRect(0, 0, W, H);
       /* Vía Láctea: banda diagonal hecha de muchas manchas suaves, con polvo oscuro al medio */
-      f.save(); f.translate(W / 2, W / 2); f.rotate(-0.62); f.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 260; i++) { const u = (r() - 0.5) * W * 1.5, v = (r() + r() + r() - 1.5) * W * 0.09, R = W * (0.03 + r() * 0.08); const gg = f.createRadialGradient(u, v, 0, u, v, R); gg.addColorStop(0, `rgba(${170 + r() * 50 | 0},${160 + r() * 40 | 0},${200 + r() * 55 | 0},${0.035 + r() * 0.03})`); gg.addColorStop(1, 'rgba(0,0,0,0)'); f.fillStyle = gg; f.fillRect(u - R, v - R, R * 2, R * 2); }
-      for (let i = 0; i < 2600; i++) { const u = (r() - 0.5) * W * 1.5, v = (r() + r() + r() + r() - 2) * W * 0.07; f.globalAlpha = 0.25 + r() * 0.5; f.fillStyle = colorE(); f.fillRect(u, v, 0.7, 0.7); }
+      f.save(); f.translate(W / 2, H / 2); f.rotate(H > W ? -1.0 : -0.62); f.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 360; i++) { const u = (r() - 0.5) * D * 1.1, v = (r() + r() + r() - 1.5) * S * 0.09, R = S * (0.03 + r() * 0.08); const gg = f.createRadialGradient(u, v, 0, u, v, R); gg.addColorStop(0, `rgba(${170 + r() * 50 | 0},${160 + r() * 40 | 0},${200 + r() * 55 | 0},${0.035 + r() * 0.03})`); gg.addColorStop(1, 'rgba(0,0,0,0)'); f.fillStyle = gg; f.fillRect(u - R, v - R, R * 2, R * 2); }
+      for (let i = 0; i < 3600; i++) { const u = (r() - 0.5) * D * 1.1, v = (r() + r() + r() + r() - 2) * S * 0.07; f.globalAlpha = 0.25 + r() * 0.5; f.fillStyle = colorE(); f.fillRect(u, v, 0.7, 0.7); }
       f.globalCompositeOperation = 'source-over'; f.globalAlpha = 1;
-      for (let i = 0; i < 70; i++) { const u = (r() - 0.5) * W * 1.3, v = (r() - 0.5) * W * 0.035, R = W * (0.02 + r() * 0.04); const gg = f.createRadialGradient(u, v, 0, u, v, R); gg.addColorStop(0, 'rgba(6,8,22,.35)'); gg.addColorStop(1, 'rgba(6,8,22,0)'); f.fillStyle = gg; f.fillRect(u - R, v - R, R * 2, R * 2); }
+      for (let i = 0; i < 95; i++) { const u = (r() - 0.5) * D, v = (r() - 0.5) * S * 0.035, R = S * (0.02 + r() * 0.04); const gg = f.createRadialGradient(u, v, 0, u, v, R); gg.addColorStop(0, 'rgba(6,8,22,.35)'); gg.addColorStop(1, 'rgba(6,8,22,0)'); f.fillStyle = gg; f.fillRect(u - R, v - R, R * 2, R * 2); }
       f.restore();
-      for (let i = 0; i < 1400; i++) { f.globalAlpha = 0.2 + r() * 0.55; f.fillStyle = colorE(); const s0 = r() < 0.85 ? 0.6 : 1; f.fillRect(r() * W, r() * W, s0, s0); }
+      for (let i = 0, n = 1400 * W * H / (S * S); i < n; i++) { f.globalAlpha = 0.2 + r() * 0.55; f.fillStyle = colorE(); const s0 = r() < 0.85 ? 0.6 : 1; f.fillRect(r() * W, r() * H, s0, s0); }
       f.globalAlpha = 1;
       /* nebulosa tenue (rosada, como las de hidrógeno) */
-      const neb = f.createRadialGradient(W * 0.28, W * 0.66, 0, W * 0.28, W * 0.66, W * 0.12); neb.addColorStop(0, 'rgba(255,120,170,.09)'); neb.addColorStop(1, 'rgba(255,120,170,0)'); f.fillStyle = neb; f.fillRect(0, 0, W, W); }
+      const neb = f.createRadialGradient(OX + S * 0.28, OY + S * 0.66, 0, OX + S * 0.28, OY + S * 0.66, S * 0.12); neb.addColorStop(0, 'rgba(255,120,170,.09)'); neb.addColorStop(1, 'rgba(255,120,170,0)'); f.fillStyle = neb; f.fillRect(0, 0, W, H); }
     /* estrellas brillantes: se dibujan en cada cuadro porque titilan (centelleo: el brillo y el tamaño cambian rápido y un poco el color) */
-    const est = Array.from({ length: 150 }, () => { const m = Math.pow(r(), 3); return { a: r() * W, b: r() * W, s: 0.6 + m * 2.2, m, f: r() * 6, v: 1.5 + r() * 3, c: colorE() }; });
+    const est = Array.from({ length: Math.round(150 * W * H / (S * S)) }, () => { const m = Math.pow(r(), 3); return { a: r() * W, b: r() * H, s: 0.6 + m * 2.2, m, f: r() * 6, v: 1.5 + r() * 3, c: colorE() }; });
     /* la luna: disco con sombra (terminador), mares oscuros y cráteres, pintada una vez */
-    const LR = W * 0.05, luna = document.createElement('canvas'); luna.width = luna.height = LR * 4 * d; { const l = luna.getContext('2d'); l.scale(d, d); const C = LR * 2;
+    const LR = S * 0.05, luna = document.createElement('canvas'); luna.width = luna.height = LR * 4 * d; { const l = luna.getContext('2d'); l.scale(d, d); const C = LR * 2;
       const halo = l.createRadialGradient(C, C, LR * 0.9, C, C, LR * 2); halo.addColorStop(0, 'rgba(255,246,220,.25)'); halo.addColorStop(1, 'rgba(255,246,220,0)'); l.fillStyle = halo; l.fillRect(0, 0, C * 2, C * 2);
       l.save(); l.beginPath(); l.arc(C, C, LR, 0, 7); l.clip();
       const base = l.createRadialGradient(C - LR * 0.3, C - LR * 0.3, 0, C, C, LR); base.addColorStop(0, '#fffaf0'); base.addColorStop(1, '#d9d2c2'); l.fillStyle = base; l.fillRect(0, 0, C * 2, C * 2);
@@ -83,9 +87,9 @@ export function Telescopio({ fecha = DESDE, lugar = 'Santiago, Región Metropoli
     const largo = tr => tr.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - tr[i][0], p[1] - tr[i][1]), 0);
     let vivo = true, t0 = null;
     const pintar = t => {
-      if (!vivo) return; if (t0 == null) t0 = t; const ts = (t - t0) / 1000;
+      if (!vivo) return; if (t0 == null) t0 = t; const ts = (t - t0) / 1000 + salto.current; tsRef.current = ts;
       { let k = -1; SUBS.forEach(([s0], i) => { if (ts >= s0) k = i; }); if (k !== subRef.current) { subRef.current = k; setSub(k); } }
-      x.drawImage(fondo, 0, 0, W, W);
+      x.drawImage(fondo, 0, 0, W, H);
       est.forEach(e => {
         const cen = 0.72 + 0.28 * Math.sin(t / 1000 * e.v + e.f) * Math.sin(t / 1000 * e.v * 2.3 + e.f * 2);
         x.globalAlpha = Math.min(1, (0.45 + e.m * 0.6) * cen); x.fillStyle = e.c; x.beginPath(); x.arc(e.a, e.b, e.s * (0.85 + 0.15 * cen), 0, 7); x.fill();
@@ -102,15 +106,15 @@ export function Telescopio({ fecha = DESDE, lugar = 'Santiago, Región Metropoli
         x.strokeStyle = `rgba(255,214,150,${0.55 + 0.45 * brillo})`; x.lineWidth = 1.3 + 1.4 * brillo; x.lineCap = 'round';
         const total = k.l.reduce((a, tr) => a + largo(tr), 0); let falta = total * p;
         k.l.forEach(tr => {
-          if (falta <= 0) return; x.beginPath(); x.moveTo(tr[0][0] * W, tr[0][1] * W); const vistos = [tr[0]];
-          for (let i = 1; i < tr.length && falta > 0; i++) { const [a0, b0] = tr[i - 1], [a1, b1] = tr[i], seg = Math.hypot(a1 - a0, b1 - b0), f = Math.min(1, falta / seg); x.lineTo((a0 + (a1 - a0) * f) * W, (b0 + (b1 - b0) * f) * W); falta -= seg; if (f >= 1) vistos.push(tr[i]); }
-          x.stroke(); vistos.forEach(([a, b]) => { x.fillStyle = '#fff3d0'; x.beginPath(); x.arc(a * W, b * W, 2.4 + 1.6 * brillo, 0, 7); x.fill(); });
+          if (falta <= 0) return; x.beginPath(); x.moveTo(OX + tr[0][0] * S, OY + tr[0][1] * S); const vistos = [tr[0]];
+          for (let i = 1; i < tr.length && falta > 0; i++) { const [a0, b0] = tr[i - 1], [a1, b1] = tr[i], seg = Math.hypot(a1 - a0, b1 - b0), f = Math.min(1, falta / seg); x.lineTo(OX + (a0 + (a1 - a0) * f) * S, OY + (b0 + (b1 - b0) * f) * S); falta -= seg; if (f >= 1) vistos.push(tr[i]); }
+          x.stroke(); vistos.forEach(([a, b]) => { x.fillStyle = '#fff3d0'; x.beginPath(); x.arc(OX + a * S, OY + b * S, 2.4 + 1.6 * brillo, 0, 7); x.fill(); });
         });
-        if (k.b && p >= 1) { x.fillStyle = '#ffe2a8'; x.beginPath(); x.arc(k.b[0] * W, k.b[1] * W, 4 + 2 * brillo, 0, 7); x.fill(); }
-        if (p >= 1) { const [a, b] = k.l[0][0]; x.shadowBlur = 0; x.globalAlpha = 0.85; x.fillStyle = '#ffe9c4'; x.font = `600 ${Math.max(11, W * 0.03)}px Mulish, sans-serif`; x.fillText(k.n[0].toUpperCase() + k.n.slice(1), a * W + 6, b * W - 8); x.globalAlpha = 1; }
+        if (k.b && p >= 1) { x.fillStyle = '#ffe2a8'; x.beginPath(); x.arc(OX + k.b[0] * S, OY + k.b[1] * S, 4 + 2 * brillo, 0, 7); x.fill(); }
+        if (p >= 1) { const [a, b] = k.l[0][0]; x.shadowBlur = 0; x.globalAlpha = 0.85; x.fillStyle = '#ffe9c4'; x.font = `600 ${Math.max(11, S * 0.03)}px Mulish, sans-serif`; x.fillText(k.n[0].toUpperCase() + k.n.slice(1), OX + a * S + 6, OY + b * S - 8); x.globalAlpha = 1; }
         x.restore();
       });
-      x.drawImage(luna, W * 0.8 - LR * 2, W * 0.78 - LR * 2, LR * 4, LR * 4);
+      x.drawImage(luna, OX + S * 0.8 - LR * 2, OY + S * 0.78 - LR * 2, LR * 4, LR * 4);
       requestAnimationFrame(pintar);
     };
     requestAnimationFrame(pintar);
@@ -118,13 +122,16 @@ export function Telescopio({ fecha = DESDE, lugar = 'Santiago, Región Metropoli
   }, [lista, SUBS]);
   return (
     <div className="telescopio-vista">
-      <motion.div className="ocular" initial={{ clipPath: 'circle(0% at 50% 50%)' }} animate={{ clipPath: 'circle(50% at 50% 50%)' }} transition={{ duration: 1.1, ease: [0.3, 0.7, 0.2, 1] }}>
+      <motion.div className="ocular" initial={{ clipPath: 'circle(0% at 50% 50%)' }} animate={{ clipPath: 'circle(75% at 50% 50%)' }} transition={{ duration: 1.1, ease: [0.3, 0.7, 0.2, 1] }}>
         <motion.canvas ref={ref} initial={{ filter: 'blur(7px)', scale: 1.06 }} animate={{ filter: 'blur(0px)', scale: 1 }} transition={{ duration: 1.8, delay: 0.5, ease: [0.3, 0.7, 0.2, 1] }} />
         <div className="ocular-vineta" aria-hidden /><div className="ocular-reflejo" aria-hidden />
         <div className="ocular-borde" />
         <div className="ocular-titulo"><p className="saludo claro">El cielo de esa noche</p><p className="cielo-txt">{fechaTxt}</p><p className="cielo-lugar">📍 {lugar}</p></div>
       </motion.div>
-      <div className="subtitulo" aria-live="polite"><AnimatePresence mode="wait">{sub >= 0 && <motion.p key={sub} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.45 }}>{SUBS[sub][1]}</motion.p>}</AnimatePresence></div>
+      <div className="subtitulo con-flecha">
+        <div aria-live="polite">{sub >= 0 && <motion.p key={sub} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>{SUBS[sub][1]}</motion.p>}</div>
+        <motion.button type="button" className="sub-flecha" aria-label="Siguiente texto" onClick={avanzar} disabled={sub >= SUBS.length - 1} whileTap={{ scale: 0.9 }}>›</motion.button>
+      </div>
     </div>
   );
 }

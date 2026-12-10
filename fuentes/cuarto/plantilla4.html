@@ -250,6 +250,8 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 .guia-velo{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(transparent 30%,rgba(30,10,18,.55))}
 .guia{position:relative;width:min(100%,440px);max-height:calc(100dvh - 90px);display:flex;flex-direction:column;padding:20px 18px 14px;border-radius:24px;color:#3b1a1a;
   background:radial-gradient(ellipse at 15% 0%,rgba(255,214,150,.55),transparent 55%),linear-gradient(#fffaf2,#f6e7d2);box-shadow:0 24px 50px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.7) inset}
+.cerrar-x.flota{position:absolute;top:max(14px,calc(env(safe-area-inset-top) + 8px));right:14px;margin:0;float:none;z-index:6;width:44px;height:44px;font-size:18px}
+.cerrar-x.flota.noche{background:rgba(255,214,150,.16);border:1px solid rgba(255,226,168,.5);color:#ffe2a8}
 .guia .cerrar-x{position:absolute;top:10px;right:10px;margin:0;float:none}
 .guia-llave{position:absolute;left:14px;top:-46px;filter:drop-shadow(0 8px 12px rgba(138,76,14,.35))}
 .llave-ojo{animation:parpadeo 4s infinite;transform-origin:center;transform-box:fill-box}
@@ -501,6 +503,16 @@ body:has(.cinta-prueba) .guia-velo{padding-bottom:calc(env(safe-area-inset-botto
 @keyframes wiggle{0%,100%{transform:none}25%{transform:rotate(-14deg) scale(1.2)}75%{transform:rotate(12deg) scale(1.2)}}
 .ocular-vineta{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(0,0,0,0) 58%,rgba(0,0,0,.35) 80%,rgba(0,0,0,.85) 97%);box-shadow:inset 0 0 2px 3px rgba(120,160,255,.18),inset 0 0 6px 6px rgba(255,120,80,.08)}
 .ocular-reflejo{position:absolute;inset:6%;border-radius:50%;pointer-events:none;background:radial-gradient(60% 40% at 30% 22%,rgba(170,200,255,.07),rgba(0,0,0,0) 70%);mix-blend-mode:screen}
+.hoja-noche.completa{position:fixed;inset:0;z-index:2;width:auto;max-width:none;padding:0;border-radius:0;background:#0a1030;overflow:hidden}
+.hoja-noche.completa .telescopio-vista{position:absolute;inset:0}
+.hoja-noche.completa .ocular{position:absolute;inset:0;width:auto;aspect-ratio:auto;margin:0;border-radius:0}
+.hoja-noche.completa .ocular-vineta{border-radius:0;box-shadow:none;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
+.hoja-noche.completa .ocular-reflejo,.hoja-noche.completa .ocular-borde{display:none!important}
+.hoja-noche.completa .ocular-titulo{top:max(26px,calc(env(safe-area-inset-top) + 14px))}
+.hoja-noche.completa .subtitulo{position:absolute;left:12px;right:12px;bottom:max(22px,calc(env(safe-area-inset-bottom) + 12px));margin:0;min-height:0}
+.subtitulo.con-flecha{gap:10px}.subtitulo.con-flecha>div{flex:1;min-width:0;display:flex;justify-content:center}
+.sub-flecha{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,226,168,.5);background:rgba(255,214,150,.16);color:#ffe2a8;font:700 30px/1 Mulish,sans-serif;display:grid;place-items:center;padding:0 0 4px 2px;cursor:pointer;transition:opacity .3s}
+.sub-flecha:disabled{opacity:.25;cursor:default}
 .ocular-borde{background:none;box-shadow:inset 0 0 30px 12px rgba(0,0,0,.85),0 0 0 3px #3a2a1a,0 0 0 7px #b98a4a,0 0 0 9px #6e5128,0 14px 34px rgba(0,0,0,.55)!important}
 .cancion-falla{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:rgba(195,22,63,.1);color:#8a1030;font:600 13px/1.35 Mulish,sans-serif}.cancion-falla a{color:#B05A08;font-weight:800}
 

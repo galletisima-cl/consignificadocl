@@ -428,6 +428,7 @@ function App({ G }) {
   /* al completar: se espera a que no haya nada abierto y se hace la aparición (la cámara va a la consola, aparece con giro y
      destellos; luego al corazón, que sube del pedestal girando; al final se suelta la cámara). En el recorrido no se mueve la cámara */
   const [pendAparece, setPendAparece] = useState(false);
+  const [persAbajo, setPersAbajo] = useState(false); /* 10 dic: con la persiana abajo frente a la ventana, esa estación sigue abierta */
   const [verLista, setVerLista] = useState(false);
   const conLista = !AUTO && G.soy !== 'de' && LISTA.length > 0;
   useEffect(() => {
@@ -436,7 +437,7 @@ function App({ G }) {
     if (corOn && !corLibre) setPendAparece(true); else { esc.current.corazon(corOn, false); esc.current.consola(corOn, false); }
   }, [corOn]);
   useEffect(() => {
-    if (!pendAparece || modal || juego || wrap || !esc.current) return;
+    if (!pendAparece || modal || juego || wrap || persAbajo || !esc.current) return;
     setPendAparece(false); const e = esc.current, enTour = e.enRecorrido(), ts = [];
     setAvisoCor(true); ts.push(setTimeout(() => setAvisoCor(false), 6500));
     const conOn = ESTS.some(x => x[0] === 'consola'), corEnc = ESTS.some(x => x[0] === 'corazon');
@@ -445,7 +446,8 @@ function App({ G }) {
     ts.push(setTimeout(() => { if (!enTour && corEnc) { e.enfocar('corazon'); setFoco('corazon'); } }, conOn ? 4200 : 0));
     ts.push(setTimeout(() => corEnc && e.corazon(true, true), conOn ? 5000 : 800));
     if (!enTour) ts.push(setTimeout(() => { e.soltarFoco(); setFoco(null); }, conOn ? 9800 : 5000));
-  }, [pendAparece, modal, juego, wrap]);
+  }, [pendAparece, modal, juego, wrap, persAbajo]);
+  useEffect(() => { if (foco && foco !== 'ventana') setPersAbajo(false); }, [foco]); /* si se va a otro objeto, la ventana cuenta como cerrada */
   const iniciarTour = () => { setMas(false); setModal(null); setFoco(null); esc.current.rapido(AUTO); const ks = ESTS.map(e => e[0]); esc.current.recorrido(corOnRef.current ? ks : [...ks.filter(k => !FINALES.includes(k)), ...ks.filter(k => FINALES.includes(k))], AUTO ? 2.2 : 1.2); setTour(0); };
   const iniciarTourRef = useRef(null); iniciarTourRef.current = iniciarTour;
   /* en el recorrido (no en la portada) cada estación se activa sola: se abre, suena o se muestra unos segundos y sigue */
@@ -458,7 +460,7 @@ function App({ G }) {
   const activar = k => {
     const e = esc.current; if (!e || AUTO) return; e.pausarRecorrido(true); limpiarT(); marcar(k);
     if (k === 'corazon') { accion('corazon'); luego(() => e.detenerRecorrido(), 300); return; }
-    if (k === 'ventana') { if (G.wrapped && G.fecha) { if (e.persianaAbajo()) setWrap(true); else e.persiana(true); } else { e.persiana(!e.persianaAbajo()); luego(() => { e.persiana(false); e.pausarRecorrido(false); }, 4000); } return; }
+    if (k === 'ventana') { if (G.wrapped && G.fecha) { if (e.persianaAbajo()) setWrap(true); else { setPersAbajo(true); e.persiana(true); } } else { setPersAbajo(!e.persianaAbajo()); e.persiana(!e.persianaAbajo()); luego(() => { e.persiana(false); e.pausarRecorrido(false); }, 4000); } return; }
     if (k === 'radio') { if (voz || G.voz) { marcar('radio'); tocarVoz(voz || G.voz); setModal({ tipo: 'casete' }); const a = audio.current; const fin = () => { limpiarT(); luego(seguir, 600); }; if (a) a.addEventListener('ended', fin); luego(() => { pararTodo(); seguir(); }, 90000); } else { accion('radio'); luego(seguir, 3500); } return; }
     if (k === 'tv') {
       accion('tv');
@@ -538,9 +540,9 @@ function App({ G }) {
     if (a === 'listo') { if (AUTO) setTimeout(() => iniciarTourRef.current(), 1500); return setListo(true); }
     if (a.startsWith('tour:')) return setTour(+a.slice(5));
     if (a === 'tourfin') { limpiarT(); setTour(-1); if (AUTO) setTimeout(() => iniciarTourRef.current(), 2500); return; }
-    if (a === 'persiana:abajo') { if (G.wrapped && G.fecha) setWrap(true); return; }
-    if (a === 'persiana:arriba') return;
-    if (a === 'ventana') { const abajo = esc.current.persianaAbajo(); if (abajo && G.wrapped && G.fecha) return setModal({ tipo: 'persiana' }); esc.current.persiana(!abajo); if (abajo || !(G.wrapped && G.fecha)) esc.current.pausarRecorrido(false); return; }
+    if (a === 'persiana:abajo') { setPersAbajo(true); if (G.wrapped && G.fecha) setWrap(true); return; }
+    if (a === 'persiana:arriba') return setPersAbajo(false);
+    if (a === 'ventana') { const abajo = esc.current.persianaAbajo(); if (abajo && G.wrapped && G.fecha) return setModal({ tipo: 'persiana' }); setPersAbajo(!abajo); esc.current.persiana(!abajo); if (abajo || !(G.wrapped && G.fecha)) esc.current.pausarRecorrido(false); return; }
     if (a.startsWith('foco:')) { const k = a.slice(5); setFoco(k); if (esc.current && esc.current.enRecorrido()) activar(k); return; }
     if (a === 'sinfoco') return setFoco(null);
     if (FINALES.includes(a) && !corOnRef.current) return setModal({ tipo: 'corFalta' });
@@ -638,6 +640,8 @@ function App({ G }) {
         {modal && (
           /* clave por modal: si se abre otro antes de que termine de cerrarse el anterior, no hereda su animación a medias */
           <motion.div key={'m-' + modal.tipo} className="velo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, pointerEvents: 'none' }} onClick={cerrar}>
+            {/* 10 dic: cada estación se cierra con una X arriba a la derecha (antes: botones «Cerrar», «Apagar», «Devolver a la repisa», «Guardar la consola») */}
+            {['libro', 'telescopio', 'consola', 'tv'].includes(modal.tipo) && <motion.button className={'cerrar-x flota' + (modal.tipo === 'telescopio' ? ' noche' : '')} aria-label="Cerrar" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.25 }} onClick={e => { e.stopPropagation(); cerrar(); }}>✕</motion.button>}
             {modal.tipo === 'libro' ? (
               <motion.div key={'libro' + modal.i} className="libro-abierto" onClick={e => e.stopPropagation()} initial={{ y: 60, scale: 0.7, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: 30, scale: 0.9, opacity: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 16 }}>
                 <div className="paginas">
@@ -645,15 +649,14 @@ function App({ G }) {
                   <div className="pagina der"><p className="manuscrita">{G.mensajes[modal.i]}</p></div>
                   <motion.div className="tapa-libro" initial={{ rotateY: 0 }} animate={{ rotateY: -178 }} transition={{ delay: 0.25, duration: 1.1, ease: [0.45, 0.05, 0.2, 1] }}><span>Para {G.para}</span></motion.div>
                 </div>
-                <div className="fila-sec centro"><button className="boton" onClick={cerrar}>Devolver a la repisa</button></div>
               </motion.div>
             ) : modal.tipo === 'telescopio' ? (
-              <motion.div className="hoja-noche" onClick={e => e.stopPropagation()} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}>
-                <Telescopio fecha={G.cieloFecha} lugar={G.lugar} /><button className="boton" onClick={cerrar}>Cerrar</button>
+              <motion.div className="hoja-noche completa" onClick={e => e.stopPropagation()} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}>
+                <Telescopio fecha={G.cieloFecha} lugar={G.lugar} />
               </motion.div>
             ) : modal.tipo === 'consola' ? (
               <motion.div onClick={e => e.stopPropagation()} initial={{ y: 120, rotate: 8, opacity: 0 }} animate={{ y: 0, rotate: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 15 }}>
-                <Consola demo={!!modal.demo} inicio={modal.sel || 0} conectada={!!G.slug && !G.vista} onAbrir={([, h], sel) => { if (G.slug && !G.vista) setTimeout(() => { volverConsola.current = sel; abrirJuegoCuarto(h); }, 450); }} /><div className="fila-sec centro"><button className="boton" onClick={cerrar}>Guardar la consola</button></div>
+                <Consola demo={!!modal.demo} inicio={modal.sel || 0} conectada={!!G.slug && !G.vista} onAbrir={([, h], sel) => { if (G.slug && !G.vista) setTimeout(() => { volverConsola.current = sel; abrirJuegoCuarto(h); }, 450); }} />
               </motion.div>
             ) : modal.tipo === 'cabina' ? (
               <motion.div onClick={e => e.stopPropagation()} initial={{ y: 90, opacity: 0, rotate: 3 }} animate={{ y: 0, opacity: 1, rotate: 0 }} exit={{ y: 50, opacity: 0 }} transition={{ type: 'spring', stiffness: 150, damping: 17 }}>
@@ -678,10 +681,9 @@ function App({ G }) {
                   <button className={'vhs-b' + (vhs === 'play' ? ' on' : '')} onClick={() => vcr(vhs === 'play' ? 'pausa' : 'play')} aria-label={vhs === 'play' ? 'Pausa' : 'Play'}>{vhs === 'play' ? <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden><rect x="6" y="5" width="4.2" height="14" rx="1" fill="currentColor" /><rect x="13.8" y="5" width="4.2" height="14" rx="1" fill="currentColor" /></svg> : <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden><path d="M7 5v14l12-7z" fill="currentColor" /></svg>}<small>{vhs === 'play' ? 'PAUSA' : 'PLAY'}</small></button>
                   <button className="vhs-b" onClick={() => vcr('stop')} aria-label="Stop"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" /></svg><small>STOP</small></button>
                 </div>}
-                {G.slug ? <div className="tele-form"><button className="boton chico claro" type="button" onClick={cerrar}>Apagar</button></div> : <form className="tele-form" onSubmit={e => { e.preventDefault(); const v = e.target.url.value.trim(); setVideo(v); guardar('rincon-video', v); }}>
+                {G.slug ? null : <form className="tele-form" onSubmit={e => { e.preventDefault(); const v = e.target.url.value.trim(); setVideo(v); guardar('rincon-video', v); }}>
                   <input name="url" defaultValue={video} placeholder="Enlace de YouTube" aria-label="Enlace de YouTube" />
                   <button className="boton chico" type="submit">Ver</button>
-                  <button className="boton chico claro" type="button" onClick={cerrar}>Apagar</button>
                 </form>}
               </motion.div>
             ) : (
@@ -720,7 +722,6 @@ function App({ G }) {
                 {modal.tipo === 'cabinaCerrada' && <><p className="saludo">La cabina está cerrada</p>
                   <p>Se abre cuando termines la estación del corazón. Después podrás responderle a {G.de || 'quien te regaló'} desde aquí.</p></>}
                 {modal.tipo === 'voz' && <Grabadora onListo={url => { setVoz(url); setModal(null); tocarVoz(url); }} onEjemplo={tocarEjemplo} />}
-                {modal.tipo !== 'avisoCabina' && <button className="boton" onClick={cerrar}>Cerrar</button>}
               </motion.div>
             )}
           </motion.div>
