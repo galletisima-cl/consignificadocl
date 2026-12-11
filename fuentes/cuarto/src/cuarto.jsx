@@ -599,6 +599,8 @@ function App({ G }) {
       {SIN_INTRO ? <AnimatePresence>{!listo && <motion.div className="cargando" exit={{ opacity: 0, transition: { duration: 1.2 } }}><span className="mano">Preparando el rincón…</span></motion.div>}</AnimatePresence>
         : intro && <Llegada para={G.para} de={G.de} listo={listo} onFin={() => setIntro(false)} />}
       <div className="marca"><span className="mano">Para {G.para || "ti"}</span><span>con cariño, {G.de || "alguien que te quiere"}</span></div>
+      {/* 11 dic: el cuarto sin código es el regalo de ejemplo de la portada: invita a crear el propio */}
+      {!G.slug && !G.vista && !FONDO && <a className="cta-ejemplo" href="/amor/?gratis=1"><small>Regalo de ejemplo</small><b>Crear el mío →</b></a>}
       <AnimatePresence>{mas && (
         <motion.div className="velo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMas(false)}>
           <motion.div className="hoja menu-mas" onClick={e => e.stopPropagation()} initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 18 }}>
