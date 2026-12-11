@@ -1,8 +1,8 @@
-/* Píxel de Meta (PixConSignificado, 1149472457794139) — solo en páginas públicas.
-   No se carga dentro de un regalo ni en enlaces con códigos o claves, para que
-   Meta no reciba direcciones privadas (r=, acceso=, k=, id=, token=, v=, vista=, muestra=).
+/* Píxel de Meta (PixConSignificado, 1149472457794139) y Google Analytics 4 (G-69PQ71M8E7) — solo en páginas públicas.
+   No se cargan dentro de un regalo ni en enlaces con códigos o claves, para que
+   Meta y Google no reciban direcciones privadas (r=, acceso=, k=, id=, token=, v=, vista=, muestra=).
    Registro completado: amor/index.html deja 'cs_px_reg' en sessionStorage y aquí se envía
-   CompleteRegistration en la página siguiente (el redirect cortaría el envío). */
+   CompleteRegistration (y sign_up en GA4) en la página siguiente (el redirect cortaría el envío). */
 (function () {
   var ID = '1149472457794139';
   try {
@@ -11,6 +11,19 @@
     var privados = ['r', 'acceso', 'k', 'id', 'token', 'v', 'vista', 'muestra'];
     for (var i = 0; i < privados.length; i++) if (q.has(privados[i])) return;
   } catch (e) { return; }
+
+  // Google Analytics 4: solo visitas y registros completados. Sin Google Signals ni personalización
+  // de anuncios, para que Google use los datos solo para nuestras estadísticas.
+  var GA = 'G-69PQ71M8E7';
+  try {
+    var ga = document.createElement('script'); ga.async = true;
+    ga.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA;
+    document.head.appendChild(ga);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    gtag('js', new Date());
+    gtag('config', GA, { allow_google_signals: false, allow_ad_personalization_signals: false });
+  } catch (e) {}
 
   !function (f, b, e, v, n, t, s) {
     if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments) };
@@ -29,6 +42,7 @@
     if (reg) {
       sessionStorage.removeItem('cs_px_reg');
       fbq('track', 'CompleteRegistration', { content_name: reg === 'gratis' ? 'Regalo gratis (QR)' : 'Regalo con tarjeta', status: true });
+      if (window.gtag) gtag('event', 'sign_up', { method: reg === 'gratis' ? 'Regalo gratis (QR)' : 'Regalo con tarjeta' });
     }
   } catch (e) {}
 })();
