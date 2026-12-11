@@ -363,7 +363,7 @@ function Entrar() {
         {olvide ? <Olvide correo={cod} volver={() => setOlvide(false)} /> : <>
         <p className="mano">Hola de nuevo</p>
         <h1>Sigue armando tu regalo</h1>
-        <p>Entra con el correo y la contraseña que usaste al crearlo. Da lo mismo si tienes tarjeta o no.</p>
+        <p>Entra con el correo y la contraseña que usaste al crearlo. Sirve aunque no tengas tarjeta física.</p>
         <form onSubmit={enviar}>
           <Campo label="Tu correo"><input value={cod} onChange={e => setCod(e.target.value)} type={ES_ADMIN ? 'text' : 'email'} inputMode="email" autoComplete="email" placeholder="tu@correo.cl" autoCapitalize="none" required /></Campo>
           <Campo label="Contraseña"><Clave value={pass} onChange={e => setPass(e.target.value)} autoComplete="current-password" required autoFocus={ES_ADMIN} /></Campo>
