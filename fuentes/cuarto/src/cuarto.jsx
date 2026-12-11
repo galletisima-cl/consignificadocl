@@ -16,7 +16,7 @@ const spotify = u => { const m = String(u || '').match(/open\.spotify\.com\/(?:i
 const fechaLocal = (f, h = '00:00') => /^\d{4}-\d{2}-\d{2}$/.test(f || '') ? new Date(f + 'T' + (h || '00:00') + ':00') : null;
 /* 11 dic: contenido del regalo de ejemplo (Pedro para Ana) que se abre desde la portada. Sin personas reales: las "fotos"
    son ilustraciones de la web. CANCION_EJEMPLO: pega aquí un link de Spotify o YouTube; vacío = el tocadiscos dice que no hay canciones. */
-const CANCION_EJEMPLO = '';
+const CANCION_EJEMPLO = 'https://open.spotify.com/track/5iwz1NiezX7WWjnCgY5TH4'; /* Calma - Remix (Pedro Capó y Farruko) */
 const CARTA_EJEMPLO = 'Ana:\n\nTe armé este rincón porque cuando te tengo al frente no me alcanzan las palabras. Aquí guardé lo que me hace sonreír cuando pienso en nosotros: la noche de nuestra primera cita, la canción que cantamos mal en el auto y todas las veces que me esperaste con un café.\n\nGracias por tu paciencia, por tus abrazos largos y por hacer fácil lo difícil. Recorre con calma: cada rincón tiene algo que quiero que sepas.\n\nTe quiero hoy y en todos los panoramas que nos faltan.\n\nPedro';
 const FOTOS_EJEMPLO = [['corazon', 'El día que todo empezó'], ['disco', 'La canción que cantamos mal en el auto'], ['telescopio', 'La noche de las estrellas fugaces'], ['calendario', 'Nuestro próximo panorama'], ['radio', 'Tus audios de buenos días'], ['cuadro', 'Todas las fotos que nos faltan']]
   .map(([k, cap]) => ({ url: '/amor/crear/estaciones/' + k + '.webp', cap }));
