@@ -1754,7 +1754,7 @@ function abrirAcceso(slug,de){
   const bg=document.createElement('div');bg.className='sheet-bg';
   bg.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="accT"><p class="script" style="font-size:24px;margin:0;color:var(--red)">Quien regala</p><h2 id="accT">${de?'Hola, '+esc(de):'Entrar a editar'}</h2><p class="hint">Escribe tu contraseña para editar el regalo.</p>
     <form id="accForm"><label for="accPass">Contraseña</label><input type="password" id="accPass" required autocomplete="current-password"><div class="cbt" style="margin-top:14px"><button class="pri">Entrar</button><button type="button" class="ghost" id="accNo">Cancelar</button></div><p class="note" id="accMsg" aria-live="polite"></p>
-    <p class="note">¿Olvidaste tu contraseña? Escríbenos por WhatsApp y te ayudamos.</p></form></div>`;
+    <p class="note">¿Olvidaste tu contraseña? <a href="/amor/crear/" style="font-weight:800;color:#A8530A">Entra aquí</a> y toca «¿Olvidaste tu contraseña?»: te mandamos un enlace a tu correo para crear una nueva.</p></form></div>`;
   document.body.appendChild(bg);$('#accPass').focus();
   const cerrar=()=>bg.remove();$('#accNo').onclick=cerrar;bg.onclick=e=>{if(e.target===bg)cerrar()};
   $('#accForm').onsubmit=async e=>{e.preventDefault();$('#accMsg').textContent='Revisando…';
