@@ -2,11 +2,15 @@
    No se cargan dentro de un regalo ni en enlaces con códigos o claves, para que
    Meta y Google no reciban direcciones privadas (r=, acceso=, k=, id=, token=, v=, vista=, muestra=).
    Registro completado: amor/index.html deja 'cs_px_reg' en sessionStorage y aquí se envía
-   CompleteRegistration (y sign_up en GA4) en la página siguiente (el redirect cortaría el envío). */
+   CompleteRegistration (y sign_up en GA4) en la página siguiente (el redirect cortaría el envío).
+   12 dic: modo prueba. Con ?prueba=1 no se carga nada (ni Meta ni GA4) y queda 'cs_prueba' en sessionStorage,
+   así que tampoco se carga en las páginas siguientes de esa pestaña hasta que se cierre (registro de prueba de Joan). */
 (function () {
   var ID = '1149472457794139';
   try {
     var p = location.pathname, q = new URLSearchParams(location.search);
+    if (q.get('prueba') === '1') { try { sessionStorage.setItem('cs_prueba', '1'); } catch (e) {} return; }
+    try { if (sessionStorage.getItem('cs_prueba') === '1') return; } catch (e) {}
     if (/^\/amor\/(cuarto|tarjetas|mascota|prueba)/.test(p)) return;
     var privados = ['r', 'acceso', 'k', 'id', 'token', 'v', 'vista', 'muestra'];
     for (var i = 0; i < privados.length; i++) if (q.has(privados[i])) return;

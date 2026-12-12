@@ -1691,7 +1691,7 @@ function vistaRegistro(codigo){
     if(!$('#rAcepto').checked){m.textContent='Para seguir, acepta los Términos y la Política de privacidad.';return}
     m.textContent=gratis?'Creando tu regalo…':'Registrando…';
     try{const j=await api({accion:'registrar',...(gratis?{gratis:true}:{r:codigo}),acepto:true,tipo:RT.tipo,rolDe:RT.tipo==='familia'?RT.rolDe:'',rolPara:RT.tipo==='familia'?RT.rolPara:'',pass:$('#rPass').value,de:{nombre:v('rDe'),email:v('rEmail'),tel:v('rTelDe')},para:{nombre:v('rPara'),tel:v('rTelPara')},datos:inicio(RT.tipo)});
-      store.set({id:j.id,token:j.token,slug:j.slug});sessionStorage.setItem('amor_bienvenida',gratis?'gratis':'1');try{sessionStorage.setItem('cs_px_reg',gratis?'gratis':'tarjeta')}catch(e){}location.href=location.pathname}
+      store.set({id:j.id,token:j.token,slug:j.slug});sessionStorage.setItem('amor_bienvenida',gratis?'gratis':'1');/* 12 dic: en modo prueba (?prueba=1) no se marca el registro para el píxel y el parámetro sigue en la URL */const prueba=new URLSearchParams(location.search).get('prueba')==='1';if(!prueba)try{sessionStorage.setItem('cs_px_reg',gratis?'gratis':'tarjeta')}catch(e){}location.href=location.pathname+(prueba?'?prueba=1':'')}
     catch(e){if(/Ya hay un regalo con este correo/.test(e.message))m.innerHTML=esc(e.message)+' <a href="/amor/crear/" style="font-weight:800;color:#A8530A;hyphens:none;white-space:nowrap">Entrar y seguir armándolo →</a>';else m.textContent=e.message}};
 }
 function vistaOff(j){
