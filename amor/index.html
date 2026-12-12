@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <script>/* 5 dic: el regalo se abre en el cuarto 3D. Si llega un enlace o QR antiguo (/amor/?r=…) sin pantalla especial (#quien, #proteger, juegos),
    se salta directo al cuarto antes de dibujar nada de esta página. El cuarto vuelve aquí con v=1 solo para el registro, el candado o una tarjeta sin activar */
-(function(){var q=new URLSearchParams(location.search),h=location.hash;if(q.get('r')&&!q.get('v')&&!h)location.replace('/amor/cuarto/'+location.search);
+(function(){var q=new URLSearchParams(location.search),h=location.hash;
+/* 12 dic: «Crear mi regalo» ya no pide cuenta: abre el editor con un borrador en este navegador (los datos se piden al activarlo) */
+if(q.get('gratis')){/* 12 dic: se arma sin cuenta en /amor/crear/; con ?prueba=1 la pestaña queda en modo prueba (sin Meta ni GA4, ver pixel.js) */if(q.get('prueba')==='1')try{sessionStorage.setItem('cs_prueba','1')}catch(e){}location.replace('/amor/crear/?nuevo=1');return}
+if(q.get('r')&&!q.get('v')&&!h)location.replace('/amor/cuarto/'+location.search);
 /* 7 dic: los juegos (#preguntas, #prefieres, #minijuegos) ahora se abren dentro del cuarto */
 else if(q.get('r')&&/^#(preguntas|prefieres|minijuegos)$/.test(h))location.replace('/amor/cuarto/?r='+encodeURIComponent(q.get('r'))+'#juego='+h.slice(1))})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">

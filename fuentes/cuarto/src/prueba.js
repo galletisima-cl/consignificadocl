@@ -3,7 +3,15 @@
    se contesta aquí: los datos van en localStorage y las fotos, videos y audios en IndexedDB.
    Los regalos reales no pasan por aquí (solo se intercepta el código "modo-prueba"). */
 export const PRUEBA = 'modo-prueba', PRUEBA_ID = 'prueba-local', PRUEBA_TOKEN = 's.prueba';
-const LS = 'cs-prueba';
+/* 12 dic: borrador sin cuenta. Quien llega a «Crear mi regalo» arma su regalo sin registrarse: todo vive en este navegador
+   (igual que el modo prueba, pero con su propio espacio). Los datos se piden recién al activarlo o al tocar «Guardar mi avance»;
+   ahí se crea la cuenta y el borrador se sube al servidor (ver pasarBorrador). Hasta entonces no nos llega nada. */
+export const BORRADOR = 'borrador', BORRADOR_ID = 'borrador-local', BORRADOR_TOKEN = 's.borrador';
+const MODOS = {
+  [PRUEBA]: { slug: PRUEBA, id: PRUEBA_ID, token: PRUEBA_TOKEN, LS: 'cs-prueba', pref: 'prueba' },
+  [BORRADOR]: { slug: BORRADOR, id: BORRADOR_ID, token: BORRADOR_TOKEN, LS: 'cs-borrador', pref: 'borrador', borrador: true },
+};
+let LS = 'cs-prueba'; /* espacio del modo que atiende la petición en curso */
 
 export const SEMILLA = () => ({
   tipo: 'amor', de: 'Pedro', para: 'Ana', fecha: '2024-02-14', tema: 'pasion', wrapped: true, temporada: '',
@@ -17,7 +25,27 @@ export const SEMILLA = () => ({
 });
 const leer = () => { try { return JSON.parse(localStorage.getItem(LS)) || null; } catch (e) { return null; } };
 const escribir = e => { try { localStorage.setItem(LS, JSON.stringify(e)); } catch (err) { throw new Error('El navegador no tiene espacio para guardar la prueba'); } };
-const estado = () => { let e = leer(); if (!e) { e = { datos: SEMILLA(), cabina: [], abierto: null }; escribir(e); } return e; };
+const estado = (M = MODOS[PRUEBA]) => { let e = leer(); if (!e) { e = { datos: M.borrador ? SEMILLA_BORRADOR() : SEMILLA(), cabina: [], abierto: null, creado: new Date().toISOString() }; escribir(e); } return e; };
+/* borrador: parte vacío, con lo mismo con que partía el registro (tipo Amor; se cambia en la lámina «Para quién es») */
+const SEMILLA_BORRADOR = () => ({
+  tipo: 'amor', de: '', para: '', tema: 'pasion', fondo: 'corazones', wrapped: true, temporada: '',
+  citas: ['Picnic al atardecer', 'Ver las estrellas lejos de la ciudad', 'Cocinar juntos una receta nueva'],
+  ruleta: { on: true, items: ['Un masaje de 15 minutos', 'Desayuno en la cama', 'Tú eliges la película', 'Cena que tú elijas', 'Un día sin lavar la loza', 'Salida sorpresa'] },
+  final: 'Estos juegos son para los dos y muy pronto vamos a poder jugarlos juntos. Te amo.', qs: [], fotos: [], razones: [], canciones: [], apagadas: [], ocultas: [], tl: [], mensajes: [],
+  cielo: { on: false, pais: 'Chile', region: 'Metropolitana de Santiago', ciudad: 'Santiago', f: '', h: '22:00' },
+});
+/* para pasar el borrador a una cuenta: datos, archivos (blob por ruta) y borrar todo al terminar */
+export const leerBorrador = async () => {
+  LS = MODOS[BORRADOR].LS; const e = leer(); if (!e) return null;
+  const rutas = []; await recorrer(e.datos, async x => { if (String(x).startsWith('borrador/')) rutas.push(x); return x; });
+  const archivos = {}; for (const r of rutas) { LS = MODOS[BORRADOR].LS; const b = await idb('readonly', s => s.get(r)).catch(() => null); if (b) archivos[r] = b; }
+  return { datos: e.datos, archivos };
+};
+export const borrarBorrador = async () => {
+  try { localStorage.removeItem(MODOS[BORRADOR].LS); } catch (e) {}
+  try { indexedDB.deleteDatabase(MODOS[BORRADOR].LS); } catch (e) {}
+};
+export const hayBorrador = () => { try { const e = JSON.parse(localStorage.getItem(MODOS[BORRADOR].LS)); return !!e; } catch (e) { return false; } };
 const rand = () => Math.random().toString(16).slice(2, 14).padEnd(12, '0');
 
 /* archivos en IndexedDB; en pantalla se usan como blob: URLs y se guardan con su ruta */
@@ -44,26 +72,29 @@ const sinUrls = d => recorrer(d, async x => RUTAS.get(x) || x);
 const resp = (j, status = 200) => new Response(JSON.stringify(j), { status, headers: { 'Content-Type': 'application/json' } });
 const publico = d => Object.fromEntries(Object.entries(d).filter(([k]) => k[0] !== '_'));
 
-async function atender(url, opt) {
+async function atender(url, opt, M) {
   const u = new URL(url, location.href), metodo = (opt && opt.method || 'GET').toUpperCase();
+  LS = M.LS;
   if (u.protocol === 'prueba-subida:') { await idb('readwrite', s => s.put(opt.body, decodeURIComponent(u.pathname))); return resp({ ok: true }); }
-  const e = estado();
+  const e = estado(M);
   if (metodo === 'GET' && u.searchParams.has('precio')) return fetchReal(url, opt); /* precios y códigos de descuento: los de verdad */
   if (metodo === 'GET') {
     const de = !!(opt && opt.headers && (opt.headers['X-Sesion'] || opt.headers['x-sesion']));
-    if (u.searchParams.get('id')) return resp({ id: PRUEBA_ID, slug: PRUEBA, datos: await conUrls(publico(e.datos)), base: '', perfil: { email: '', off: false, conClave: true, paraClave: false }, gadget: false, envio: null, despacho: null, /* gadget: próximamente (2ª etapa) */
+    /* borrador: el precio de verdad (el del servidor), para que lo que ve sea lo que paga */
+    const precioReal = M.borrador ? await fetchReal('/api/regalo?precio=1').then(r => r.ok ? r.json() : null).catch(() => null) : null;
+    if (u.searchParams.get('id')) return resp({ id: M.id, slug: M.slug, borrador: !!M.borrador, datos: await conUrls(publico(e.datos)), base: '', perfil: { email: '', off: false, conClave: true, paraClave: false }, gadget: false, envio: null, despacho: null, /* gadget: próximamente (2ª etapa) */
       /* 8 dic: en el modo prueba el pago se simula (no pasa por Webpay) */
-      pago: { necesita: !e.pagado, pagado: !!e.pagado }, abierto: !!e.abierto, precio: Date.now() <= Date.parse('2026-12-31T23:59:59-03:00') ? { monto: 4990, normal: 24990, oferta: { nombre: 'Oferta de Navidad', hasta: '2026-12-31T23:59:59-03:00' } } : { monto: 24990, normal: 24990, oferta: null } });
+      pago: { necesita: !e.pagado, pagado: !!e.pagado }, abierto: !!e.abierto, precio: precioReal || (Date.now() <= Date.parse('2026-12-31T23:59:59-03:00') ? { monto: 4990, normal: 24990, oferta: { nombre: 'Oferta de Navidad', hasta: '2026-12-31T23:59:59-03:00' } } : { monto: 24990, normal: 24990, oferta: null }) });
     const ab = e.abierto;
-    return resp({ slug: PRUEBA, datos: await conUrls(publico(e.datos)), base: '', soy: de ? 'de' : null, protegido: false, abierto: !!ab, juegos: !!(ab && ab.juegos), cabina: !!(ab && ab.cabina), nuevas: de ? e.cabina.filter(x => !x.visto).length : undefined });
+    return resp({ slug: M.slug, datos: await conUrls(publico(e.datos)), base: '', soy: de ? 'de' : null, protegido: false, abierto: !!ab, juegos: !!(ab && ab.juegos), cabina: !!(ab && ab.cabina), nuevas: de ? e.cabina.filter(x => !x.visto).length : undefined });
   }
-  const b = JSON.parse(opt.body || '{}'), de = b.s === PRUEBA_TOKEN || b.token === PRUEBA_TOKEN;
+  const b = JSON.parse(opt.body || '{}'), de = b.s === M.token || b.token === M.token;
   switch (b.accion) {
-    case 'entrar': return resp({ id: PRUEBA_ID, slug: PRUEBA, token: PRUEBA_TOKEN });
+    case 'entrar': return resp({ id: M.id, slug: M.slug, token: M.token });
     case 'guardar': { const priv = Object.fromEntries(Object.entries(e.datos).filter(([k]) => k[0] === '_')); e.datos = Object.assign(await sinUrls(b.datos), priv, { cuaderno: e.datos.cuaderno }); escribir(e); return resp({ ok: true, peso: 0 }); }
-    case 'subir': { const ruta = 'prueba/' + String(b.clase || 'archivo').replace(/[^a-z]/g, '') + '-' + rand(); return resp({ ruta, subida: 'prueba-subida:' + encodeURIComponent(ruta) }); }
+    case 'subir': { const ruta = M.pref + '/' + String(b.clase || 'archivo').replace(/[^a-z]/g, '') + '-' + rand(); return resp({ ruta, subida: 'prueba-subida:' + encodeURIComponent(ruta) }); }
     case 'borrar': { for (const r of b.rutas || []) await idb('readwrite', s => s.delete(r)).catch(() => {}); return resp({ ok: true }); }
-    case 'perfil': return resp({ error: 'En el modo prueba no hay cuenta que cambiar' }, 400);
+    case 'perfil': return resp({ error: M.borrador ? 'Todavía no tienes cuenta: guarda tu regalo con tu correo para crearla.' : 'En el modo prueba no hay cuenta que cambiar' }, 400);
     case 'abierto': { if (de) return resp({ abierto: !!e.abierto }); e.abierto = Object.assign({ at: Date.now() }, e.abierto || {}, b.juegos ? { juegos: true } : {}, b.cabina ? { cabina: true } : {}); escribir(e); return resp({ abierto: true, juegos: !!e.abierto.juegos, cabina: !!e.abierto.cabina }); }
     case 'cuaderno': {
       const op = b.op || {}; let cu = Array.isArray(e.datos.cuaderno) ? e.datos.cuaderno : (e.datos.citas || []).map(t => ({ id: rand().slice(0, 8), t, e: 'p', f: '', n: '' }));
@@ -75,7 +106,7 @@ async function atender(url, opt) {
       e.datos.cuaderno = cu; escribir(e); return resp({ cuaderno: cu });
     }
     case 'cabina': {
-      if (b.op === 'subir') { if (de) return resp({ error: 'La cabina es para quien recibe el regalo' }, 403); const ruta = 'prueba/' + (b.clase === 'voz' ? 'voz' : 'foto') + '-' + rand(); return resp({ ruta, subida: 'prueba-subida:' + encodeURIComponent(ruta) }); }
+      if (b.op === 'subir') { if (de) return resp({ error: 'La cabina es para quien recibe el regalo' }, 403); const ruta = M.pref + '/' + (b.clase === 'voz' ? 'voz' : 'foto') + '-' + rand(); return resp({ ruta, subida: 'prueba-subida:' + encodeURIComponent(ruta) }); }
       if (b.op === 'enviar') { if (de) return resp({ error: 'La cabina es para quien recibe el regalo' }, 403); e.cabina.push({ id: rand().slice(0, 8), k: b.k, t: String(b.t || ''), ruta: b.ruta || '', at: Date.now(), visto: false }); escribir(e); return resp({ ok: true, n: e.cabina.length }); }
       if (b.op === 'visto') { e.cabina = e.cabina.map(x => Object.assign({}, x, { visto: true })); escribir(e); return resp({ ok: true }); }
       if (!de) return resp({ n: e.cabina.length, max: 30, enviados: e.cabina.map(x => ({ k: x.k, at: x.at })) });
@@ -112,22 +143,24 @@ async function atender(url, opt) {
       e.datos._prefieres = lista; escribir(e); return resp({ lista });
     }
     case 'envio': { const v = b.envio || {}; if (!v.nombre || !v.region || !v.comuna || !v.calle || !v.numero) return resp({ error: 'Completa la dirección' }, 400); e.envio = Object.assign({}, v, { at: new Date().toISOString() }); escribir(e); return resp({ envio: e.envio }); }
-    case 'pago': { if (b.codigo) { const r = await fetchReal('/api/regalo?precio=1&codigo=' + encodeURIComponent(b.codigo)); if (!r.ok) return resp({ error: 'Ese código de descuento no existe o ya venció.' }, 404); } e.pagado = true; escribir(e); return resp({ simulado: true }); }
+    case 'pago': { if (M.borrador) return resp({ error: 'Para activarlo, primero guarda tu regalo con tu correo.', borrador: true }, 409); if (b.codigo) { const r = await fetchReal('/api/regalo?precio=1&codigo=' + encodeURIComponent(b.codigo)); if (!r.ok) return resp({ error: 'Ese código de descuento no existe o ya venció.' }, 404); } e.pagado = true; escribir(e); return resp({ simulado: true }); }
     default: return resp({ ok: true });
   }
 }
 
 /* ¿esta petición es del regalo de prueba? */
-const esPrueba = (url, opt) => {
+/* ¿de qué modo local es esta petición (prueba o borrador)? null si va al servidor */
+const modoDe = (url, opt) => {
   const s = String(url && url.url || url);
-  if (s.startsWith('prueba-subida:')) return true;
-  if (!/\/api\/regalo(\?|$)/.test(s.replace(location.origin, ''))) return false;
+  if (s.startsWith('prueba-subida:')) return decodeURIComponent(s.slice('prueba-subida:'.length)).startsWith('borrador/') ? MODOS[BORRADOR] : MODOS[PRUEBA];
+  if (!/\/api\/regalo(\?|$)/.test(s.replace(location.origin, ''))) return null;
   const u = new URL(s, location.href);
-  if (u.searchParams.get('r') === PRUEBA || u.searchParams.get('id') === PRUEBA_ID) return true;
-  try { const b = JSON.parse(opt && opt.body || '{}'); return b.r === PRUEBA || b.id === PRUEBA_ID; } catch (e) { return false; }
+  for (const M of Object.values(MODOS)) if (u.searchParams.get('r') === M.slug || u.searchParams.get('id') === M.id) return M;
+  try { const b = JSON.parse(opt && opt.body || '{}'); for (const M of Object.values(MODOS)) if (b.r === M.slug || b.id === M.id) return M; } catch (e) {}
+  return null;
 };
 const fetchReal = window.fetch.bind(window);
-window.fetch = (url, opt) => esPrueba(url, opt) ? atender(String(url && url.url || url), opt).catch(e => resp({ error: e.message || 'Error en el modo prueba' }, 500)) : fetchReal(url, opt);
+window.fetch = (url, opt) => { const M = modoDe(url, opt); return M ? atender(String(url && url.url || url), opt, M).catch(e => resp({ error: e.message || 'Error en el modo prueba' }, 500)) : fetchReal(url, opt); };
 
 /* cinta "Modo prueba" arriba, con salida a /amor/prueba/ */
 export const enPrueba = () => {

@@ -123,7 +123,7 @@ function envioLimpio(e) {
   if (!o.numero) return { error: "Escribe el número (o S/N si no tiene)" };
   return { envio: o };
 }
-const TERMINOS_V = "2026-12-11"; // versión de /amor/terminos.html que se acepta al registrar
+const TERMINOS_V = "2026-12-12"; // versión de /amor/terminos.html que se acepta al registrar
 const ALFA = "abcdefghjkmnpqrstuvwxyz23456789";
 const nuevoCodigo = () => [...crypto.randomBytes(12)].map(x => ALFA[x % ALFA.length]).join("").replace(/(.{4})(?!$)/g, "$1-");
 function adminOk(k) {

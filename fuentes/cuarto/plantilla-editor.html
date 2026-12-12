@@ -888,6 +888,13 @@ body.teclado .lam-barra{top:12px}
 .pago-falta b{font-weight:800}.pago-falta span{font-size:13px;line-height:1.4}.pago-falta .boton{align-self:flex-start}
 @media (max-width:380px){.pago-caja{grid-template-columns:1fr}.pago-precio{align-items:flex-start;text-align:left}}
 .pago-caja{grid-template-columns:1fr!important}
+/* 12 dic: borrador sin cuenta (aviso en el inicio y formulario para guardarlo con correo) */
+.borrador-aviso{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;margin:0 0 18px;padding:14px 16px;border-radius:20px;background:rgba(255,255,255,.72);border:1px solid rgba(43,27,54,.12)}
+.borrador-aviso>span{font-size:24px}.borrador-aviso b{display:block;font-weight:800}.borrador-aviso small{display:block;font-size:13px;line-height:1.4;opacity:.85}
+.borrador-aviso .boton{grid-column:1/-1;justify-self:start}
+.guardar-borrador .boton{width:100%;margin-top:18px}.guardar-borrador .enlace{margin-top:10px}
+.acepto-borrador{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:14px;line-height:1.4}
+.acepto-borrador input{width:20px;height:20px;flex:none;margin:1px 0 0}
 .pago-precio{flex-direction:row!important;flex-wrap:wrap;align-items:baseline!important;gap:4px 10px;text-align:left!important}
 .pago-precio .pago-oferta{order:-1;flex-basis:100%;max-width:max-content}
 .pago-precio small{flex-basis:100%}

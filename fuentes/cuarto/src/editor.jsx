@@ -1,5 +1,5 @@
 import { PAISES, REGIONES_CL, lugarDe } from './lugares.js';
-import './prueba.js'; /* modo prueba: el regalo «modo-prueba» vive solo en este navegador (ver /amor/prueba/) */
+import { PRUEBA, BORRADOR, BORRADOR_ID, BORRADOR_TOKEN, leerBorrador, borrarBorrador, hayBorrador } from './prueba.js'; /* modo prueba y borrador sin cuenta: viven solo en este navegador */
 // Editor del regalo (quien regala) en React: /amor/crear/
 // Cada sección es un objeto del cuarto 3D. A la derecha (o en "Vista previa" en el celular) el cuarto real con marca de agua.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -82,6 +82,107 @@ const store = {
   get() { try { return JSON.parse(localStorage.getItem('amor_ed')); } catch (e) { return null; } },
   set(v) { try { v ? localStorage.setItem('amor_ed', JSON.stringify(v)) : localStorage.removeItem('amor_ed'); } catch (e) {} },
 };
+const esBorrador = ses => !!ses && ses.slug === BORRADOR;
+/* 12 dic: medición. «Registro» (CompleteRegistration en Meta, sign_up en GA4) = la primera vez que alguien arma algo en su regalo,
+   una vez por navegador. «Compra» (Purchase / purchase) = cuando Webpay aprueba la activación, con el monto pagado, una vez por regalo.
+   Sin nombre, correo ni teléfono (ver pixel.js y los términos). */
+const px = (fn) => { try { fn(); } catch (e) {} };
+/* pixel.js carga en paralelo: se espera hasta 8 s a que esté listo; la marca de «ya contado» se pone solo al enviar */
+const conPixel = (fn, n = 0) => { if (window.fbq || window.gtag) fn(); else if (n < 16) setTimeout(() => conPixel(fn, n + 1), 500); };
+const yaVa = k => { try { if (localStorage.getItem(k)) return true; localStorage.setItem(k, '1'); return false; } catch (e) { return true; } };
+function marcarArmo() {
+  try { if (localStorage.getItem('cs_px_armo')) return; } catch (e) { return; }
+  conPixel(() => {
+    if (yaVa('cs_px_armo')) return;
+    px(() => window.fbq && window.fbq('track', 'CompleteRegistration', { content_name: 'Armó su regalo', status: true }));
+    px(() => window.gtag && window.gtag('event', 'sign_up', { method: 'Armó su regalo' }));
+  });
+}
+function marcarCompra(slug, pago) {
+  if (!slug || slug === PRUEBA || slug === BORRADOR || !pago || !pago.pagado) return;
+  const k = 'cs_px_compra_' + slug;
+  try { if (localStorage.getItem(k)) return; } catch (e) { return; }
+  const value = Math.max(0, +pago.monto || 0), id = 'act-' + (Date.parse(pago.at || '') || Date.now());
+  conPixel(() => {
+    if (yaVa(k)) return;
+    px(() => window.fbq && window.fbq('track', 'Purchase', { value, currency: 'CLP', content_name: 'Activación del regalo digital' }, { eventID: id }));
+    px(() => window.gtag && window.gtag('event', 'purchase', { transaction_id: id, value, currency: 'CLP', items: [{ item_name: 'Activación del regalo digital', price: value, quantity: 1 }] }));
+  });
+}
+/* Pasa el borrador de este navegador a una cuenta nueva: crea la cuenta, sube las fotos, voz y video, y guarda el regalo.
+   Si algo falla a medio camino, lo ya hecho queda anotado en «cs-borrador-cuenta» y el reintento sigue desde ahí. */
+const PASO_LS = 'cs-borrador-cuenta';
+const cambiarRutas = (v, mapa) => Array.isArray(v) ? v.map(x => cambiarRutas(x, mapa)) : v && typeof v === 'object'
+  ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeof x === 'string' && Object.prototype.hasOwnProperty.call(mapa, x) ? mapa[x] : cambiarRutas(x, mapa)])) : v;
+async function pasarBorrador(f, avisar) {
+  const b = await leerBorrador();
+  if (!b) throw new Error('No encontramos tu regalo en este celular.');
+  const d = b.datos || {};
+  let paso = null; try { paso = JSON.parse(localStorage.getItem(PASO_LS)); } catch (e) {}
+  if (!paso || !paso.id) {
+    avisar('Creando tu cuenta…');
+    const sinArch = cambiarRutas(d, Object.fromEntries(Object.keys(b.archivos).map(r => [r, ''])));
+    const j = await api({ accion: 'registrar', gratis: true, acepto: true, tipo: d.tipo || 'amor', rolDe: d.tipo === 'familia' ? d.rolDe || '' : '', rolPara: d.tipo === 'familia' ? d.rolPara || '' : '',
+      pass: f.pass, de: { nombre: f.de, email: f.email, tel: f.telDe }, para: { nombre: f.para, tel: f.telPara }, datos: sinArch });
+    paso = { id: j.id, token: j.token, slug: j.slug, mapa: {} };
+    try { localStorage.setItem(PASO_LS, JSON.stringify(paso)); } catch (e) {}
+  }
+  const rutas = Object.keys(b.archivos).filter(r => !paso.mapa[r]);
+  let n = Object.keys(b.archivos).length - rutas.length;
+  for (const r of rutas) {
+    avisar('Subiendo tus archivos (' + (++n) + ' de ' + Object.keys(b.archivos).length + ')…');
+    const blob = b.archivos[r], tipo = (blob.type || '').split(';')[0], clase = (r.split('/')[1] || 'archivo').split('-')[0].replace(/[^a-z]/g, '') || 'archivo';
+    const j = await api({ accion: 'subir', id: paso.id, token: paso.token, tipo, bytes: blob.size, clase });
+    const st = await new Promise((ok, no) => {
+      const x = new XMLHttpRequest(); x.open('PUT', j.subida); x.setRequestHeader('Content-Type', tipo); x.setRequestHeader('x-upsert', 'false');
+      x.onload = () => ok(x.status); x.onerror = () => no(new Error('Se cortó la conexión. Revisa tu internet e intenta otra vez.')); x.send(blob);
+    });
+    if (st < 200 || st >= 300) throw new Error('La subida falló (' + st + '). Intenta otra vez.');
+    paso.mapa[r] = j.ruta;
+    try { localStorage.setItem(PASO_LS, JSON.stringify(paso)); } catch (e) {}
+  }
+  avisar('Guardando tu regalo…');
+  const datos = cambiarRutas(Object.fromEntries(Object.entries(d).filter(([k]) => k[0] !== '_')), paso.mapa);
+  /* nombres y WhatsApp: los del formulario, que acaban de escribir */
+  Object.assign(datos, { de: f.de, para: f.para, telDe: f.telDe, telPara: f.telPara });
+  await api({ accion: 'guardar', id: paso.id, token: paso.token, datos });
+  const ses = { id: paso.id, token: paso.token, slug: paso.slug };
+  store.set(ses);
+  try { localStorage.removeItem(PASO_LS); } catch (e) {}
+  await borrarBorrador();
+  return ses;
+}
+/* Formulario para guardar el borrador con una cuenta (al activar o al tocar «Guardar mi avance») */
+function GuardarBorrador({ activar, alListo }) {
+  const [f, setF] = useState({ de: '', email: '', telDe: '', para: '', telPara: '', pass: '', pass2: '', acepto: false });
+  const [msg, setMsg] = useState(''), [env, setEnv] = useState(false), [usado, setUsado] = useState(false);
+  useEffect(() => { leerBorrador().then(b => { const d = (b && b.datos) || {}; setF(x => ({ ...x, de: x.de || d.de || '', para: x.para || d.para || '', telPara: x.telPara || d.telPara || '', telDe: x.telDe || d.telDe || '' })); }).catch(() => {}); }, []);
+  const c = k => e => setF(x => ({ ...x, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
+  const enviar = async e => {
+    e.preventDefault(); setMsg(''); setUsado(false);
+    if (f.pass !== f.pass2) { setMsg('Las contraseñas no coinciden.'); return; }
+    if (!f.acepto) { setMsg('Para seguir, acepta los Términos y la Política de privacidad.'); return; }
+    setEnv(true);
+    try { const ses = await pasarBorrador({ de: f.de.trim(), email: f.email.trim().toLowerCase(), telDe: f.telDe.trim(), para: f.para.trim(), telPara: f.telPara.trim(), pass: f.pass }, setMsg); await alListo(ses); }
+    catch (err) { setMsg(err.message); setUsado(/correo/i.test(err.message) && /regalo/i.test(err.message)); setEnv(false); }
+  };
+  return (<form className="guardar-borrador" onSubmit={enviar}>
+    <p className="hint">{activar
+      ? 'Antes de pagar, deja tus datos para guardar tu regalo en tu cuenta. Así no se pierde y puedes volver a editarlo desde cualquier celular.'
+      : 'Hasta ahora tu regalo está guardado solo en este celular. Deja tus datos para guardarlo en tu cuenta y seguir desde cualquier celular. Es gratis.'}</p>
+    <Campo label="Tu nombre"><input value={f.de} onChange={c('de')} required maxLength={40} autoComplete="given-name" /></Campo>
+    <Campo label="Tu correo"><input value={f.email} onChange={c('email')} type="email" inputMode="email" required autoComplete="email" autoCapitalize="none" placeholder="tu@correo.cl" /></Campo>
+    <Campo label="Tu WhatsApp (opcional)"><input value={f.telDe} onChange={c('telDe')} type="tel" inputMode="tel" placeholder="9 1234 5678" /></Campo>
+    <Campo label="Nombre de quien recibe"><input value={f.para} onChange={c('para')} required maxLength={40} /></Campo>
+    <Campo label="Su WhatsApp (opcional)" hint="Para que le mandes el regalo por WhatsApp con un toque. Nosotros no le escribimos."><input value={f.telPara} onChange={c('telPara')} type="tel" inputMode="tel" placeholder="9 1234 5678" /></Campo>
+    <Campo label="Contraseña para editar (mínimo 6)"><Clave value={f.pass} onChange={c('pass')} required minLength={6} autoComplete="new-password" /></Campo>
+    <Campo label="Repítela"><Clave value={f.pass2} onChange={c('pass2')} required minLength={6} autoComplete="new-password" /></Campo>
+    <label className="acepto-borrador"><input type="checkbox" checked={f.acepto} onChange={c('acepto')} required /> <span>Leí y acepto los <a href="/amor/terminos.html" target="_blank" rel="noopener">Términos y la Política de privacidad</a></span></label>
+    <button className="boton" disabled={env}>{env ? 'Guardando…' : activar ? 'Guardar y pagar' : 'Guardar mi regalo'}</button>
+    {msg && <p className={env ? 'hint' : 'error'} aria-live="polite">{msg}</p>}
+    {usado && <button type="button" className="enlace" onClick={() => { store.set(null); location.href = '/amor/crear/'; }}>Entrar con ese correo</button>}
+  </form>);
+}
 const fmt = b => b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
 const ytId = u => (String(u || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/) || [])[1];
 const spot = u => /open\.spotify\.com\/(?:intl-\w+\/)?(track|album|playlist)\/\w+/.test(String(u || ''));
@@ -372,7 +473,7 @@ function Entrar() {
           {msg && <p className="error">{msg}</p>}
         </form>
         <div className="o"><span>o</span></div>
-        <a className="boton claro" href="/amor/?gratis=1"><Ico n="regalo" t={20} />Crear un regalo nuevo</a>
+        <a className="boton claro" href="/amor/crear/?nuevo=1"><Ico n="regalo" t={20} />Crear un regalo nuevo</a>
         <p className="entrar-nota">¿Tienes una tarjeta nueva? Acércala a tu celular para registrarla.</p>
         {ES_ADMIN && <p className="enlace admin"><Ico n="llave" t={16} />Acceso admin · regalo de demostración</p>}
         </>}
@@ -413,7 +514,7 @@ function Editor({ ses, onInicio }) {
   const guardar = async () => {
     if (guardando.current) { otraVez.current = true; return; }
     guardando.current = true; setEstado('Guardando…');
-    try { await api({ accion: 'guardar', id: ses.id, token: ses.token, datos: Dref.current }); setEstado('Guardado ✓'); } catch (e) { setEstado('No se pudo guardar: ' + e.message); }
+    try { await api({ accion: 'guardar', id: ses.id, token: ses.token, datos: Dref.current }); setEstado(esBorrador(ses) ? 'Guardado en este celular ✓' : 'Guardado ✓'); if (esBorrador(ses)) marcarArmo(); } catch (e) { setEstado('No se pudo guardar: ' + e.message); }
     guardando.current = false; if (otraVez.current) { otraVez.current = false; guardar(); }
   };
   useEffect(() => { if (!D) return; if (!cargado.current) { cargado.current = true; return; } setEstado('Cambios sin guardar'); const t = setTimeout(guardar, 1200); return () => clearTimeout(t); }, [D]);
@@ -544,7 +645,9 @@ function Editor({ ses, onInicio }) {
           <Interruptor on={!apagadas.includes(k)} onChange={() => onEst(k)}><span className="sr">{(apagadas.includes(k) ? 'Mostrar ' : 'Ocultar ') + n}</span></Interruptor></div>)}
       <div className="peso"><span>Espacio del regalo</span><div className="avance-barra"><motion.i animate={{ width: Math.min(100, usado / CUOTA * 100) + '%' }} /></div><span>{fmt(usado)} de 15 MB</span></div>
     </div>,
-    compartir: <Compartir slug={slug} D={D} porPagar={!!(pagoEd && pagoEd.necesita)} onInicio={onInicio} />,
+    compartir: esBorrador(ses)
+      ? <div className="compartir"><div className="pago-falta"><b>Primero guárdalo y actívalo</b><span>Tu regalo está guardado solo en este celular. Para tener su link y su código QR, guárdalo con tu correo y actívalo desde el inicio.</span>{onInicio && <button className="boton chico boton-verde" onClick={onInicio}>Ir a activarlo</button>}</div></div>
+      : <Compartir slug={slug} D={D} porPagar={!!(pagoEd && pagoEd.necesita)} onInicio={onInicio} />,
   };
   const IMG = { para: 'reloj', carta: 'carta', fotos: 'cuadro', librero: 'librero', disco: 'disco', radio: 'radio', tv: 'tv', cielo: 'telescopio', ventana: 'ventana', corazon: 'corazon' };
   const LAMS = [
@@ -571,8 +674,8 @@ function Editor({ ses, onInicio }) {
             <h1>{D.para ? <span className="nom">{D.para}</span> : 'Arma su rincón'}</h1>
             {/* 7 dic: una sola línea fija: «10/10 OK» y un disquete (guardado) o disquete tachado (cambios sin guardar); el texto va en el título del ícono */}
             <span className="der"><span className="cuenta-listos">{listos}/{total}{listos >= total ? ' OK' : ''}</span>
-              <span className={'estado-ico' + (estado.startsWith('No') ? ' mal' : estado === 'Guardado ✓' ? ' ok' : estado ? ' pend' : '')} role="status" aria-label={estado || 'Sin cambios'} title={estado || 'Sin cambios'}>
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 3.5h11l3.5 3.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5z" /><path d="M7.5 3.5v5h8v-5" /><rect x="7" y="13" width="10" height="7.5" rx="1" />{estado && estado !== 'Guardado ✓' && <path d="M3 21 21 3" strokeWidth="2.2" />}</svg>
+              <span className={'estado-ico' + (estado.startsWith('No') ? ' mal' : estado.endsWith('✓') ? ' ok' : estado ? ' pend' : '')} role="status" aria-label={estado || 'Sin cambios'} title={estado || 'Sin cambios'}>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 3.5h11l3.5 3.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5z" /><path d="M7.5 3.5v5h8v-5" /><rect x="7" y="13" width="10" height="7.5" rx="1" />{estado && !estado.endsWith('✓') && <path d="M3 21 21 3" strokeWidth="2.2" />}</svg>
               </span></span>
           </div>
           <Laminas lams={LAMS} contenido={C} apagadas={apagadas} onEst={onEst} vueltas={vueltas} onLimpiar={id => LIMPIAR[id] && LIMPIAR[id].hay ? () => setLimpiando(id) : null} />
@@ -611,8 +714,8 @@ function Editor({ ses, onInicio }) {
       <AnimatePresence>{cuenta && (
         <motion.div className="hoja-fondo" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.3 } }} exit={{ opacity: 0, transition: { duration: 0.2 } }} onClick={e => { if (e.target === e.currentTarget) setCuenta(false); }}>
           <motion.div className="hoja-cuenta" role="dialog" aria-modal="true" aria-label="Mi cuenta" initial={{ transform: 'translateY(100%)' }} animate={{ transform: 'translateY(0%)', transition: { duration: 0.5, ease: [0.32, 0.72, 0, 1] } }} exit={{ transform: 'translateY(100%)', transition: { duration: 0.25, ease: [0.23, 1, 0.32, 1] } }}>
-            <div className="vista-cab"><b>Mi cuenta</b><button className="boton chico claro" onClick={() => setCuenta(false)}>Cerrar</button></div>
-            <Cuenta ses={ses} slug={slug} perfil={perfil} setPerfil={setPerfil} tx={tx} />
+            <div className="vista-cab"><b>{esBorrador(ses) ? 'Guardar mi avance' : 'Mi cuenta'}</b><button className="boton chico claro" onClick={() => setCuenta(false)}>Cerrar</button></div>
+            {esBorrador(ses) ? <GuardarBorrador alListo={() => { location.href = location.pathname + '#armar'; location.reload(); }} /> : <Cuenta ses={ses} slug={slug} perfil={perfil} setPerfil={setPerfil} tx={tx} />}
             <p className="pie">¿Dudas? Escríbenos a contacto@consignificado.cl · <a href="/terminos">Términos y privacidad</a></p>
           </motion.div>
         </motion.div>
@@ -1092,6 +1195,19 @@ const CLAVE_LINK = (() => {
   if (location.hash.startsWith('#clave=')) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   return m ? { id: m[1], t: m[2] } : location.hash.startsWith('#clave=') ? { id: '', t: '' } : null;
 })();
+/* 12 dic: «Crear mi regalo» llega con ?nuevo=1 y abre el editor sin pedir cuenta (borrador en este navegador).
+   Si ya hay una sesión de un regalo con cuenta, se sigue con ese regalo. */
+const NUEVO = (() => {
+  const p = new URLSearchParams(location.search);
+  if (!p.has('nuevo')) return false;
+  p.delete('nuevo'); try { history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '') + location.hash); } catch (e) {}
+  const s = store.get();
+  if (s && s.id && s.token && s.slug !== PRUEBA && s.slug !== BORRADOR) return false;
+  const primera = !hayBorrador();
+  store.set({ id: BORRADOR_ID, token: BORRADOR_TOKEN, slug: BORRADOR });
+  if (primera) try { sessionStorage.setItem('amor_bienvenida', 'gratis'); } catch (e) {}
+  return true;
+})();
 function Raiz() {
   if (CLAVE_LINK) return <NuevaClave id={CLAVE_LINK.id} t={CLAVE_LINK.t} />;
   const p = new URLSearchParams(location.search);
@@ -1119,10 +1235,11 @@ function Centro({ ses }) {
     } catch (err) { setMsgCodigo('No se pudo revisar el código. Revisa tu internet.'); }
   };
   const quitarCodigo = async () => { setCodigoOk(''); setCodigo(''); setMsgCodigo(''); try { const j = await (await fetch(API + '?precio=1')).json(); setInfo(x => ({ ...x, precio: j })); } catch (e) {} };
-  const pagar = async () => {
+  const pagar = async (s = ses, sigue = null) => {
+    if (esBorrador(s)) { setCuenta('activar'); return; } /* sin cuenta: primero los datos, después Webpay */
     setPagando(true); setErrPago('');
     try {
-      const j = await api({ accion: 'pago', id: ses.id, token: ses.token, monto: info.precio && info.precio.monto, codigo: codigoOk || undefined });
+      const j = await api({ accion: 'pago', id: s.id, token: s.token, monto: sigue ? sigue.monto : info.precio && info.precio.monto, codigo: (sigue ? sigue.codigo : codigoOk) || undefined });
       if (j.simulado) { location.href = location.pathname + '?pago=ok'; return; } /* modo prueba */
       /* 9 dic: sin dirección o sin token el formulario se enviaba a esta misma página y Webpay nunca se abría */
       if (!j.url || !j.token) throw new Error('Webpay no respondió bien. Intenta de nuevo en unos minutos.');
@@ -1144,6 +1261,12 @@ function Centro({ ses }) {
       api({ accion: 'cabina', op: 'leer', r: j.slug, s: ses.token }).then(c => setNuevos((c.items || []).filter(x => !x.visto).length)).catch(() => {});
     }).catch(() => { store.set(null); location.reload(); });
   }, [vista]);
+  useEffect(() => { if (info && pagoMsg === 'ok') marcarCompra(info.slug, info.pago); }, [info, pagoMsg]);
+  useEffect(() => {
+    if (!info || esBorrador(ses)) return;
+    let sigue = null; try { sigue = JSON.parse(sessionStorage.getItem('cs_activar')); sessionStorage.removeItem('cs_activar'); } catch (e) {}
+    if (sigue && info.pago && info.pago.necesita) pagar(ses, sigue);
+  }, [info]);
   const activado = !!(info && info.pago && (info.pago.pagado || !info.pago.necesita)), entregado = !!(info && (info.abierto || nuevos > 0));
   const cerrado = !(activado && entregado);
   const abrirVer = v => cerrado ? setAvisoVer(true) : ir(v);
@@ -1184,7 +1307,7 @@ function Centro({ ses }) {
           <motion.section className="pago-caja" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.08, type: 'spring', stiffness: 170, damping: 20 } }}>
             <div className="pago-txt">
               <b>Activa el regalo</b>
-              <small>Ármalo y revísalo gratis con la vista previa. Para que {info.para || 'quien recibe'} lo pueda abrir, actívalo con un pago único.</small>
+              <small>{esBorrador(ses) ? 'Ármalo gratis y sin cuenta, y revísalo con la vista previa.' : 'Ármalo y revísalo gratis con la vista previa.'} Para que {info.para || 'quien recibe'} lo pueda abrir, actívalo con un pago único.</small>
             </div>
             <div className="pago-precio">
               {info.precio.oferta && <span className="pago-oferta">🎄 {info.precio.oferta.nombre}</span>}
@@ -1200,10 +1323,11 @@ function Centro({ ses }) {
                   <button type="submit" disabled={!codigo.trim()}>Aplicar</button>
                 </form>}
             {msgCodigo && <p className="pago-err">{msgCodigo}</p>}
-            <button className="pago-btn" onClick={pagar} disabled={pagando}>{pagando ? 'Abriendo Webpay…' : <>Activar con <span className="webpay">Webpay</span></>}</button>
+            <button className="pago-btn" onClick={() => pagar()} disabled={pagando}>{pagando ? 'Abriendo Webpay…' : <>Activar con <span className="webpay">Webpay</span></>}</button>
             {errPago && <p className="pago-err">{errPago}</p>}
             <p className="pago-pie"><Ico n="candado" t={16} />Pago seguro con Transbank: tarjeta de débito, crédito o prepago.</p>
           </motion.section>)}
+        {esBorrador(ses) && <div className="borrador-aviso"><span aria-hidden="true">📱</span><div><b>Tu regalo está guardado solo en este celular</b><small>Guárdalo con tu correo para no perderlo y seguir desde otro celular. También te lo pedimos al activarlo.</small></div><button className="boton chico claro" onClick={() => setCuenta(true)}>Guardar mi avance</button></div>}
         {info.gadget && <EnvioCaja ses={ses} info={info} setInfo={setInfo} />}
         <div className="inicio-ops">
           <motion.button className="inicio-op op-armar" onClick={() => ir('armar')} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.12, type: 'spring', stiffness: 160, damping: 18 } }} whileTap={{ scale: 0.97 }}>
@@ -1239,8 +1363,12 @@ function Centro({ ses }) {
       <AnimatePresence>{cuenta && info && (
         <motion.div className="hoja-fondo" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.3 } }} exit={{ opacity: 0, transition: { duration: 0.2 } }} onClick={e => { if (e.target === e.currentTarget) setCuenta(false); }}>
           <motion.div className="hoja-cuenta" role="dialog" aria-modal="true" aria-label="Mi cuenta" initial={{ transform: 'translateY(100%)' }} animate={{ transform: 'translateY(0%)', transition: { duration: 0.5, ease: [0.32, 0.72, 0, 1] } }} exit={{ transform: 'translateY(100%)', transition: { duration: 0.25, ease: [0.23, 1, 0.32, 1] } }}>
-            <div className="vista-cab"><b>Mi cuenta</b><button className="boton chico claro" onClick={() => setCuenta(false)}>Cerrar</button></div>
-            <Cuenta ses={ses} slug={info.slug} perfil={info.perfil} setPerfil={pf => setInfo(x => ({ ...x, perfil: typeof pf === 'function' ? pf(x.perfil) : pf }))} tx={T({ tipo: info.tipo })} />
+            <div className="vista-cab"><b>{esBorrador(ses) ? (cuenta === 'activar' ? 'Antes de pagar' : 'Guardar mi avance') : 'Mi cuenta'}</b><button className="boton chico claro" onClick={() => setCuenta(false)}>Cerrar</button></div>
+            {esBorrador(ses) ? <GuardarBorrador activar={cuenta === 'activar'} alListo={() => {
+                /* ya con cuenta: se recarga como regalo normal y, si venía de «Activar», sigue directo a Webpay con el precio que vio */
+                if (cuenta === 'activar') try { sessionStorage.setItem('cs_activar', JSON.stringify({ monto: info.precio && info.precio.monto, codigo: codigoOk || '' })); } catch (e) {}
+                location.replace(location.pathname); }} />
+              : <Cuenta ses={ses} slug={info.slug} perfil={info.perfil} setPerfil={pf => setInfo(x => ({ ...x, perfil: typeof pf === 'function' ? pf(x.perfil) : pf }))} tx={T({ tipo: info.tipo })} />}
             <p className="pie">¿Dudas? Escríbenos a contacto@consignificado.cl · <a href="/terminos">Términos y privacidad</a></p>
           </motion.div>
         </motion.div>)}</AnimatePresence>
