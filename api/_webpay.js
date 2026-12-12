@@ -17,10 +17,22 @@ const OFERTA = { nombre: "Oferta de Navidad", precio: 4990, hasta: "2026-12-31T2
 const PAGO_DESDE = "2026-12-08T00:00:00-03:00";
 
 /* Códigos de descuento. El repositorio es público, así que el código NO se escribe aquí: solo su huella (sha256 del código en mayúsculas).
-   tipo: "final" = el regalo queda en `valor` pesos · "pct" = `valor` por ciento menos · "monto" = `valor` pesos menos. hasta: vence (opcional).
+   tipo: "final" = el regalo queda en `valor` pesos · "pct" = `valor` por ciento menos · "monto" = `valor` pesos menos
+         · "gratis" = se activa sin pagar y sin pasar por Webpay. hasta: vence (opcional). unico: sirve para un solo regalo.
    Para agregar uno: node -e "console.log(require('crypto').createHash('sha256').update('MICODIGO').digest('hex'))" */
 const DESCUENTOS = [
   { h: "33341c411d0644b4ccd1de42625409f479d63240fd3b6413772a5734cc2f36dc", nombre: "Descuento de prueba", tipo: "final", valor: 200, hasta: "2027-01-31T23:59:59-03:00" },
+  /* 12 dic: 10 códigos de regalo gratis, un solo uso cada uno (el uso queda en amor_tarjetas, lote "Códigos gratis") */
+  { h: "7f786b532ebdb53e7d58db32db0313447c68e1144306682bd430cda7ffb50e2b", nombre: "Regalo gratis", tipo: "gratis", unico: true },
+  { h: "579e3655cb680355192e9b868fb6c7306bcecc12035ea1736619bf650071f10e", nombre: "Regalo gratis", tipo: "gratis", unico: true },
+  { h: "f75d6bc970b7fa40b7402b57a0a222cade8cd6bf799adb21844dc8e4ba3b2ed9", nombre: "Regalo gratis", tipo: "gratis", unico: true },
+  { h: "887c9f05486cfaaa7bf8ecc2ceda51eeb08c67b52820013f6f05fa5131f696af", nombre: "Regalo gratis", tipo: "gratis", unico: true },
+  { h: "6dbac3bf397dfa1260a3393c60721fca0f385340c709786b4e8228a89a9cc2d7", nombre: "Regalo gratis", tipo: "gratis", unico: true },
+  { h: "dd4b03b8a078e149a29b8036eb70240a62301be3c26e96e9d664bf9c2f66cb49", nombre: "Regalo gratis", tipo: "gratis", unico: true },
+  { h: "7246b9af86f3e447820c486fe578993c62346547729d6113f99ad31cf7619295", nombre: "Regalo gratis", tipo: "gratis", unico: true },
+  { h: "a0876764947490b9d7eff52e544ee74031d5e83add9338276c1e37e038cfaf4f", nombre: "Regalo gratis", tipo: "gratis", unico: true },
+  { h: "0e3460eea6013c8a018c32c9ae274d445c9bd0523b3e6711862f5b174a483bb5", nombre: "Regalo gratis", tipo: "gratis", unico: true },
+  { h: "5b49d4eb387d8f0a7a61c0f399b08dd8c2b6784b2be5036cd1aae2c86cc38dd4", nombre: "Regalo gratis", tipo: "gratis", unico: true },
 ];
 const huella = c => require("crypto").createHash("sha256").update(String(c || "").trim().toUpperCase()).digest("hex");
 function descuento(codigo, ahora = Date.now()) {
@@ -37,8 +49,10 @@ function precio(ahora = Date.now(), codigo = "") {
   if (codigo) {
     const d = descuento(codigo, ahora);
     if (!d) return Object.assign(out, { codigoMalo: true });
+    const desc = { codigo: String(codigo).trim().toUpperCase(), nombre: d.nombre };
+    if (d.tipo === "gratis") return Object.assign(out, { monto: 0, antes: base, gratis: true, descuento: Object.assign(desc, { unico: !!d.unico }) });
     const m = d.tipo === "final" ? d.valor : d.tipo === "pct" ? Math.round(base * (100 - d.valor) / 100) : base - d.valor;
-    Object.assign(out, { monto: Math.max(MINIMO, Math.min(base, Math.round(m))), antes: base, descuento: { codigo: String(codigo).trim().toUpperCase(), nombre: d.nombre } });
+    Object.assign(out, { monto: Math.max(MINIMO, Math.min(base, Math.round(m))), antes: base, descuento: Object.assign(desc, { unico: !!d.unico }) });
   }
   return out;
 }
@@ -85,4 +99,6 @@ const retorno = req => {
   const proto = /^localhost|^127\./.test(h) ? "http" : "https";
   return proto + "://" + h + "/api/pago";
 };
-module.exports = { PRODUCCION, MODO, PRECIO_NORMAL, OFERTA, descuentos: () => DESCUENTOS.map(({ h, ...x }) => x), precio, transaccion, crear, confirmar, nuevaOrden, porPagar, retorno };
+/* clave con la que se anota el uso de un código de un solo uso (no guarda el código, solo parte de su huella) */
+const usoCodigo = c => "uso-" + huella(c).slice(0, 24);
+module.exports = { usoCodigo, PRODUCCION, MODO, PRECIO_NORMAL, OFERTA, descuentos: () => DESCUENTOS.map(({ h, ...x }) => x), precio, transaccion, crear, confirmar, nuevaOrden, porPagar, retorno };

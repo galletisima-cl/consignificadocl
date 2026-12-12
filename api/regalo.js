@@ -174,6 +174,26 @@ const regalosDeCorreo = async email => {
   const r = await db("amor_regalos?select=id,slug,token_hash,registrado:datos->_priv->>registrado&datos->_priv->>email=eq." + encodeURIComponent(email));
   return r.ok && Array.isArray(r.j) ? r.j : null;
 };
+/* 12 dic: códigos de un solo uso. El uso se anota en amor_tarjetas (codigo = W.usoCodigo(código), clave primaria: dos regalos no pueden
+   anotar el mismo). Además se busca si algún regalo ya se activó con ese código, por si la tabla no existiera. */
+const TXT_CODIGO_USADO = "Ese código ya se usó en otro regalo.";
+async function codigoUsado(cod) {
+  const k = W.usoCodigo(cod);
+  const t = await db("amor_tarjetas?select=codigo&codigo=eq." + encodeURIComponent(k));
+  if (t.ok && Array.isArray(t.j) && t.j.length) return true;
+  const r = await db("amor_regalos?select=id&limit=1&datos->_priv->pago->>descuento=eq." + encodeURIComponent(cod));
+  return !!(r.ok && Array.isArray(r.j) && r.j.length);
+}
+async function anotarUso(cod, slug) { // "ok" | "usado" | "sin-tabla"
+  const ahora = new Date().toISOString();
+  const r = await db("amor_tarjetas", { method: "POST", headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({ codigo: W.usoCodigo(cod), lote: "Códigos gratis", estado: "registrada", nota: "Usado en el regalo " + slug, activada_at: ahora, registrada_at: ahora }) });
+  if (r.ok) return "ok";
+  if (r.status === 409) return "usado";
+  console.error("Código gratis: no se pudo anotar el uso en amor_tarjetas", r.status, r.j);
+  return "sin-tabla";
+}
+const soltarUso = cod => db("amor_tarjetas?codigo=eq." + encodeURIComponent(W.usoCodigo(cod)), { method: "DELETE" }).catch(() => {});
 const TXT_CORREO_USADO = "Ya hay un regalo con este correo. Para seguir armándolo, entra con tu correo y tu contraseña.";
 const st = (p, o) => llamar("/storage/v1/", p, o);
 
@@ -353,7 +373,12 @@ module.exports = async (req, res) => {
     if (req.method === "GET") {
       const q = req.query || {};
       if (q.ping) { res.status(200).json({ ok: true, tarjetas: !!ADMIN }); return; } // tarjetas: solo se registran las fabricadas y activadas
-      if (q.precio) { const pr = W.precio(Date.now(), q.codigo); res.status(pr.codigoMalo ? 404 : 200).json(pr.codigoMalo ? { error: "Ese código no existe o ya venció.", precio: W.precio() } : pr); return; }
+      if (q.precio) {
+        const pr = W.precio(Date.now(), q.codigo);
+        if (pr.codigoMalo) { res.status(404).json({ error: "Ese código no existe o ya venció.", precio: W.precio() }); return; }
+        if (pr.descuento && pr.descuento.unico && await codigoUsado(pr.descuento.codigo)) { res.status(404).json({ error: TXT_CODIGO_USADO, precio: W.precio() }); return; }
+        res.status(200).json(pr); return;
+      }
       if (q.vapid) { res.status(200).json({ publica: PUSH.llaves().publica }); return; }
       if (q.manifest != null) {
         // Manifest de la app instalable: una app por regalo, que abre ese regalo
@@ -522,7 +547,27 @@ module.exports = async (req, res) => {
       if (!W.porPagar(row.datos)) { res.status(400).json({ error: "Este regalo ya está activado." }); return; }
       const pr = W.precio(Date.now(), b.codigo);
       if (pr.codigoMalo) { res.status(404).json({ error: "Ese código de descuento no existe o ya venció.", precio: W.precio() }); return; }
+      if (pr.descuento && pr.descuento.unico && await codigoUsado(pr.descuento.codigo)) { res.status(409).json({ error: TXT_CODIGO_USADO, precio: W.precio() }); return; }
       if (b.monto != null && +b.monto !== pr.monto) { res.status(409).json({ error: "El precio cambió. Revisa el nuevo valor.", precio: pr }); return; }
+      /* 12 dic: código de regalo gratis (monto 0): se activa sin Webpay. Primero se anota el uso del código (si ya estaba anotado, otro
+         regalo lo usó justo ahora) y después se marca el pago con monto 0. Si guardar el regalo falla, el código vuelve a quedar libre. */
+      if (pr.gratis) {
+        const cod = pr.descuento.codigo;
+        if (pr.descuento.unico) {
+          const u = await anotarUso(cod, row.slug);
+          if (u === "usado") { res.status(409).json({ error: TXT_CODIGO_USADO, precio: W.precio() }); return; }
+        }
+        const at = new Date().toISOString(), buyOrder = ("GRATIS-" + Date.now().toString(36)).toUpperCase();
+        const out = await cambiar("id=eq." + row.id, fila => {
+          const d = fila.datos || {}, p = Object.assign({}, d._priv || {});
+          if (p.pago) return corta(400, "Este regalo ya está activado.");
+          p.pago = { at, monto: 0, buyOrder, descuento: cod, codigo: "", ambiente: "codigo" };
+          p.pagos = [...(Array.isArray(p.pagos) ? p.pagos : []), { buyOrder, monto: 0, codigo: cod, at, at2: at, estado: "pagado", tipoPago: "codigo" }].slice(-10);
+          return { cambio: { datos: Object.assign({}, d, { _priv: p }) }, ok: { gratis: true, monto: 0 } };
+        }, "No se pudo activar el regalo");
+        if (out.status !== 200 && pr.descuento.unico) await soltarUso(cod);
+        res.status(out.status).json(out.j); return;
+      }
       const buyOrder = W.nuevaOrden();
       let t;
       try { t = await W.crear(buyOrder, row.slug, pr.monto, W.retorno(req)); }

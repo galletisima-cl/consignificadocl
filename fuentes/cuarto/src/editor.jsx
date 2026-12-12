@@ -85,6 +85,7 @@ const store = {
 const esBorrador = ses => !!ses && ses.slug === BORRADOR;
 /* 12 dic: medición. «Registro» (CompleteRegistration en Meta, sign_up en GA4) = la primera vez que alguien arma algo en su regalo,
    una vez por navegador. «Compra» (Purchase / purchase) = cuando Webpay aprueba la activación, con el monto pagado, una vez por regalo.
+   Si se activó con un código de regalo gratis (monto 0) no se manda «Compra»: no es una venta.
    Sin nombre, correo ni teléfono (ver pixel.js y los términos). */
 const px = (fn) => { try { fn(); } catch (e) {} };
 /* pixel.js carga en paralelo: se espera hasta 8 s a que esté listo; la marca de «ya contado» se pone solo al enviar */
@@ -99,7 +100,7 @@ function marcarArmo() {
   });
 }
 function marcarCompra(slug, pago) {
-  if (!slug || slug === PRUEBA || slug === BORRADOR || !pago || !pago.pagado) return;
+  if (!slug || slug === PRUEBA || slug === BORRADOR || !pago || !pago.pagado || !(+pago.monto > 0)) return;
   const k = 'cs_px_compra_' + slug;
   try { if (localStorage.getItem(k)) return; } catch (e) { return; }
   const value = Math.max(0, +pago.monto || 0), id = 'act-' + (Date.parse(pago.at || '') || Date.now());
@@ -1240,7 +1241,8 @@ function Centro({ ses }) {
     setPagando(true); setErrPago('');
     try {
       const j = await api({ accion: 'pago', id: s.id, token: s.token, monto: sigue ? sigue.monto : info.precio && info.precio.monto, codigo: (sigue ? sigue.codigo : codigoOk) || undefined });
-      if (j.simulado) { location.href = location.pathname + '?pago=ok'; return; } /* modo prueba */
+      if (j.simulado) { location.href = location.pathname + '?pago=' + (j.gratis ? 'codigo' : 'ok'); return; } /* modo prueba */
+      if (j.gratis) { location.href = location.pathname + '?pago=codigo'; return; } /* 12 dic: código de regalo gratis, sin Webpay */
       /* 9 dic: sin dirección o sin token el formulario se enviaba a esta misma página y Webpay nunca se abría */
       if (!j.url || !j.token) throw new Error('Webpay no respondió bien. Intenta de nuevo en unos minutos.');
       /* Webpay pide que el navegador envíe token_ws por POST a su dirección: un formulario oculto */
@@ -1297,10 +1299,10 @@ function Centro({ ses }) {
         <motion.p className="mano inicio-hola" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>Hola{info.de ? ', ' + info.de : ''}</motion.p>
         <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.05 } }}>El regalo para <span className="nom">{info.para || 'quien quieres'}</span>{info.pago && info.pago.pagado && <span className="chip-activo">✓ Activado</span>}</motion.h1>
         <AnimatePresence>{pagoMsg && (
-          <motion.div className={'pago-aviso ' + (pagoMsg === 'ok' ? 'ok' : 'mal')} initial={{ opacity: 0, y: -10, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10 }} role="status">
-            <span aria-hidden="true">{pagoMsg === 'ok' ? '🎉' : pagoMsg === 'anulado' ? '↩️' : '⚠️'}</span>
-            <div><b>{pagoMsg === 'ok' ? '¡Pago recibido! El regalo está activo' : pagoMsg === 'rechazado' ? 'El pago fue rechazado' : pagoMsg === 'anulado' ? 'Cancelaste el pago' : 'No pudimos confirmar el pago'}</b>
-              <small>{pagoMsg === 'ok' ? `Ya puedes enviárselo a ${info.para || 'quien recibe'}: en Armar regalo, la última lámina tiene el link, el QR y WhatsApp.` : pagoMsg === 'rechazado' ? 'Tu banco no lo aprobó. Puedes intentar con otra tarjeta.' : pagoMsg === 'anulado' ? 'No se cobró nada. Puedes activarlo cuando quieras.' : 'Si se te descontó el dinero, escríbenos a contacto@consignificado.cl y lo revisamos.'}</small></div>
+          <motion.div className={'pago-aviso ' + (pagoMsg === 'ok' || pagoMsg === 'codigo' ? 'ok' : 'mal')} initial={{ opacity: 0, y: -10, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10 }} role="status">
+            <span aria-hidden="true">{pagoMsg === 'ok' || pagoMsg === 'codigo' ? '🎉' : pagoMsg === 'anulado' ? '↩️' : '⚠️'}</span>
+            <div><b>{pagoMsg === 'ok' ? '¡Pago recibido! El regalo está activo' : pagoMsg === 'codigo' ? '¡Listo! Tu código activó el regalo' : pagoMsg === 'rechazado' ? 'El pago fue rechazado' : pagoMsg === 'anulado' ? 'Cancelaste el pago' : 'No pudimos confirmar el pago'}</b>
+              <small>{pagoMsg === 'ok' || pagoMsg === 'codigo' ? `Ya puedes enviárselo a ${info.para || 'quien recibe'}: en Armar regalo, la última lámina tiene el link, el QR y WhatsApp.` : pagoMsg === 'rechazado' ? 'Tu banco no lo aprobó. Puedes intentar con otra tarjeta.' : pagoMsg === 'anulado' ? 'No se cobró nada. Puedes activarlo cuando quieras.' : 'Si se te descontó el dinero, escríbenos a contacto@consignificado.cl y lo revisamos.'}</small></div>
             <button className="pago-x" onClick={() => setPagoMsg(null)} aria-label="Cerrar">✕</button>
           </motion.div>)}</AnimatePresence>
         {info.pago && info.pago.necesita && info.precio && (
@@ -1323,9 +1325,11 @@ function Centro({ ses }) {
                   <button type="submit" disabled={!codigo.trim()}>Aplicar</button>
                 </form>}
             {msgCodigo && <p className="pago-err">{msgCodigo}</p>}
-            <button className="pago-btn" onClick={() => pagar()} disabled={pagando}>{pagando ? 'Abriendo Webpay…' : <>Activar con <span className="webpay">Webpay</span></>}</button>
+            {info.precio.monto === 0
+              ? <button className="pago-btn" onClick={() => pagar()} disabled={pagando}>{pagando ? 'Activando…' : 'Activar gratis'}</button>
+              : <button className="pago-btn" onClick={() => pagar()} disabled={pagando}>{pagando ? 'Abriendo Webpay…' : <>Activar con <span className="webpay">Webpay</span></>}</button>}
             {errPago && <p className="pago-err">{errPago}</p>}
-            <p className="pago-pie"><Ico n="candado" t={16} />Pago seguro con Transbank: tarjeta de débito, crédito o prepago.</p>
+            {info.precio.monto !== 0 && <p className="pago-pie"><Ico n="candado" t={16} />Pago seguro con Transbank: tarjeta de débito, crédito o prepago.</p>}
           </motion.section>)}
         {esBorrador(ses) && <div className="borrador-aviso"><span aria-hidden="true">📱</span><div><b>Tu regalo está guardado solo en este celular</b><small>Guárdalo con tu correo para no perderlo y seguir desde otro celular. También te lo pedimos al activarlo.</small></div><button className="boton chico claro" onClick={() => setCuenta(true)}>Guardar mi avance</button></div>}
         {info.gadget && <EnvioCaja ses={ses} info={info} setInfo={setInfo} />}

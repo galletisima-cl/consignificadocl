@@ -143,7 +143,7 @@ async function atender(url, opt, M) {
       e.datos._prefieres = lista; escribir(e); return resp({ lista });
     }
     case 'envio': { const v = b.envio || {}; if (!v.nombre || !v.region || !v.comuna || !v.calle || !v.numero) return resp({ error: 'Completa la dirección' }, 400); e.envio = Object.assign({}, v, { at: new Date().toISOString() }); escribir(e); return resp({ envio: e.envio }); }
-    case 'pago': { if (M.borrador) return resp({ error: 'Para activarlo, primero guarda tu regalo con tu correo.', borrador: true }, 409); if (b.codigo) { const r = await fetchReal('/api/regalo?precio=1&codigo=' + encodeURIComponent(b.codigo)); if (!r.ok) return resp({ error: 'Ese código de descuento no existe o ya venció.' }, 404); } e.pagado = true; escribir(e); return resp({ simulado: true }); }
+    case 'pago': { if (M.borrador) return resp({ error: 'Para activarlo, primero guarda tu regalo con tu correo.', borrador: true }, 409); let gratis = false; if (b.codigo) { const r = await fetchReal('/api/regalo?precio=1&codigo=' + encodeURIComponent(b.codigo)); const j = await r.json().catch(() => ({})); if (!r.ok) return resp({ error: j.error || 'Ese código de descuento no existe o ya venció.' }, 404); gratis = j.monto === 0; } e.pagado = true; escribir(e); return resp({ simulado: true, gratis }); } /* 12 dic: un código gratis no se gasta en el modo prueba */
     default: return resp({ ok: true });
   }
 }
