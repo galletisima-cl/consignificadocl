@@ -8,7 +8,7 @@
 <script>document.addEventListener("gesturestart",function(e){e.preventDefault()},{passive:false})</script>
 <title>ConSignificado.cl · Un regalo que se abre con un toque</title>
 <meta name="description" content="Arma un regalo digital con fotos, una carta, su canción y juegos para los dos. Compártelo con un código QR o una tarjeta. Gratis.">
-<meta name="theme-color" content="#352B36">
+<meta name="theme-color" content="#8F57D6">
 <meta property="og:title" content="ConSignificado.cl · Un regalo que se abre con un toque">
 <meta property="og:description" content="Fotos, una carta, su canción y juegos para los dos, en un regalo que se abre con un código QR o una tarjeta.">
 <meta property="og:image" content="/amor/icono-512.png">
@@ -100,14 +100,14 @@ section.bloque::before{content:"";position:absolute;z-index:-1;pointer-events:no
 /* borde iridiscente que recorre el vidrio de la lámina activa */
 @property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
 .lam::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;opacity:0;transition:opacity 400ms ease;
-  background:conic-gradient(from var(--ang),rgba(255,140,18,0) 0deg,#FFB25C 60deg,rgba(237,233,227,.9) 110deg,#B48CDC 170deg,rgba(255,140,18,0) 230deg,rgba(255,140,18,0) 360deg);
+  background:conic-gradient(from var(--ang),rgba(255,140,18,0) 0deg,#FFB25C 60deg,rgba(237,233,227,.9) 110deg,#B48CF0 170deg,rgba(255,140,18,0) 230deg,rgba(255,140,18,0) 360deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .lam.activa::before{opacity:1;animation:gira 7s linear infinite}
 @keyframes gira{to{--ang:360deg}}
 .lam-escena{position:relative;height:clamp(170px,26vh,220px);border-radius:20px;overflow:hidden;margin-bottom:18px}
 .orbe{position:absolute;border-radius:50%}
 .orbe.o1{width:62%;aspect-ratio:1;left:-8%;top:-22%;background:linear-gradient(140deg,#FFB25C 0%,#FF8C12 100%)}
-.orbe.o2{width:56%;aspect-ratio:1;right:-10%;bottom:-30%;background:linear-gradient(140deg,#8C5CB4 0%,#3A2748 100%)}
+.orbe.o2{width:56%;aspect-ratio:1;right:-10%;bottom:-30%;background:linear-gradient(140deg,#8F57D6 0%,#5B2FA0 100%)}
 .placa{position:absolute;inset:0;border-radius:20px;background:linear-gradient(140deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 100%),var(--grano);border:1px solid rgba(255,255,255,.2);
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .lam-escena img{position:absolute;left:50%;top:50%;width:auto;height:92%;max-width:90%;object-fit:contain;transform:translate(-50%,-50%);filter:drop-shadow(0 16px 16px rgba(0,0,0,.4));will-change:transform}
@@ -157,7 +157,7 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));font-size:14px;co
 :root{--claro:#f7f2ee;--tinta:#2B1B36;--gris:#5A4B63;--acento:#D9731A;--acento-txt:#A8530A}
 body{color:var(--tinta);background:var(--claro)}
 body::before{background:
-  radial-gradient(60vmax 50vmax at -15% -10%,#e4d6ef,transparent 62%),
+  radial-gradient(60vmax 50vmax at -15% -10%,#E6D8FA,transparent 62%),
   radial-gradient(55vmax 50vmax at 110% 30%,#ffdcb8,transparent 62%),
   radial-gradient(60vmax 50vmax at 0% 105%,#e6e2dd,transparent 65%),
   linear-gradient(180deg,#f3ecf2 0%,#f7f2ee 50%,#f4efe9 100%)}
@@ -186,9 +186,9 @@ body::after{opacity:.35;mix-blend-mode:multiply;background-image:url("data:image
 .intro{color:var(--gris)}
 /* láminas: tarjetas blancas de vidrio, como las opciones del inicio */
 .lam{background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.95);box-shadow:0 22px 44px rgba(43,27,54,.12),0 2px 6px rgba(43,27,54,.06),inset 0 1px 0 #fff}
-.lam::before{background:conic-gradient(from var(--ang),rgba(217,115,26,0) 0deg,#FFB25C 60deg,#fff 110deg,#c9a8e6 170deg,rgba(217,115,26,0) 230deg,rgba(217,115,26,0) 360deg)}
+.lam::before{background:conic-gradient(from var(--ang),rgba(217,115,26,0) 0deg,#FFB25C 60deg,#fff 110deg,#C4A2F2 170deg,rgba(217,115,26,0) 230deg,rgba(217,115,26,0) 360deg)}
 .orbe.o1{background:linear-gradient(140deg,#ffd2a3 0%,#ffae5e 100%)}
-.orbe.o2{background:linear-gradient(140deg,#e9dcf3 0%,#c9a8e6 100%)}
+.orbe.o2{background:linear-gradient(140deg,#ECE1FB 0%,#C4A2F2 100%)}
 .placa{background:linear-gradient(140deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,.18) 100%);border-color:rgba(255,255,255,.8)}
 .lam-escena img{filter:drop-shadow(0 14px 14px rgba(43,27,54,.25))}
 .lam-num{color:rgba(43,27,54,.5)}
@@ -230,55 +230,189 @@ footer{color:var(--gris);border-top-color:rgba(43,27,54,.12)}
 .wa-flota.oculto{opacity:0;visibility:hidden;transform:translateY(12px)}
 @media (hover:hover) and (pointer:fine){.wa-flota:hover{transform:translateY(-2px)}}
 @media (prefers-reduced-motion:reduce){.wa-flota::before{animation:none}}
+
+/* ===== 12 dic: portada nueva por secciones (avisos, portada con vitrina, ocasiones, qué trae, cómo se arma, entrega, para quién, precio, preguntas por tema, pie) ===== */
+html{scroll-padding-top:76px}
+/* barra de avisos que se desliza */
+.avisos{background:#2B1B36;color:#EDE9E3;font:700 13.5px/1 Mulish,system-ui,sans-serif;overflow:hidden;white-space:nowrap;padding:10px 0}
+.avisos-pista{display:inline-flex;gap:44px;padding-left:100%;animation:corre 32s linear infinite}
+.avisos-pista span{display:inline-flex;align-items:center;gap:10px}
+.avisos-pista span::before{content:"";width:6px;height:6px;border-radius:50%;background:#F0913F;flex:none}
+@keyframes corre{to{transform:translateX(-100%)}}
+/* barra con el logo, ahora fija arriba al bajar */
+.cab{position:sticky;top:0}
+.cab nav{display:flex;align-items:center;gap:10px}
+.cab nav .btn{min-height:40px;padding:0 16px;font-size:15px;font-weight:800;color:#fff;background:linear-gradient(180deg,#2FB36A,#1E8E50);box-shadow:0 4px 12px rgba(30,142,80,.28);white-space:nowrap}
+.cab nav .btn:hover{background:linear-gradient(180deg,#34C073,#1F9554)}
+.cab nav .btn.crear-nav[hidden],.cab nav .btn.seguir-nav[hidden]{display:none}
+@media (max-width:380px){.cab nav .btn{padding:0 12px;font-size:14px}.cab .marca span{display:none}}
+
+/* portada: texto y vitrina */
+.hero{height:auto;min-height:0;overflow:visible;padding:46px 0 30px}
+.hero::before{display:none}
+.hero-grid{display:grid;gap:34px;align-items:center}
+@media (min-width:900px){.hero-grid{grid-template-columns:1.05fr 1fr;gap:56px}.hero{padding:70px 0 50px}}
+.hero-txt{position:static;padding:0}
+.sello{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.75);border:1px solid rgba(43,27,54,.1);font:700 13.5px/1.2 Mulish,system-ui,sans-serif;color:var(--acento-txt);margin-bottom:18px}
+.hero h1{font-size:clamp(42px,6.4vw,76px);max-width:13ch;margin-bottom:18px;text-shadow:none}
+.bajada{font-size:clamp(17px,1.6vw,19px);color:var(--gris);max-width:44ch;margin-bottom:26px}
+.vitrina{position:relative;aspect-ratio:4/5;max-height:560px;width:100%;border-radius:32px;overflow:hidden;isolation:isolate;
+  background:radial-gradient(70% 60% at 30% 25%,#ffe1c2,transparent 70%),radial-gradient(70% 60% at 80% 85%,#E6D6FA,transparent 70%),#f3e9e0;
+  border:1px solid rgba(255,255,255,.95);box-shadow:0 30px 60px -24px rgba(43,27,54,.35),inset 0 1px 0 #fff}
+@media (min-width:900px){.vitrina{aspect-ratio:1/1.05}}
+.vitrina img{position:absolute;object-fit:contain;filter:drop-shadow(0 18px 18px rgba(43,27,54,.22))}
+.vitrina .v1{width:52%;left:24%;top:16%;animation:flota 6s ease-in-out infinite}
+.vitrina .v2{width:36%;left:-2%;top:56%;animation:flota 7s ease-in-out -2s infinite}
+.vitrina .v3{width:30%;right:2%;top:4%;animation:flota 8s ease-in-out -4s infinite}
+.vitrina .v4{width:34%;right:-2%;top:58%;animation:flota 6.5s ease-in-out -1s infinite}
+.vitrina .v5{width:24%;left:4%;top:6%;animation:flota 7.5s ease-in-out -3s infinite}
+@keyframes flota{50%{transform:translateY(-10px) rotate(-2deg)}}
+.vitrina iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .6s}
+.vitrina iframe.listo{opacity:1}
+.vitrina .rotulo{position:absolute;z-index:3;left:14px;bottom:14px;padding:8px 14px;border-radius:999px;background:rgba(43,27,54,.82);color:#fff;font:700 13px/1.2 Mulish,system-ui,sans-serif;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+
+/* franja de ocasiones */
+.ocasiones{overflow:hidden;white-space:nowrap;padding:18px 0;border-block:1px solid rgba(43,27,54,.1);background:rgba(255,255,255,.45)}
+.ocasiones-pista{display:inline-flex;gap:12px;animation:corre 40s linear infinite;padding-left:100%}
+.ocasiones-pista span{font:700 clamp(18px,2.2vw,24px)/1.2 Arima,Georgia,serif;color:var(--tinta);display:inline-flex;align-items:center;gap:12px}
+.ocasiones-pista span::after{content:"♥";font-size:.7em;color:var(--acento)}
+
+/* cómo se arma: pasos */
+#como{--gx:85%;--gy:50%;--gc:rgba(255,180,110,.32)}
+.pasos{list-style:none;padding:0;margin:34px 0 0;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.pasos li{position:relative;border-radius:24px;padding:22px 20px 22px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.95);box-shadow:0 18px 36px rgba(43,27,54,.1),inset 0 1px 0 #fff}
+.pasos .n{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--tinta);color:#fff;font:800 15px Mulish,sans-serif;margin-bottom:12px}
+.pasos h3{font-size:24px;margin-bottom:6px}
+.pasos p{color:var(--gris);font-size:16px}
+.pasos img{position:absolute;right:12px;top:10px;width:64px;height:64px;object-fit:contain}
+.nota-ok{display:inline-flex;align-items:center;gap:8px;margin-top:22px;font-weight:700;color:var(--acento-txt)}
+.bajo{margin-top:26px}
+
+/* entrega: tres formas */
+#entrega{--gx:12%;--gy:40%;--gc:rgba(200,170,230,.4)}
+.formas{display:grid;gap:14px;margin-top:30px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.forma{display:flex;gap:14px;align-items:flex-start;border-radius:22px;padding:18px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.95);box-shadow:0 14px 30px rgba(43,27,54,.08),inset 0 1px 0 #fff}
+.forma svg{flex:none;width:44px;height:44px;padding:10px;border-radius:14px;background:rgba(217,115,26,.12);color:var(--acento-txt)}
+.forma b{display:block;font-size:17px;margin-bottom:2px}
+.forma span{color:var(--gris);font-size:15.5px}
+.sub-h{font-size:clamp(26px,3.4vw,34px);margin-top:56px}
+
+/* precio */
+#precio{--gx:50%;--gy:50%;--gc:rgba(255,180,110,.35)}
+.plan{margin-top:30px;max-width:560px;border-radius:30px;padding:clamp(24px,4vw,36px);background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.95);box-shadow:0 30px 60px -24px rgba(43,27,54,.3),inset 0 1px 0 #fff}
+.plan .etq{display:inline-block;padding:6px 12px;border-radius:999px;background:var(--tinta);color:#fff;font:800 13px/1.2 Mulish,sans-serif}
+.plan h3{font-size:30px;margin:14px 0 4px}
+.monto{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:10px 0 2px}
+.monto s{color:var(--gris);font-size:20px}
+.monto strong{font:700 clamp(46px,7vw,60px)/1 Arima,Georgia,serif;color:var(--acento-txt)}
+.unico{color:var(--gris);font-size:15px}
+.plan .incluye{margin:20px 0 24px;font-size:16px}
+.plan .btn{width:100%}
+.garantias{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));max-width:820px}
+.garantias li{display:flex;gap:10px;align-items:center;font-weight:700;font-size:15.5px}
+.garantias li::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;background:var(--acento) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/13px no-repeat}
+
+/* preguntas por tema + recuadro de ayuda */
+.faq-grid{display:grid;gap:30px;margin-top:30px}
+@media (min-width:980px){.faq-grid{grid-template-columns:300px 1fr;align-items:start}.ayuda{position:sticky;top:90px}}
+.ayuda{border-radius:24px;padding:22px;background:var(--tinta);color:#EDE9E3}
+.ayuda b{display:block;font:700 22px/1.2 Arima,Georgia,serif;color:#fff;margin-bottom:8px}
+.ayuda p{color:#d8d0dc;font-size:15.5px;margin-bottom:16px}
+.ayuda .btn{width:100%;background:linear-gradient(160deg,#3be07a,#1faa52);color:#fff;box-shadow:none;border:0}
+.tema h3{font-size:22px;margin:0 0 12px}
+.tema+.tema{margin-top:26px}
+.tema .faq{margin-top:0}
+
+/* pie con columnas */
+.pie{display:grid;gap:26px;padding:40px 0 calc(30px + env(safe-area-inset-bottom));border-top:1px solid rgba(43,27,54,.12);color:var(--gris);font-size:15px}
+@media (min-width:760px){.pie{grid-template-columns:1.4fr 1fr 1fr 1fr}}
+.pie b{display:block;color:var(--tinta);margin-bottom:8px;font-size:15px}
+.pie a{display:block;text-decoration:none;padding:3px 0}
+.pie a:hover{color:var(--acento-txt)}
+.pie .marca{color:var(--tinta);font-size:22px;margin-bottom:8px}
+.pie .marca em{color:var(--acento)}
+.pie .marca span{color:var(--tinta)}
+.copy{grid-column:1/-1;font-size:13.5px;padding-top:14px;border-top:1px solid rgba(43,27,54,.08)}
+
+@media (prefers-reduced-motion:reduce){
+  .avisos-pista,.ocasiones-pista{animation:none;padding-left:20px}
+  .vitrina img{animation:none}
+}
+
+/* aparecer al bajar: solo si el script lo activó, para que sin JS todo se vea */
+.js-aparece .aparece{opacity:0;transform:translateY(28px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--d,0) * 90ms)}
+.js-aparece .aparece.visto{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.js-aparece .aparece{opacity:1;transform:none;transition:none}}
+
+/* ===== morado eléctrico y botones con borde inferior que se hunden al tocarlos ===== */
+:root{--morado:#8F57D6;--morado-borde:#6C3DB0;--morado-hover:#8451CC;--morado-osc:#5B2FA0}
+.cab{background:linear-gradient(100deg,#7C47C8 0%,#8F57D6 100%);border-bottom-color:rgba(255,255,255,.14);box-shadow:0 8px 24px -14px rgba(91,47,160,.6)}
+.avisos{background:var(--morado-osc)}
+.ayuda{background:var(--morado)}
+.ayuda p{color:#F1E9FC}
+.btn{transition:transform 120ms ease,box-shadow 120ms ease,background-color 160ms ease}
+.btn::after{display:none}
+.btn.pri{background:var(--morado);color:#fff;border:0;box-shadow:0 4px 0 var(--morado-borde)}
+.btn.pri:hover{background:var(--morado-hover);box-shadow:0 4px 0 var(--morado-borde)}
+.btn.sec{background:#fff;border:1px solid #E2D6F5;color:var(--tinta);box-shadow:0 4px 0 #D9C9F2}
+.btn.sec:hover{background:#FBF8FF;box-shadow:0 4px 0 #D9C9F2}
+.cab nav .btn,.cab nav .btn:hover{background:#22A85C;box-shadow:0 4px 0 #157A40}
+.cab nav .btn:hover{background:#1F9E56}
+.ayuda .btn,.ayuda .btn:hover{background:#22A85C;box-shadow:0 4px 0 #157A40}
+.btn:active,.btn.pri:active,.btn.sec:active,.cab nav .btn:active,.ayuda .btn:active{transform:translateY(3px)}
+.btn.pri:active{box-shadow:0 1px 0 var(--morado-borde)}
+.btn.sec:active{box-shadow:0 1px 0 #D9C9F2}
+.cab nav .btn:active,.ayuda .btn:active{box-shadow:0 1px 0 #157A40}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+.cab .marca em{color:#FFC27A}
 </style>
 <script src="/pixel.js" async></script>
 </head>
 <body>
+<div class="avisos" role="region" aria-label="Avisos">
+  <div class="avisos-pista"><span>Regalo de Navidad que llega al instante, sin despacho</span><span>Lo armas desde el celular, a tu ritmo</span><span>Se entrega con un link, un código QR o una tarjeta</span><span>Se abre sin descargar ninguna aplicación</span></div>
+</div>
+<div class="cab">
+  <a class="marca" href="/"><img src="/amor/logo-regalo.svg" alt="" width="34" height="34"><span>Con<em>Significado</em>.cl</span></a>
+  <nav aria-label="Principal">
+    <a class="btn seguir-nav" href="/amor/crear/">Seguir mi regalo</a>
+    <a class="btn crear-nav" href="/amor/crear/?nuevo=1" hidden>Crear</a>
+    <script>(function(){var c=document.currentScript.previousElementSibling,s=c.previousElementSibling;try{if(!(localStorage.getItem("amor_ed")||localStorage.getItem("cs-borrador")||localStorage.getItem("cs_px_armo"))){c.hidden=false;s.hidden=true}}catch(e){c.hidden=true;s.hidden=false}})()</script>
+  </nav>
+</div>
+
 <header class="hero" aria-label="Portada">
-  <iframe id="cuarto" title="Un rincón 3D de ejemplo, recorriéndose solo" tabindex="-1" aria-hidden="true" src="/amor/cuarto/?fondo=1"></iframe>
-  <div class="cab">
-    <a class="marca" href="/"><img src="/amor/logo-regalo.svg" alt="" width="34" height="34"><span>Con<em>Significado</em>.cl</span></a>
-    <nav><a href="/amor/crear/">Seguir mi regalo</a></nav>
-  </div>
-  <div class="hero-txt">
-    <h1 class="revela" aria-label="Un regalo que se abre con un toque"><span class="pal" aria-hidden="true" style="--i:0">Un</span> <span class="pal" aria-hidden="true" style="--i:1">regalo</span> <span class="pal" aria-hidden="true" style="--i:2">que</span> <span class="pal" aria-hidden="true" style="--i:3">se</span> <span class="pal" aria-hidden="true" style="--i:4">abre</span> <span class="pal" aria-hidden="true" style="--i:5">con</span> <span class="pal" aria-hidden="true" style="--i:6">un</span> <span class="pal" aria-hidden="true" style="--i:7">toque</span></h1>
-    <div class="acciones">
-      <a class="btn pri" href="/amor/crear/?nuevo=1">Crear mi regalo</a>
-      <a class="btn sec" href="/amor/cuarto/">Abrir un regalo de ejemplo</a>
+  <div class="ancho hero-grid">
+    <div class="hero-txt">
+      <p class="sello">🎄 Oferta de Navidad hasta el 31 de diciembre</p>
+      <h1 class="revela" aria-label="Un regalo que se abre con un toque"><span class="pal" aria-hidden="true" style="--i:0">Un</span> <span class="pal" aria-hidden="true" style="--i:1">regalo</span> <span class="pal" aria-hidden="true" style="--i:2">que</span> <span class="pal" aria-hidden="true" style="--i:3">se</span> <span class="pal" aria-hidden="true" style="--i:4">abre</span> <span class="pal" aria-hidden="true" style="--i:5">con</span> <span class="pal" aria-hidden="true" style="--i:6">un</span> <span class="pal" aria-hidden="true" style="--i:7">toque</span></h1>
+      <p class="bajada">Tus fotos, una carta, su canción y juegos para los dos, guardados en un rincón 3D que se abre desde el celular con un link, un código QR o una tarjeta.</p>
+      <div class="acciones">
+        <a class="btn pri" href="/amor/crear/?nuevo=1">Crear mi regalo Gratis</a>
+        <a class="btn sec" href="/amor/cuarto/">Abrir un regalo de ejemplo</a>
+      </div>
+      <p class="precio-nota">Ármalo gratis y actívalo por <s>$24.990</s> <b>$4.990</b></p>
+      <p class="seguir">¿Ya empezaste tu regalo? <a href="/amor/crear/">Sigue armándolo con tu correo →</a></p>
     </div>
-    <p class="precio-nota">Ármalo gratis y actívalo por <s>$24.990</s> <b>$4.990</b> · 🎄 Oferta de Navidad</p>
-    <p class="seguir">¿Ya empezaste tu regalo? <a href="/amor/crear/">Sigue armándolo con tu correo →</a></p>
+    <div class="vitrina" aria-hidden="true">
+      <img class="v1" src="/amor/crear/estaciones/corazon.webp" alt="">
+      <img class="v2" src="/amor/crear/estaciones/carta.webp" alt="">
+      <img class="v3" src="/amor/crear/estaciones/telescopio.webp" alt="">
+      <img class="v4" src="/amor/crear/estaciones/disco.webp" alt="">
+      <img class="v5" src="/amor/crear/estaciones/cuadro.webp" alt="">
+      <iframe id="cuarto" title="Un rincón 3D de ejemplo, recorriéndose solo" tabindex="-1" data-src="/amor/cuarto/?fondo=1"></iframe>
+      <span class="rotulo">Así se ve un regalo por dentro</span>
+    </div>
   </div>
 </header>
 
-<main>
-<section class="bloque" id="pasos">
-  <div class="ancho"><h2>Así se abre tu regalo</h2></div>
-  <div class="carrusel" role="region" aria-roledescription="carrusel" aria-label="Cómo funciona, en 3 pasos">
-    <div class="pista" tabindex="0">
-      <article class="lam" aria-roledescription="lámina">
-        <div class="lam-escena" aria-hidden="true"><span class="orbe o1"></span><span class="orbe o2"></span><span class="placa"></span><img src="/amor/crear/estaciones/carta.webp" alt="" loading="lazy" decoding="async"></div>
-        <span class="lam-num">01</span>
-        <h3>Le llega tu regalo</h3>
-        <p>Con un link, un código QR o acercando su celular a la tarjeta.</p>
-      </article>
-      <article class="lam" aria-roledescription="lámina">
-        <div class="lam-escena" aria-hidden="true"><span class="orbe o1"></span><span class="orbe o2"></span><span class="placa"></span><img src="/amor/crear/estaciones/corazon.webp" alt="" loading="lazy" decoding="async"></div>
-        <span class="lam-num">02</span>
-        <h3>Rompe el sello</h3>
-        <p>El sobre se abre y aparece todo lo que preparaste para esa persona.</p>
-      </article>
-      <article class="lam" aria-roledescription="lámina">
-        <div class="lam-escena" aria-hidden="true"><span class="orbe o1"></span><span class="orbe o2"></span><span class="placa"></span><img src="/amor/crear/estaciones/consola.webp" alt="" loading="lazy" decoding="async"></div>
-        <span class="lam-num">03</span>
-        <h3>Lo recorre y juegan juntos</h3>
-        <p>Camina por su rincón, abre cada objeto y juegan a ver quién conoce más al otro.</p>
-      </article>
-    </div>
-    <div class="c-nav"><button type="button" class="btn sec redondo" data-atras aria-label="Lámina anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><div class="puntos" role="tablist" aria-label="Elegir lámina"></div><button type="button" class="btn sec redondo" data-sigue aria-label="Lámina siguiente"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div>
-  </div>
-</section>
+<!-- Opiniones de clientes: agregar aquí cuando haya frases reales con permiso (nombre de pila y ocasión). No inventar. -->
 
+<div class="ocasiones" aria-label="Ocasiones para regalarlo">
+  <div class="ocasiones-pista"><span>Para Navidad</span><span>su aniversario</span><span>un cumpleaños</span><span>el Día de la Madre</span><span>un amor a la distancia</span><span>pedir pololeo</span><span>pedir perdón</span><span>o porque sí</span></div>
+</div>
+
+<main>
 <section class="bloque" id="trae">
   <div class="ancho"><h2>Todo lo que quieres decirle, en un solo lugar</h2><p class="intro">Tú eliges qué mostrar. Cada parte se puede encender o apagar.</p></div>
   <div class="carrusel" role="region" aria-roledescription="carrusel" aria-label="Lo que trae el regalo">
@@ -322,6 +456,58 @@ footer{color:var(--gris);border-top-color:rgba(43,27,54,.12)}
     </div>
     <div class="c-nav"><button type="button" class="btn sec redondo" data-atras aria-label="Lámina anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><div class="puntos" role="tablist" aria-label="Elegir lámina"></div><button type="button" class="btn sec redondo" data-sigue aria-label="Lámina siguiente"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div>
   </div>
+  <div class="ancho"><div class="acciones bajo"><a class="btn sec" href="/amor/cuarto/">Abrir un regalo de ejemplo</a></div></div>
+</section>
+
+<section class="bloque" id="como">
+  <div class="ancho">
+    <h2>Lo armas en minutos, sin crear cuenta</h2>
+    <p class="intro">Todo desde el celular y a tu ritmo. Tu avance queda guardado mientras lo preparas.</p>
+    <ol class="pasos">
+      <li><img src="/amor/crear/estaciones/corazon.webp" alt="" loading="lazy"><span class="n">1</span><h3>Elige para quién es</h3><p>Pareja, familia o amistad. Los textos, las ideas y los juegos se ajustan solos.</p></li>
+      <li><img src="/amor/crear/estaciones/cuadro.webp" alt="" loading="lazy"><span class="n">2</span><h3>Llénalo de recuerdos</h3><p>Sube fotos, escribe la carta y elige su canción. Lo que no quieras mostrar, lo apagas.</p></li>
+      <li><img src="/amor/crear/estaciones/tv.webp" alt="" loading="lazy"><span class="n">3</span><h3>Míralo antes de pagar</h3><p>La vista previa es gratis, así que ves exactamente lo que va a abrir.</p></li>
+      <li><img src="/amor/crear/estaciones/carta.webp" alt="" loading="lazy"><span class="n">4</span><h3>Actívalo y entrégalo</h3><p>Pagas una vez con Webpay y queda listo para mandarlo o imprimir su código.</p></li>
+    </ol>
+    <div class="acciones bajo"><a class="btn pri" href="/amor/crear/?nuevo=1">Crear mi regalo</a></div>
+  </div>
+</section>
+
+<section class="bloque" id="entrega">
+  <div class="ancho">
+    <h2>Tú eliges cómo se lo entregas</h2>
+    <p class="intro">Los tres caminos abren el mismo regalo, y quien lo recibe no tiene que descargar nada.</p>
+    <div class="formas">
+      <div class="forma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><div><b>Un link</b><span>Mándalo por WhatsApp, Instagram o correo, cuando tú quieras.</span></div></div>
+      <div class="forma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg><div><b>Un código QR</b><span>Imprímelo en una tarjeta o pégalo en un regalo de verdad.</span></div></div>
+      <div class="forma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M8 10.5a3 3 0 0 1 0 3M11 9a5.5 5.5 0 0 1 0 6M14 7.5a8 8 0 0 1 0 9"/></svg><div><b>Una tarjeta</b><span>Acerca su celular a la tarjeta y el regalo se abre solo.</span></div></div>
+    </div>
+    <h2 class="sub-h">Así lo abre</h2>
+  </div>
+  <div class="carrusel" role="region" aria-roledescription="carrusel" aria-label="Así lo abre, en 3 pasos">
+    <div class="pista" tabindex="0">
+      <article class="lam" aria-roledescription="lámina">
+        <div class="lam-escena" aria-hidden="true"><span class="orbe o1"></span><span class="orbe o2"></span><span class="placa"></span><img src="/amor/crear/estaciones/carta.webp" alt="" loading="lazy" decoding="async"></div>
+        <span class="lam-num">01</span>
+        <h3>Le llega tu regalo</h3>
+        <p>Con un link, un código QR o acercando su celular a la tarjeta.</p>
+      </article>
+      <article class="lam" aria-roledescription="lámina">
+        <div class="lam-escena" aria-hidden="true"><span class="orbe o1"></span><span class="orbe o2"></span><span class="placa"></span><img src="/amor/crear/estaciones/corazon.webp" alt="" loading="lazy" decoding="async"></div>
+        <span class="lam-num">02</span>
+        <h3>Rompe el sello</h3>
+        <p>El sobre se abre y aparece todo lo que preparaste para esa persona.</p>
+      </article>
+      <article class="lam" aria-roledescription="lámina">
+        <div class="lam-escena" aria-hidden="true"><span class="orbe o1"></span><span class="orbe o2"></span><span class="placa"></span><img src="/amor/crear/estaciones/consola.webp" alt="" loading="lazy" decoding="async"></div>
+        <span class="lam-num">03</span>
+        <h3>Lo recorre y juegan juntos</h3>
+        <p>Camina por su rincón, abre cada objeto y juegan a ver quién conoce más al otro.</p>
+      </article>
+    </div>
+    <div class="c-nav"><button type="button" class="btn sec redondo" data-atras aria-label="Lámina anterior"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><div class="puntos" role="tablist" aria-label="Elegir lámina"></div><button type="button" class="btn sec redondo" data-sigue aria-label="Lámina siguiente"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div>
+  </div>
+
 </section>
 
 <section class="bloque" id="para-quien">
@@ -354,19 +540,55 @@ footer{color:var(--gris);border-top-color:rgba(43,27,54,.12)}
   </div>
 </section>
 
+<section class="bloque" id="precio">
+  <div class="ancho">
+    <h2>Un solo pago, sin suscripción</h2>
+    <p class="intro">Lo armas gratis y pagas solo cuando quieres que la otra persona lo pueda abrir.</p>
+    <div class="plan">
+      <span class="etq">🎄 Oferta de Navidad</span>
+      <h3>El regalo completo</h3>
+      <div class="monto"><s>$24.990</s><strong>$4.990</strong></div>
+      <p class="unico">Pago único, con la oferta hasta el 31 de diciembre de 2026</p>
+      <ul class="incluye">
+        <li>Todas las partes: fotos, carta, canción, tu voz, estrellas y juegos</li>
+        <li>Un link y un código QR para entregarlo</li>
+        <li>Lo cambias cuando quieras y se ve en el mismo link</li>
+        <li>No tiene fecha de vencimiento</li>
+      </ul>
+      <a class="btn pri" href="/amor/crear/?nuevo=1">Crear mi regalo</a>
+    </div>
+    <ul class="garantias">
+      <li>Lo armas y lo ves antes de pagar</li>
+      <li>Webpay: débito, crédito o prepago</li>
+      <li>Se puede abrir apenas lo activas</li>
+    </ul>
+  </div>
+</section>
+
 <section class="bloque" id="faq">
-  <div class="ancho"><h2>Preguntas frecuentes</h2><p class="intro">¿Te queda una duda? <a href="https://wa.me/56975265959?text=Hola%2C%20tengo%20una%20duda%20sobre%20ConSignificado.cl" target="_blank" rel="noopener" style="color:var(--acento-txt);font-weight:800">Escríbenos por WhatsApp</a>.</p>
-  <div class="faq">
-    <details><summary>¿Qué es ConSignificado?</summary><div class="resp"><p>Un regalo digital que se abre como un lugar: un cuarto en 3D con tus fotos, una carta, su canción, tu voz, el cielo de una fecha especial y juegos para los dos. Tú lo armas y la otra persona lo recorre desde su celular.</p></div></details>
-    <details><summary>¿Cuánto cuesta?</summary><div class="resp"><p>Armarlo es gratis y puedes revisarlo con la vista previa. Para que quien recibe lo pueda abrir, lo activas con un pago único de <s>$24.990</s> <b>$4.990</b> con la Oferta de Navidad, hasta el 31 de diciembre de 2026. No es una suscripción.</p></div></details>
-    <details><summary>¿Cómo pago?</summary><div class="resp"><p>Con Webpay, usando tarjeta de débito, crédito o prepago. Si necesitas pagar de otra forma, <a href="https://wa.me/56975265959?text=Hola%2C%20tengo%20una%20duda%20sobre%20ConSignificado.cl" target="_blank" rel="noopener">escríbenos por WhatsApp</a>.</p></div></details>
-    <details><summary>¿Cómo le llega el regalo?</summary><div class="resp"><p>Con un link que le mandas por WhatsApp o correo, o con un código QR que puedes imprimir o poner en una tarjeta. Llega al instante y no hay despacho, así que sirve aunque sea a última hora.</p></div></details>
-    <details><summary>¿Funciona en iPhone y Android?</summary><div class="resp"><p>Sí. Se abre en el navegador del celular o del computador, sin descargar ninguna aplicación.</p></div></details>
-    <details><summary>¿Puedo cambiarlo después de enviarlo?</summary><div class="resp"><p>Sí. Entras con tu correo y tu contraseña desde <a href="/amor/crear/">Seguir mi regalo</a>, y lo que cambies se ve en el mismo link.</p></div></details>
-    <details><summary>¿Quién puede verlo?</summary><div class="resp"><p>Solo quien tenga el link o el código. Además, quien lo recibe le puede poner su propia contraseña para que nadie más lo abra.</p></div></details>
-    <details><summary>¿Para quién sirve?</summary><div class="resp"><p>Para tu pareja, tu familia (mamá, papá, hijo o hija) o tus amistades. Al crearlo eliges para quién es, y los textos, las ideas y los juegos se ajustan solos.</p></div></details>
-    <details><summary>¿Cuánto tiempo dura?</summary><div class="resp"><p>No tiene fecha de vencimiento: queda guardado para que lo vuelva a abrir cuando quiera. Tú lo puedes deshabilitar en cualquier momento desde el editor.</p></div></details>
-  </div></div>
+  <div class="ancho">
+    <h2>Lo que todos preguntan antes de regalarlo</h2>
+    <div class="faq-grid">
+      <aside class="ayuda"><b>¿Te queda una duda?</b><p>Escríbenos por WhatsApp y te respondemos por ahí mismo.</p><a class="btn" href="https://wa.me/56975265959?text=Hola%2C%20tengo%20una%20duda%20sobre%20ConSignificado.cl" target="_blank" rel="noopener">Escribir por WhatsApp</a></aside>
+      <div>
+        <div class="tema"><h3>El regalo</h3><div class="faq">
+          <details><summary>¿Qué es ConSignificado?</summary><div class="resp"><p>Un regalo digital que se abre como un lugar: un cuarto en 3D con tus fotos, una carta, su canción, tu voz, el cielo de una fecha especial y juegos para los dos. Tú lo armas y la otra persona lo recorre desde su celular.</p></div></details>
+          <details><summary>¿Para quién sirve?</summary><div class="resp"><p>Para tu pareja, tu familia (mamá, papá, hijo o hija) o tus amistades. Al crearlo eliges para quién es, y los textos, las ideas y los juegos se ajustan solos.</p></div></details>
+        </div></div>
+        <div class="tema"><h3>Entrega y acceso</h3><div class="faq">
+          <details><summary>¿Cómo le llega el regalo?</summary><div class="resp"><p>Con un link que le mandas por WhatsApp o correo, o con un código QR que puedes imprimir o poner en una tarjeta. Llega al instante y no hay despacho, así que sirve aunque sea a última hora.</p></div></details>
+          <details><summary>¿Funciona en iPhone y Android?</summary><div class="resp"><p>Sí. Se abre en el navegador del celular o del computador, sin descargar ninguna aplicación.</p></div></details>
+          <details><summary>¿Quién puede verlo?</summary><div class="resp"><p>Solo quien tenga el link o el código. Además, quien lo recibe le puede poner su propia contraseña para que nadie más lo abra.</p></div></details>
+          <details><summary>¿Puedo cambiarlo después de enviarlo?</summary><div class="resp"><p>Sí. Entras con tu correo y tu contraseña desde <a href="/amor/crear/">Seguir mi regalo</a>, y lo que cambies se ve en el mismo link.</p></div></details>
+          <details><summary>¿Cuánto tiempo dura?</summary><div class="resp"><p>No tiene fecha de vencimiento: queda guardado para que lo vuelva a abrir cuando quiera. Tú lo puedes deshabilitar en cualquier momento desde el editor.</p></div></details>
+        </div></div>
+        <div class="tema"><h3>Pago</h3><div class="faq">
+          <details><summary>¿Cuánto cuesta?</summary><div class="resp"><p>Armarlo es gratis y puedes revisarlo con la vista previa. Para que quien recibe lo pueda abrir, lo activas con un pago único de <s>$24.990</s> <b>$4.990</b> con la Oferta de Navidad, hasta el 31 de diciembre de 2026. No es una suscripción.</p></div></details>
+          <details><summary>¿Cómo pago?</summary><div class="resp"><p>Con Webpay, usando tarjeta de débito, crédito o prepago. Si necesitas pagar de otra forma, <a href="https://wa.me/56975265959?text=Hola%2C%20tengo%20una%20duda%20sobre%20ConSignificado.cl" target="_blank" rel="noopener">escríbenos por WhatsApp</a>.</p></div></details>
+        </div></div>
+      </div>
+    </div>
+  </div>
 </section>
 
 <div class="ancho">
@@ -392,17 +614,37 @@ footer{color:var(--gris);border-top-color:rgba(43,27,54,.12)}
     </div>
   </section>
 
-  <footer>
-    <span>© 2026 ConSignificado.cl</span>
-    <span><a href="/amor/terminos.html">Términos y privacidad</a> &nbsp; <a href="mailto:contacto@consignificado.cl">contacto@consignificado.cl</a></span>
+  <footer class="pie">
+    <div><a class="marca" href="/"><span>Con<em>Significado</em>.cl</span></a><p>Regalos digitales con fotos, cartas, canciones y juegos, para abrir desde el celular.</p></div>
+    <div><b>El regalo</b><a href="/amor/crear/?nuevo=1">Crear mi regalo</a><a href="/amor/crear/">Seguir mi regalo</a><a href="/amor/cuarto/">Regalo de ejemplo</a></div>
+    <div><b>Ayuda</b><a href="#faq">Preguntas frecuentes</a><a href="https://wa.me/56975265959?text=Hola%2C%20tengo%20una%20duda%20sobre%20ConSignificado.cl" target="_blank" rel="noopener">WhatsApp</a><a href="mailto:contacto@consignificado.cl">contacto@consignificado.cl</a></div>
+    <div><b>Legal</b><a href="/amor/terminos.html">Términos y privacidad</a></div>
+    <p class="copy">© 2026 ConSignificado.cl</p>
   </footer>
 </div>
+<script>
+(function(){
+  if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var sel=['.bloque h2','.bloque .intro','.carrusel','.pasos > li','.formas > *','.plan','.faq-grid .ayuda','.faq-grid .tema','.cierre > *','.pie > *','.ocasiones'];
+  var els=[];
+  sel.forEach(function(s){document.querySelectorAll(s).forEach(function(el){if(els.indexOf(el)<0)els.push(el)})});
+  els.forEach(function(el){
+    el.classList.add('aparece');
+    var p=el.parentElement,hermanos=p?Array.prototype.filter.call(p.children,function(c){return els.indexOf(c)>-1}):[];
+    var i=hermanos.indexOf(el); if(i>0)el.style.setProperty('--d',Math.min(i,4));
+  });
+  document.documentElement.classList.add('js-aparece');
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('visto');io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px',threshold:.12});
+  els.forEach(function(el){io.observe(el)});
+})();
+</script>
 </main>
 <script>
 const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
-/* El cuarto del fondo se apaga cuando la primera pantalla sale de vista (ahorra batería) y vuelve al regresar */
-const cuarto=document.getElementById('cuarto'),src=cuarto.getAttribute('src');
-new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){if(cuarto.dataset.off){cuarto.src=src;delete cuarto.dataset.off}}else{cuarto.dataset.off='1';cuarto.src='about:blank'}}),{rootMargin:'200px'}).observe(cuarto.parentElement);
+/* La vitrina muestra las ilustraciones; el cuarto 3D se carga encima solo en consignificado.cl, cuando la portada está a la vista, y se apaga al salir (ahorra batería) */
+const cuarto=document.getElementById('cuarto'),src=cuarto.dataset.src,enSitio=/(^|\.)consignificado\.cl$|^localhost$|^127\./.test(location.hostname);
+cuarto.addEventListener('load',()=>{if(cuarto.src.indexOf('/amor/cuarto/')>-1)setTimeout(()=>cuarto.classList.add('listo'),900)});
+if(enSitio&&!quieto)new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){if(!cuarto.src||cuarto.dataset.off){cuarto.src=src;delete cuarto.dataset.off}}else if(cuarto.src){cuarto.dataset.off='1';cuarto.classList.remove('listo');cuarto.src='about:blank'}}),{rootMargin:'200px'}).observe(cuarto.parentElement);
 
 /* Días juntos de ejemplo */
 document.getElementById('dias').textContent=Math.floor((Date.now()-new Date('2023-02-14'))/864e5).toLocaleString('es-CL');

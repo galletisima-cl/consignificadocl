@@ -21,7 +21,7 @@ function recuperar(enlace, minutos) {
   const html = `<!doctype html><html lang="es"><body style="margin:0;background:#f7f2ee;padding:28px 14px;font-family:Mulish,Helvetica,Arial,sans-serif;color:#2B1B36">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:460px;background:#ffffff;border-radius:22px;border:1px solid #eadfd6">
-<tr><td style="background:#2B1B36;border-radius:22px 22px 0 0;padding:18px 24px;font-family:Arima,Georgia,serif;font-size:20px;font-weight:700;color:#f7f2ee">Con<span style="color:#D9731A">Significado</span>.cl</td></tr>
+<tr><td style="background:#8F57D6;border-radius:22px 22px 0 0;padding:18px 24px;font-family:Arima,Georgia,serif;font-size:20px;font-weight:700;color:#f7f2ee">Con<span style="color:#FFC27A">Significado</span>.cl</td></tr>
 <tr><td style="padding:26px 24px 8px">
 <p style="margin:0 0 6px;font-family:Arima,Georgia,serif;font-size:24px;font-weight:700">¿Olvidaste tu contraseña?</p>
 <p style="margin:0 0 20px;font-size:15px;line-height:1.55;color:#5A4B63">No te preocupes, tu regalo sigue intacto. Toca el botón para crear una contraseña nueva y seguir armándolo.</p>
