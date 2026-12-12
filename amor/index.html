@@ -11,7 +11,8 @@ else if(q.get('r')&&/^#(preguntas|prefieres|minijuegos)$/.test(h))location.repla
 <!-- Sin zoom (pedido del usuario, 2 dic): sin pellizco ni doble toque; en iOS Safari, que ignora user-scalable, se bloquea con touch-action y gesturestart -->
 <style>html{touch-action:pan-x pan-y}</style>
 <script>document.addEventListener("gesturestart",function(e){e.preventDefault()},{passive:false})</script>
-<title>Regalo de amor</title>
+<title>Crea tu regalo · ConSignificado.cl</title>
+<script>/* 12 dic: los regalos (?r=) ponen su propio título al cargar; mientras, el de antes */if(/[?&]r=/.test(location.search))document.title='Regalo de amor'</script>
 <meta name="theme-color" content="#b0103a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -549,14 +550,15 @@ body[data-tema=navidad] h1,body[data-tema=navidad] h2{color:#ffe7a8}
 <div class="mesh" aria-hidden="true"></div>
 <div class="hbg" aria-hidden="true"><i data-k=".15"></i><i data-k=".35"></i><i data-k=".6"></i></div>
 <header class="top">
-  <span class="brand" id="marca">Con amor</span>
+  <span class="brand" id="marca"></span>
   <nav class="tabs"><a href="#crear" id="tCrear">Crear regalo</a><a href="#regalo" id="tRegalo">Ver regalo</a></nav>
   <button class="quien hide" id="tPara" type="button">🔒 Proteger</button>
   <button class="quien hide" id="tQuien" type="button">👤 Quien regala</button>
   <div class="quota" id="quotaTop"><span id="estado">Sin guardar</span><span>·</span><span>Espacio</span><span class="bar"><i id="qBar"></i></span><span id="qTxt">0 KB de 15 MB</span></div>
 </header>
 
-<script>if(/[?&]r=/.test(location.search))document.write('<style>#crear,.tabs,#quotaTop{display:none}</style>')</script>
+<!-- 12 dic: el editor antiguo (#crear) ya no se muestra nunca (el registro y los regalos lo esconden, y lo demás va a /amor/crear/): se esconde desde el inicio para que no se alcance a ver al cargar -->
+<style>#crear,.tabs,#quotaTop{display:none}</style>
 <main id="crear" class="wrap">
   <div class="msg" id="aviso"></div>
   <header class="hero hero-ed" id="heroEd">
