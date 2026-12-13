@@ -33,6 +33,17 @@ const DESCUENTOS = [
   { h: "a0876764947490b9d7eff52e544ee74031d5e83add9338276c1e37e038cfaf4f", nombre: "Regalo gratis", tipo: "gratis", unico: true },
   { h: "0e3460eea6013c8a018c32c9ae274d445c9bd0523b3e6711862f5b174a483bb5", nombre: "Regalo gratis", tipo: "gratis", unico: true },
   { h: "5b49d4eb387d8f0a7a61c0f399b08dd8c2b6784b2be5036cd1aae2c86cc38dd4", nombre: "Regalo gratis", tipo: "gratis", unico: true },
+  /* 13 dic: 10 códigos gratis más para seguidores de Instagram, un solo uso cada uno (mismo lote "Códigos gratis") */
+  { h: "34633abcc9d21773e5b173244ca5ad1a92d6b269e67da8330345cfa6444c7906", nombre: "Regalo gratis", tipo: "gratis", unico: true },
+  { h: "dffccd3907f3f2d75f0d648ae325efd257ddfa0e2d02c583af44a7de03adda1e", nombre: "Regalo gratis", tipo: "gratis", unico: true },
+  { h: "6e8315075455cc4c4ffefdfa6484276da4bcf256b69be67b3643b9929c459794", nombre: "Regalo gratis", tipo: "gratis", unico: true },
+  { h: "42b384f18c60cf0dff74bf79903b30cf158cfaa93623c80d911d21a1209bb25b", nombre: "Regalo gratis", tipo: "gratis", unico: true },
+  { h: "2fe2cd2ccdcb8267dc245b03f4c7d07124fef594f0a69799f8ba582100efba20", nombre: "Regalo gratis", tipo: "gratis", unico: true },
+  { h: "212605f6a27803e6416121435b05e9e2259daeb666f629aaa0c53b401bfce838", nombre: "Regalo gratis", tipo: "gratis", unico: true },
+  { h: "b01ae90a083bdf8a5e01eac71341ffcab2d41d4868d2ef0d4a80b762d3c378c3", nombre: "Regalo gratis", tipo: "gratis", unico: true },
+  { h: "3d56f85773cec8272d02e0cfe56582054e3795e19b75559d89b19cc7a2cafb2e", nombre: "Regalo gratis", tipo: "gratis", unico: true },
+  { h: "f7568d5cbe31fbf4597b0b7b0c4b7a12d9b0e0edefbc1e56f08af2bd798b7f9e", nombre: "Regalo gratis", tipo: "gratis", unico: true },
+  { h: "840a412730c09df30b102f7e725b26c1981c2df5b6cfd68f7c4977772475ca00", nombre: "Regalo gratis", tipo: "gratis", unico: true },
 ];
 const huella = c => require("crypto").createHash("sha256").update(String(c || "").trim().toUpperCase()).digest("hex");
 function descuento(codigo, ahora = Date.now()) {
