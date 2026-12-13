@@ -7,6 +7,9 @@
 //   POST {key, op:"habilitar", codigo, off}         → deshabilita (off:true) o vuelve a habilitar el regalo
 //   POST {key, op:"despacho", codigo, estado, empresa?, seguimiento?, url?} → estado del envío del gadget (pendiente, preparando, enviado, entregado, cancelado)
 //   POST {key, op:"quitarClavePara", codigo}        → quita la contraseña que puso quien recibe (si la olvidó)
+//   POST {key, op:"resenas"}                        → reseñas de la portada (tabla amor_resenas); si no existe la tabla: {resenas:[], sinTabla:true}
+//   POST {key, op:"resenaGuardar", id?, nombre, ocasion, texto, estrellas, visible, orden} → crea (sin id) o edita una reseña
+//   POST {key, op:"resenaBorrar", id}               → borra una reseña
 const crypto = require("crypto");
 const W = require("./_webpay");
 const { db, cambiar, ESTADOS_DESPACHO } = require("./regalo").interno;
@@ -111,6 +114,38 @@ module.exports = async (req, res) => {
     if (b.op === "tarjetas") {
       const r = await db("amor_tarjetas?select=codigo,lote,estado,nota,created_at,activada_at,registrada_at&order=created_at.desc&limit=2000");
       res.status(200).json({ tarjetas: r.ok ? r.j || [] : [], error: r.ok ? undefined : "No se pudo leer amor_tarjetas" }); return;
+    }
+
+    /* Reseñas de la portada (tabla amor_resenas, ver supabase/resenas.sql) */
+    if (b.op === "resenas") {
+      const r = await db("amor_resenas?select=id,nombre,ocasion,texto,estrellas,visible,orden,origen,created_at&order=visible.asc,orden.asc,created_at.desc&limit=500");
+      if (!r.ok) { res.status(200).json({ resenas: [], sinTabla: true }); return; }
+      res.status(200).json({ resenas: r.j || [] }); return;
+    }
+
+    if (b.op === "resenaGuardar") {
+      const limpio = (v, n) => String(v || "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, n);
+      const nombre = limpio(b.nombre, 60), texto = limpio(b.texto, 600);
+      if (!nombre || !texto) { res.status(400).json({ error: "Falta el nombre o el texto de la reseña" }); return; }
+      const est = Math.round(+b.estrellas);
+      const fila = { nombre, ocasion: limpio(b.ocasion, 60), texto, estrellas: est >= 1 && est <= 5 ? est : 5,
+        visible: b.visible !== false, orden: Number.isFinite(+b.orden) ? Math.trunc(+b.orden) : 0 };
+      const id = parseInt(b.id, 10);
+      const r = id > 0
+        ? await db("amor_resenas?id=eq." + id, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(fila) })
+        : await db("amor_resenas", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(fila) });
+      if (!r.ok) { res.status(502).json({ error: "No se pudo guardar la reseña" }); return; }
+      const out = Array.isArray(r.j) ? r.j[0] : r.j;
+      if (!out) { res.status(404).json({ error: "No existe esa reseña" }); return; }
+      res.status(200).json({ resena: out }); return;
+    }
+
+    if (b.op === "resenaBorrar") {
+      const id = parseInt(b.id, 10);
+      if (!(id > 0)) { res.status(400).json({ error: "Falta la reseña" }); return; }
+      const r = await db("amor_resenas?id=eq." + id, { method: "DELETE" });
+      if (!r.ok) { res.status(502).json({ error: "No se pudo borrar la reseña" }); return; }
+      res.status(200).json({ ok: true }); return;
     }
 
     if (["activar", "habilitar", "quitarClavePara", "despacho"].includes(b.op)) {

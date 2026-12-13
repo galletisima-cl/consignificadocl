@@ -120,6 +120,19 @@ details.json summary{cursor:pointer;font-weight:800;color:var(--amb-t)}details.j
 .desp-form label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:800;color:var(--mute)}
 .desp-form input,.desp-form select{min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:#fff;min-width:0}
 @media(max-width:700px){.desp-form{grid-template-columns:1fr 1fr}.desp-form .btn{grid-column:1/-1}}
+.res-form{display:grid;grid-template-columns:1fr 1fr 130px 90px;gap:10px;align-items:end}
+.res-form label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:800;color:var(--mute)}
+.res-form input,.res-form select,.res-form textarea{min-height:42px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;min-width:0;outline:none}
+.res-form ::placeholder{color:#b3a9b9;font-weight:400}
+.res-form textarea{min-height:96px;resize:vertical}.res-form .ancho{grid-column:1/-1}
+.res-form .chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink)}.res-form .chk input{min-height:0;width:18px;height:18px}
+.res-form .pie-f{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.res-lista{list-style:none;margin:0;padding:0}.res-lista li{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid #f3eff5}.res-lista li:last-child{border:0}
+.res-lista li.off{opacity:.62}.res-lista .cuerpo-r{flex:1;min-width:0}.res-lista .est{color:#f5a623;letter-spacing:1px}
+.res-lista p{margin:6px 0 0;white-space:pre-wrap;word-break:break-word}.res-lista .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.res-lista .bts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.res-lista .bts button{font-size:12px;font-weight:800;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px}
+.res-lista .bts button.ok{background:var(--ok-s);border-color:#bfe6cd;color:var(--ok)}.res-lista .bts button.del{color:var(--err)}
+@media(max-width:700px){.res-form{grid-template-columns:1fr 1fr}.res-lista li{flex-direction:column}.res-lista .bts{justify-content:flex-start}}
 .precios{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 @media(max-width:1050px){.metricas{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.shell{grid-template-columns:78px 1fr}.side{padding:22px 10px}.side .marca b,.side nav button span,.side .pie span,.side .pie button{display:none}.side nav button{justify-content:center}.side .marca{justify-content:center;margin:0 0 26px}}
 @media(max-width:700px){
@@ -184,7 +197,7 @@ const $ = s => document.querySelector(s);
 const API = '/api/admin';
 let KEY = '';
 try { KEY = sessionStorage.getItem('cs-admin-key') || ''; } catch (e) {}
-let D = null, TARJ = null, vista = 'Resumen';
+let D = null, TARJ = null, RES = null, vista = 'Resumen';
 const F = { q: '', cli: '', tipo: 'todos', plan: 'todos', pago: 'todos', etapa: 'todos' };
 
 const ICON = {
@@ -193,9 +206,10 @@ const ICON = {
   'Envíos': '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
   Pagos: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/>',
   Descuentos: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8" r="1.4"/>',
-  Tarjetas: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M15 10c1 .8 1 3.2 0 4M17.5 8.5c2 1.8 2 5.2 0 7"/>'
+  Tarjetas: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M15 10c1 .8 1 3.2 0 4M17.5 8.5c2 1.8 2 5.2 0 7"/>',
+  'Reseñas': '<path d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>'
 };
-const VISTAS = ['Resumen', 'Clientes', 'Envíos', 'Pagos', 'Descuentos', 'Tarjetas'];
+const VISTAS = ['Resumen', 'Clientes', 'Envíos', 'Pagos', 'Descuentos', 'Tarjetas', 'Reseñas'];
 const ETAPAS = [
   ['por-activar', 'Por activar', 'Lo están armando; falta el pago'],
   ['activo', 'Listo para enviar', 'Activado, quien recibe aún no lo abre'],
@@ -237,7 +251,7 @@ $('#f-login').onsubmit = async e => {
 };
 function salir() { KEY = ''; try { sessionStorage.removeItem('cs-admin-key'); } catch (e) {} $('#shell').classList.add('oculto'); $('#login').classList.remove('oculto'); }
 $('#salir').onclick = salir;
-$('#recargar').onclick = async () => { $('#recargar').disabled = true; try { await cargar(); TARJ = null; pintar(); aviso('Datos actualizados'); } catch (e) { aviso(e.message, 1); } $('#recargar').disabled = false; };
+$('#recargar').onclick = async () => { $('#recargar').disabled = true; try { await cargar(); TARJ = null; RES = null; pintar(); aviso('Datos actualizados'); } catch (e) { aviso(e.message, 1); } $('#recargar').disabled = false; };
 
 async function cargar() { D = await api('clientes'); }
 async function iniciar() {
@@ -258,8 +272,8 @@ function pintar() {
   nav();
   const h = new Date().getHours();
   $('#saludo').textContent = (h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches') + ' · ' + new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
-  $('#titulo').innerHTML = { Resumen: 'Resumen de <span>regalos</span>', Clientes: 'Clientes', 'Envíos': 'Envíos', Pagos: 'Pagos', Descuentos: 'Precios y descuentos', Tarjetas: 'Tarjetas NFC' }[vista];
-  ({ Resumen: vResumen, Clientes: vClientes, 'Envíos': vEnvios, Pagos: vPagos, Descuentos: vDescuentos, Tarjetas: vTarjetas })[vista]();
+  $('#titulo').innerHTML = { Resumen: 'Resumen de <span>regalos</span>', Clientes: 'Clientes', 'Envíos': 'Envíos', Pagos: 'Pagos', Descuentos: 'Precios y descuentos', Tarjetas: 'Tarjetas NFC', 'Reseñas': 'Reseñas de la <span>portada</span>' }[vista];
+  ({ Resumen: vResumen, Clientes: vClientes, 'Envíos': vEnvios, Pagos: vPagos, Descuentos: vDescuentos, Tarjetas: vTarjetas, 'Reseñas': vResenas })[vista]();
 }
 
 /* ---------- Resumen ---------- */
@@ -424,6 +438,56 @@ function vDescuentos() {
 function vTarjetas() {
   $('#vista').innerHTML = `<section class="panel" id="envio-tarjetas"><div class="ptit"><div><h2>Tarjetas NFC</h2><p>Para fabricar códigos, imprimir QR y marcar tarjetas como vendidas usa el panel de tarjetas.</p></div><a class="btn" href="/amor/tarjetas.html" style="display:inline-flex;align-items:center;text-decoration:none">Abrir panel de tarjetas</a></div><div class="vacio">Cargando tarjetas…</div></section>`;
   tarjetasResumen();
+}
+
+/* ---------- Reseñas de la portada (tabla amor_resenas) ---------- */
+let RES_ED = null;
+async function vResenas() {
+  $('#vista').innerHTML = '<div class="panel vacio">Cargando reseñas…</div>';
+  try { if (!RES) RES = await api('resenas'); } catch (e) { $('#vista').innerHTML = '<div class="panel vacio">' + esc(e.message) + '</div>'; return; }
+  if (vista !== 'Reseñas') return;
+  if (RES.sinTabla) {
+    $('#vista').innerHTML = `<section class="panel"><div class="ptit"><div><h2>Falta crear la tabla de reseñas</h2><p>No se pudo leer la tabla <b>amor_resenas</b>.</p></div></div>
+      <p>Abre Supabase → SQL Editor, pega el contenido de <b>supabase/resenas.sql</b> y ejecútalo una vez. Después toca “Actualizar”.</p></section>`;
+    return;
+  }
+  const L = RES.resenas || [], ed = RES_ED ? L.find(r => r.id === RES_ED) : null, v = ed || { nombre: '', ocasion: '', texto: '', estrellas: 5, visible: true, orden: 0 };
+  const pend = L.filter(r => r.origen === 'cliente' && !r.visible).length;
+  const est = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+  $('#vista').innerHTML = `<section class="panel"><div class="ptit"><div><h2>${ed ? 'Editar reseña' : 'Nueva reseña'}</h2><p>Las reseñas marcadas “Mostrar en la portada” aparecen en consignificado.cl, de menor a mayor orden.</p></div>${ed ? '<button class="btn sec" id="r-nueva">Nueva reseña</button>' : ''}</div>
+    <form class="res-form" id="r-form">
+      <label>Nombre<input name="nombre" maxlength="60" required value="${esc(v.nombre)}" placeholder="Camila R."></label>
+      <label>Ocasión<input name="ocasion" maxlength="60" value="${esc(v.ocasion)}" placeholder="Aniversario"></label>
+      <label>Estrellas<select name="estrellas">${[5, 4, 3, 2, 1].map(n => `<option value="${n}"${+v.estrellas === n ? ' selected' : ''}>${est(n)}</option>`).join('')}</select></label>
+      <label>Orden<input name="orden" type="number" step="1" value="${+v.orden || 0}"></label>
+      <label class="ancho">Texto<textarea name="texto" maxlength="600" required placeholder="Lo que contó el cliente">${esc(v.texto)}</textarea></label>
+      <div class="pie-f"><label class="chk"><input type="checkbox" name="visible"${v.visible ? ' checked' : ''}> Mostrar en la portada</label>
+        <button class="btn" style="margin-left:auto">${ed ? 'Guardar cambios' : 'Agregar reseña'}</button>${ed ? '<button type="button" class="btn sec" id="r-cancelar">Cancelar</button>' : ''}</div>
+    </form></section>
+  <section class="panel"><div class="ptit"><div><h2>${L.length} reseña${L.length === 1 ? '' : 's'}</h2><p>${L.filter(r => r.visible).length} en la portada${pend ? ' · ' + pend + ' pendiente' + (pend === 1 ? '' : 's') + ' de aprobar' : ''}</p></div></div>
+    ${L.length ? `<ul class="res-lista">${L.map(r => `<li class="${r.visible ? '' : 'off'}"><div class="cuerpo-r"><strong>${esc(r.nombre)}</strong>${r.ocasion ? ' <small style="color:var(--mute)">· ' + esc(r.ocasion) + '</small>' : ''}
+        <div class="meta"><span class="est">${est(Math.max(1, Math.min(5, +r.estrellas || 5)))}</span>${r.origen === 'cliente' && !r.visible ? '<span class="chip e-por-activar">Pendiente · escrita por un cliente</span>' : r.visible ? '<span class="chip p-si">En la portada</span>' : '<span class="chip p-no">Oculta</span>'}<small style="color:var(--mute)">Orden ${+r.orden || 0} · ${fecha(r.created_at)}</small></div>
+        <p>${esc(r.texto)}</p></div>
+        <div class="bts">${r.origen === 'cliente' && !r.visible ? `<button class="ok" data-r-ver="${r.id}" data-on="1">Aprobar</button>` : `<button data-r-ver="${r.id}" data-on="${r.visible ? 0 : 1}">${r.visible ? 'Ocultar' : 'Mostrar'}</button>`}
+          <button data-r-ed="${r.id}">Editar</button><button class="del" data-r-del="${r.id}">Borrar</button></div></li>`).join('')}</ul>` : '<p class="vacio">Aún no hay reseñas. Agrega la primera arriba.</p>'}</section>`;
+  const recargar = async () => { RES = await api('resenas'); vResenas(); };
+  $('#r-form').onsubmit = async e => {
+    e.preventDefault(); const f = e.target, b = f.querySelector('.btn'); b.disabled = true;
+    const datos = { nombre: f.nombre.value, ocasion: f.ocasion.value, texto: f.texto.value, estrellas: +f.estrellas.value, orden: +f.orden.value || 0, visible: f.visible.checked };
+    if (ed) datos.id = ed.id;
+    try { await api('resenaGuardar', datos); aviso(ed ? 'Reseña guardada' : 'Reseña agregada'); RES_ED = null; await recargar(); } catch (err) { aviso(err.message, 1); b.disabled = false; }
+  };
+  if ($('#r-nueva')) $('#r-nueva').onclick = () => { RES_ED = null; vResenas(); };
+  if ($('#r-cancelar')) $('#r-cancelar').onclick = () => { RES_ED = null; vResenas(); };
+  document.querySelectorAll('[data-r-ed]').forEach(b => b.onclick = () => { RES_ED = +b.dataset.rEd; vResenas(); window.scrollTo(0, 0); });
+  document.querySelectorAll('[data-r-ver]').forEach(b => b.onclick = async () => {
+    const r = L.find(x => x.id === +b.dataset.rVer); if (!r) return; b.disabled = true;
+    try { await api('resenaGuardar', { id: r.id, nombre: r.nombre, ocasion: r.ocasion, texto: r.texto, estrellas: r.estrellas, orden: r.orden, visible: b.dataset.on === '1' }); aviso(b.dataset.on === '1' ? (r.origen === 'cliente' ? 'Reseña aprobada' : 'Reseña visible en la portada') : 'Reseña oculta'); await recargar(); } catch (err) { aviso(err.message, 1); b.disabled = false; }
+  });
+  document.querySelectorAll('[data-r-del]').forEach(b => b.onclick = async () => {
+    const r = L.find(x => x.id === +b.dataset.rDel); if (!r || !confirm('¿Borrar la reseña de ' + r.nombre + '? No se puede deshacer.')) return;
+    try { await api('resenaBorrar', { id: r.id }); aviso('Reseña borrada'); if (RES_ED === r.id) RES_ED = null; await recargar(); } catch (err) { aviso(err.message, 1); }
+  });
 }
 
 /* ---------- Detalle de un cliente ---------- */
