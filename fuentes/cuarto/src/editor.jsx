@@ -99,6 +99,19 @@ function marcarArmo() {
     px(() => window.gtag && window.gtag('event', 'sign_up', { method: 'Armó su regalo' }));
   });
 }
+/* 13 dic: «Pago iniciado» (InitiateCheckout / begin_checkout) = cuando sale hacia Webpay con un monto mayor que 0,
+   una vez por regalo, para que Meta sepa quién llegó a pagar aunque no termine. Sin datos personales. */
+function marcarPagoIniciado(slug, monto) {
+  const value = +monto || 0;
+  if (!slug || slug === PRUEBA || slug === BORRADOR || !(value > 0)) return;
+  const k = 'cs_px_pago_' + slug;
+  try { if (localStorage.getItem(k)) return; } catch (e) { return; }
+  conPixel(() => {
+    if (yaVa(k)) return;
+    px(() => window.fbq && window.fbq('track', 'InitiateCheckout', { value, currency: 'CLP', num_items: 1, content_name: 'Activación del regalo digital' }));
+    px(() => window.gtag && window.gtag('event', 'begin_checkout', { value, currency: 'CLP', items: [{ item_name: 'Activación del regalo digital', price: value, quantity: 1 }] }));
+  });
+}
 function marcarCompra(slug, pago) {
   if (!slug || slug === PRUEBA || slug === BORRADOR || !pago || !pago.pagado || !(+pago.monto > 0)) return;
   const k = 'cs_px_compra_' + slug;
@@ -127,6 +140,8 @@ async function pasarBorrador(f, avisar) {
       pass: f.pass, de: { nombre: f.de, email: f.email, tel: f.telDe }, para: { nombre: f.para, tel: f.telPara }, datos: sinArch });
     paso = { id: j.id, token: j.token, slug: j.slug, mapa: {} };
     try { localStorage.setItem(PASO_LS, JSON.stringify(paso)); } catch (e) {}
+    /* 13 dic: si tocó «Activar» o «Guardar mi avance» sin haber armado nada antes, el registro aún no se había contado */
+    marcarArmo();
   }
   const rutas = Object.keys(b.archivos).filter(r => !paso.mapa[r]);
   let n = Object.keys(b.archivos).length - rutas.length;
@@ -154,17 +169,37 @@ async function pasarBorrador(f, avisar) {
   return ses;
 }
 /* Formulario para guardar el borrador con una cuenta (al activar o al tocar «Guardar mi avance») */
-function GuardarBorrador({ activar, alListo }) {
+/* 13 dic: código de descuento en el registro. Si ya lo agregó en «Activar» (codigoListo), no se pide de nuevo: se muestra agregado.
+   Si lo escribe aquí, se valida en el servidor (GET ?precio=1&codigo=) y queda en este celular (cs_codigo_<slug>, nunca en los datos públicos
+   del regalo) para aplicarlo solo al activar. */
+const CODIGO_LS = slug => 'cs_codigo_' + slug;
+const guardarCodigo = (slug, c) => { try { c ? localStorage.setItem(CODIGO_LS(slug), c) : localStorage.removeItem(CODIGO_LS(slug)); } catch (e) {} };
+const leerCodigo = slug => { try { return localStorage.getItem(CODIGO_LS(slug)) || ''; } catch (e) { return ''; } };
+async function validarCodigo(c) {
+  const r = await fetch(API + '?precio=1&codigo=' + encodeURIComponent(c)); const j = await r.json();
+  if (!r.ok) throw new Error(j.error || 'Código no válido');
+  return j;
+}
+function GuardarBorrador({ activar, alListo, codigoListo }) {
   const [f, setF] = useState({ de: '', email: '', telDe: '', para: '', telPara: '', pass: '', pass2: '', acepto: false });
   const [msg, setMsg] = useState(''), [env, setEnv] = useState(false), [usado, setUsado] = useState(false);
+  const [verCod, setVerCod] = useState(false), [cod, setCod] = useState(''), [codOk, setCodOk] = useState(null), [msgCod, setMsgCod] = useState('');
+  const aplicarCod = async () => { const c = cod.trim(); if (!c) return null; setMsgCod('Revisando…');
+    try { const pr = await validarCodigo(c); const ok = { codigo: c, precio: pr }; setCodOk(ok); setMsgCod(''); return ok; }
+    catch (err) { setCodOk(null); setMsgCod(/fetch|network/i.test(err.message) ? 'No se pudo revisar el código. Revisa tu internet.' : err.message); return false; } };
   useEffect(() => { leerBorrador().then(b => { const d = (b && b.datos) || {}; setF(x => ({ ...x, de: x.de || d.de || '', para: x.para || d.para || '', telPara: x.telPara || d.telPara || '', telDe: x.telDe || d.telDe || '' })); }).catch(() => {}); }, []);
   const c = k => e => setF(x => ({ ...x, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
   const enviar = async e => {
     e.preventDefault(); setMsg(''); setUsado(false);
     if (f.pass !== f.pass2) { setMsg('Las contraseñas no coinciden.'); return; }
     if (!f.acepto) { setMsg('Para seguir, acepta los Términos y la Política de privacidad.'); return; }
+    /* un código escrito y sin aplicar se revisa antes de seguir */
+    let extra = codigoListo ? null : codOk;
+    if (!codigoListo && !codOk && cod.trim()) { extra = await aplicarCod(); if (!extra) return; }
     setEnv(true);
-    try { const ses = await pasarBorrador({ de: f.de.trim(), email: f.email.trim().toLowerCase(), telDe: f.telDe.trim(), para: f.para.trim(), telPara: f.telPara.trim(), pass: f.pass }, setMsg); await alListo(ses); }
+    try { const ses = await pasarBorrador({ de: f.de.trim(), email: f.email.trim().toLowerCase(), telDe: f.telDe.trim(), para: f.para.trim(), telPara: f.telPara.trim(), pass: f.pass }, setMsg);
+      const c = codigoListo || (extra && extra.codigo) || ''; if (c && ses.slug) guardarCodigo(ses.slug, c);
+      await alListo(ses, extra); }
     catch (err) { setMsg(err.message); setUsado(/correo/i.test(err.message) && /regalo/i.test(err.message)); setEnv(false); }
   };
   return (<form className="guardar-borrador" onSubmit={enviar}>
@@ -178,6 +213,15 @@ function GuardarBorrador({ activar, alListo }) {
     <Campo label="Su WhatsApp (opcional)" hint="Para que le mandes el regalo por WhatsApp con un toque. Nosotros no le escribimos."><input value={f.telPara} onChange={c('telPara')} type="tel" inputMode="tel" placeholder="9 1234 5678" /></Campo>
     <Campo label="Contraseña para editar (mínimo 6)"><Clave value={f.pass} onChange={c('pass')} required minLength={6} autoComplete="new-password" /></Campo>
     <Campo label="Repítela"><Clave value={f.pass2} onChange={c('pass2')} required minLength={6} autoComplete="new-password" /></Campo>
+    {codigoListo
+      ? <p className="codigo-listo"><span aria-hidden="true">🏷️</span><span>Código agregado: <b>{codigoListo}</b><small>Ya lo agregaste en Activar. Se aplica al pagar.</small></span></p>
+      : codOk ? <p className="codigo-listo"><span aria-hidden="true">✓</span><span>Código agregado: <b>{codOk.codigo}</b><small>{codOk.precio && codOk.precio.descuento ? codOk.precio.descuento.nombre + (codOk.precio.monto === 0 ? ' · el regalo queda gratis' : ' · queda en $' + codOk.precio.monto.toLocaleString('es-CL')) : 'Se aplica al activar el regalo.'}</small></span>
+          <button type="button" className="enlace" onClick={() => { setCodOk(null); setCod(''); setMsgCod(''); }}>Quitar</button></p>
+      : !verCod ? <button type="button" className="enlace codigo-abrir" onClick={() => setVerCod(true)}>¿Tienes un código de descuento?</button>
+      : <Campo label="Código de descuento (opcional)" hint="Se aplica cuando actives el regalo."><div className="codigo-fila">
+          <input value={cod} onChange={e => { setCod(e.target.value.toUpperCase()); setMsgCod(''); }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); aplicarCod(); } }} placeholder="Escribe tu código" autoCapitalize="characters" autoComplete="off" autoFocus />
+          <button type="button" className="boton chico claro" disabled={!cod.trim()} onClick={aplicarCod}>Aplicar</button></div></Campo>}
+    {msgCod && <p className={msgCod === 'Revisando…' ? 'hint' : 'error'} aria-live="polite">{msgCod}</p>}
     <label className="acepto-borrador"><input type="checkbox" checked={f.acepto} onChange={c('acepto')} required /> <span>Leí y acepto los <a href="/amor/terminos.html" target="_blank" rel="noopener">Términos y la Política de privacidad</a></span></label>
     <button className="boton" disabled={env}>{env ? 'Guardando…' : activar ? 'Guardar y pagar' : 'Guardar mi regalo'}</button>
     {msg && <p className={env ? 'hint' : 'error'} aria-live="polite">{msg}</p>}
@@ -1232,13 +1276,15 @@ function Centro({ ses }) {
     try {
       const r = await fetch(API + '?precio=1&codigo=' + encodeURIComponent(c)); const j = await r.json();
       if (!r.ok) { setMsgCodigo(j.error || 'Código no válido'); setCodigoOk(''); if (j.precio) setInfo(x => ({ ...x, precio: j.precio })); return; }
-      setInfo(x => ({ ...x, precio: j })); setCodigoOk(c); setMsgCodigo('');
+      setInfo(x => ({ ...x, precio: j })); setCodigoOk(c); setMsgCodigo(''); if (info && info.slug && !esBorrador(ses)) guardarCodigo(info.slug, c);
     } catch (err) { setMsgCodigo('No se pudo revisar el código. Revisa tu internet.'); }
   };
-  const quitarCodigo = async () => { setCodigoOk(''); setCodigo(''); setMsgCodigo(''); try { const j = await (await fetch(API + '?precio=1')).json(); setInfo(x => ({ ...x, precio: j })); } catch (e) {} };
+  const quitarCodigo = async () => { if (info && info.slug) guardarCodigo(info.slug, ''); setCodigoOk(''); setCodigo(''); setMsgCodigo(''); try { const j = await (await fetch(API + '?precio=1')).json(); setInfo(x => ({ ...x, precio: j })); } catch (e) {} };
   const pagar = async (s = ses, sigue = null) => {
     if (esBorrador(s)) { setCuenta('activar'); return; } /* sin cuenta: primero los datos, después Webpay */
     setPagando(true); setErrPago('');
+    /* 13 dic: se avisa antes de pedir el pago, así el evento alcanza a salir mientras responde el servidor */
+    marcarPagoIniciado(s.slug || (info && info.slug), sigue ? sigue.monto : info && info.precio && info.precio.monto);
     try {
       const j = await api({ accion: 'pago', id: s.id, token: s.token, monto: sigue ? sigue.monto : info.precio && info.precio.monto, codigo: (sigue ? sigue.codigo : codigoOk) || undefined });
       if (j.simulado) { location.href = location.pathname + '?pago=' + (j.gratis ? 'codigo' : 'ok'); return; } /* modo prueba */
@@ -1267,8 +1313,13 @@ function Centro({ ses }) {
   useEffect(() => {
     if (!info || esBorrador(ses)) return;
     let sigue = null; try { sigue = JSON.parse(sessionStorage.getItem('cs_activar')); sessionStorage.removeItem('cs_activar'); } catch (e) {}
-    if (sigue && info.pago && info.pago.necesita) pagar(ses, sigue);
-  }, [info]);
+    if (sigue && info.pago && info.pago.necesita) { if (sigue.codigo) { setCodigoOk(sigue.codigo); setCodigo(sigue.codigo); } pagar(ses, sigue); return; }
+    /* 13 dic: código que agregó al registrarse: se muestra ya agregado en «Activa el regalo», sin pedirlo de nuevo */
+    const guardado = info.slug && info.pago && info.pago.necesita && !(info.precio && info.precio.descuento) && leerCodigo(info.slug);
+    if (guardado) validarCodigo(guardado).then(pr => { setInfo(x => ({ ...x, precio: pr })); setCodigoOk(guardado); setCodigo(guardado); setMsgCodigo(''); })
+      .catch(err => { if (!/fetch|network/i.test(err.message)) { guardarCodigo(info.slug, ''); setMsgCodigo('El código que agregaste al registrarte ya no sirve: ' + err.message); } });
+    else if (info.slug && info.pago && !info.pago.necesita) guardarCodigo(info.slug, '');
+  }, [info ? info.slug + ':' + !!(info.precio && info.precio.descuento) : '']);
   const activado = !!(info && info.pago && (info.pago.pagado || !info.pago.necesita)), entregado = !!(info && (info.abierto || nuevos > 0));
   const cerrado = !(activado && entregado);
   const abrirVer = v => cerrado ? setAvisoVer(true) : ir(v);
@@ -1368,9 +1419,11 @@ function Centro({ ses }) {
         <motion.div className="hoja-fondo" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.3 } }} exit={{ opacity: 0, transition: { duration: 0.2 } }} onClick={e => { if (e.target === e.currentTarget) setCuenta(false); }}>
           <motion.div className="hoja-cuenta" role="dialog" aria-modal="true" aria-label="Mi cuenta" initial={{ transform: 'translateY(100%)' }} animate={{ transform: 'translateY(0%)', transition: { duration: 0.5, ease: [0.32, 0.72, 0, 1] } }} exit={{ transform: 'translateY(100%)', transition: { duration: 0.25, ease: [0.23, 1, 0.32, 1] } }}>
             <div className="vista-cab"><b>{esBorrador(ses) ? (cuenta === 'activar' ? 'Antes de pagar' : 'Guardar mi avance') : 'Mi cuenta'}</b><button className="boton chico claro" onClick={() => setCuenta(false)}>Cerrar</button></div>
-            {esBorrador(ses) ? <GuardarBorrador activar={cuenta === 'activar'} alListo={() => {
-                /* ya con cuenta: se recarga como regalo normal y, si venía de «Activar», sigue directo a Webpay con el precio que vio */
-                if (cuenta === 'activar') try { sessionStorage.setItem('cs_activar', JSON.stringify({ monto: info.precio && info.precio.monto, codigo: codigoOk || '' })); } catch (e) {}
+            {esBorrador(ses) ? <GuardarBorrador activar={cuenta === 'activar'} codigoListo={codigoOk} alListo={(s2, extra) => {
+                /* ya con cuenta: se recarga como regalo normal y, si venía de «Activar», sigue directo a Webpay con el precio que vio
+                   (o con el del código que escribió en el registro) */
+                const c = codigoOk || (extra && extra.codigo) || '', monto = !codigoOk && extra && extra.precio ? extra.precio.monto : info.precio && info.precio.monto;
+                if (cuenta === 'activar') try { sessionStorage.setItem('cs_activar', JSON.stringify({ monto, codigo: c })); } catch (e) {}
                 location.replace(location.pathname); }} />
               : <Cuenta ses={ses} slug={info.slug} perfil={info.perfil} setPerfil={pf => setInfo(x => ({ ...x, perfil: typeof pf === 'function' ? pf(x.perfil) : pf }))} tx={T({ tipo: info.tipo })} />}
             <p className="pie">¿Dudas? Escríbenos a contacto@consignificado.cl · <a href="/terminos">Términos y privacidad</a></p>
