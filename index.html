@@ -191,6 +191,10 @@ body::after{opacity:.35;mix-blend-mode:multiply;background-image:url("data:image
 .orbe.o2{background:linear-gradient(140deg,#ECE1FB 0%,#C4A2F2 100%)}
 .placa{background:linear-gradient(140deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,.18) 100%);border-color:rgba(255,255,255,.8)}
 .lam-escena img{filter:drop-shadow(0 14px 14px rgba(43,27,54,.25))}
+/* «Todo lo que quieres decirle»: capturas reales de la estación por dentro, recortadas al recuadro de la lámina */
+.lam-escena.por-dentro{background:#2B1B36}
+.lam-escena.por-dentro img.cap{inset:0;left:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover;transform:none!important;filter:none;border-radius:20px}
+.lam-escena.por-dentro::after{content:"";position:absolute;inset:0;border-radius:20px;box-shadow:inset 0 0 0 1px rgba(43,27,54,.1);pointer-events:none}
 .lam-num{color:rgba(43,27,54,.5)}
 .lam p,.incluye{color:var(--gris)}
 .lam .cifra{color:var(--acento)}
@@ -480,31 +484,31 @@ html{scroll-padding-top:76px}
         <p>Hasta 20 fotos, y 10 razones con su foto.</p>
       </article>
       <article class="lam" aria-roledescription="lámina">
-        <div class="lam-escena" aria-hidden="true"><span class="orbe o1"></span><span class="orbe o2"></span><span class="placa"></span><img src="/amor/crear/estaciones/carta.webp" alt="" loading="lazy" decoding="async"></div>
+        <div class="lam-escena por-dentro"><img class="cap" src="/amor/crear/estaciones/por-dentro/carta.webp" alt="La carta abierta dentro del regalo: «Ana: Te armé este rincón…», firmada por Pedro" style="object-position:50% 6%" loading="lazy" decoding="async"></div>
         <span class="lam-num">02</span>
         <h3>Una carta</h3>
         <p>Escríbela tú o parte de una idea según la relación.</p>
       </article>
       <article class="lam" aria-roledescription="lámina">
-        <div class="lam-escena" aria-hidden="true"><span class="orbe o1"></span><span class="orbe o2"></span><span class="placa"></span><img src="/amor/crear/estaciones/disco.webp" alt="" loading="lazy" decoding="async"></div>
+        <div class="lam-escena por-dentro"><img class="cap" src="/amor/crear/estaciones/por-dentro/cancion.webp" alt="El tocadiscos por dentro: la lista «Nuestra lista» con una canción de Spotify" style="object-position:50% 40%" loading="lazy" decoding="async"></div>
         <span class="lam-num">03</span>
         <h3>Su canción y tu voz</h3>
         <p>Un tema de Spotify o YouTube, un video y una nota de voz.</p>
       </article>
       <article class="lam" aria-roledescription="lámina">
-        <div class="lam-escena" aria-hidden="true"><span class="orbe o1"></span><span class="orbe o2"></span><span class="placa"></span><img src="/amor/crear/estaciones/telescopio.webp" alt="" loading="lazy" decoding="async"></div>
+        <div class="lam-escena por-dentro"><img class="cap" src="/amor/crear/estaciones/por-dentro/telescopio.webp" alt="El telescopio por dentro: «El cielo de esa noche», 17 de noviembre de 2024, Santiago" style="object-position:50% 0%" loading="lazy" decoding="async"></div>
         <span class="lam-num">04</span>
         <h3>Mapa de estrellas</h3>
         <p>Cómo estaba el cielo la noche que elijas.</p>
       </article>
       <article class="lam" aria-roledescription="lámina">
-        <div class="lam-escena" aria-hidden="true"><span class="orbe o1"></span><span class="orbe o2"></span><span class="placa"></span><img src="/amor/crear/estaciones/calendario.webp" alt="" loading="lazy" decoding="async"></div>
+        <div class="lam-escena por-dentro"><img class="cap" src="/amor/crear/estaciones/por-dentro/calendario.webp" alt="El cuaderno compartido por dentro: «Nuestro planner» con los próximos panoramas" style="object-position:0% 10%" loading="lazy" decoding="async"></div>
         <span class="lam-num">05</span>
         <h3>Cuaderno compartido</h3>
         <p>Panoramas pendientes o cupones para canjear, que anotan los dos.</p>
       </article>
       <article class="lam" aria-roledescription="lámina">
-        <div class="lam-escena" aria-hidden="true"><span class="orbe o1"></span><span class="orbe o2"></span><span class="placa"></span><img src="/amor/crear/estaciones/consola.webp" alt="" loading="lazy" decoding="async"></div>
+        <div class="lam-escena por-dentro"><img class="cap" src="/amor/crear/estaciones/por-dentro/consola.webp" alt="La consola por dentro: el menú «Juegos para dos» con ¿Qué tanto nos conocemos? y otros juegos" style="object-position:50% 12%" loading="lazy" decoding="async"></div>
         <span class="lam-num">06</span>
         <h3>Juegos para dos</h3>
         <p>¿Qué tanto nos conocemos?, ¿Qué preferirías? y minijuegos con récords.</p>
@@ -748,7 +752,7 @@ document.querySelectorAll('.carrusel').forEach(c=>{
     lams.forEach((l,i)=>{const d=(l.offsetLeft+l.offsetWidth/2-cx)/(l.offsetWidth+16),a=Math.min(1,Math.abs(d));
       if(Math.abs(d)<md){md=Math.abs(d);mejor=i}
       if(!quieto){l.style.transform=`scale(${1-a*.07})`;l.style.opacity=String(1-a*.38);
-        const img=l.querySelector('.lam-escena img');if(img)img.style.transform=`translate(calc(-50% + ${d*-34}px),-50%) rotate(${d*7}deg)`}
+        const img=l.querySelector('.lam-escena img:not(.cap)');if(img)img.style.transform=`translate(calc(-50% + ${d*-34}px),-50%) rotate(${d*7}deg)`}
       l.classList.toggle('cerca',Math.abs(d)<1.2);const en=l.querySelector('a.btn');if(en)en.tabIndex=Math.abs(d)>.5?-1:0});
     if(mejor!==actual){actual=mejor;lams.forEach((l,i)=>l.classList.toggle('activa',i===mejor));bts.forEach((b,i)=>b.setAttribute('aria-selected',String(i===mejor)));atras.disabled=mejor===0;sigue.disabled=mejor===lams.length-1}}
   pista.addEventListener('scroll',()=>{if(!pend)pend=requestAnimationFrame(pintar)},{passive:true});
