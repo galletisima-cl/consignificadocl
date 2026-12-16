@@ -83,8 +83,9 @@ const store = {
   set(v) { try { v ? localStorage.setItem('amor_ed', JSON.stringify(v)) : localStorage.removeItem('amor_ed'); } catch (e) {} },
 };
 const esBorrador = ses => !!ses && ses.slug === BORRADOR;
-/* 12 dic: medición. «Registro» (CompleteRegistration en Meta, sign_up en GA4) = la primera vez que alguien arma algo en su regalo,
-   una vez por navegador. «Compra» (Purchase / purchase) = cuando Webpay aprueba la activación, con el monto pagado, una vez por regalo.
+/* Medición. «Empezó su regalo» (RegaloEmpezado en Meta, regalo_empezado en GA4) = la primera vez que alguien arma algo, una vez por navegador.
+   16 dic: «Registro» (CompleteRegistration / sign_up) = solo cuando guarda con su correo y la cuenta queda creada, una vez por regalo
+   (antes se contaba con el primer cambio del borrador y Meta buscaba curiosos). «Compra» (Purchase / purchase) = cuando Webpay aprueba la activación, con el monto pagado, una vez por regalo.
    Si se activó con un código de regalo gratis (monto 0) no se manda «Compra»: no es una venta.
    Sin nombre, correo ni teléfono (ver pixel.js y los términos). */
 const px = (fn) => { try { fn(); } catch (e) {} };
@@ -95,8 +96,18 @@ function marcarArmo() {
   try { if (localStorage.getItem('cs_px_armo')) return; } catch (e) { return; }
   conPixel(() => {
     if (yaVa('cs_px_armo')) return;
-    px(() => window.fbq && window.fbq('track', 'CompleteRegistration', { content_name: 'Armó su regalo', status: true }));
-    px(() => window.gtag && window.gtag('event', 'sign_up', { method: 'Armó su regalo' }));
+    px(() => window.fbq && window.fbq('trackCustom', 'RegaloEmpezado'));
+    px(() => window.gtag && window.gtag('event', 'regalo_empezado'));
+  });
+}
+function marcarRegistro(slug) {
+  if (!slug || slug === PRUEBA || slug === BORRADOR) return;
+  const k = 'cs_px_registro_' + slug;
+  try { if (localStorage.getItem(k)) return; } catch (e) { return; }
+  conPixel(() => {
+    if (yaVa(k)) return;
+    px(() => window.fbq && window.fbq('track', 'CompleteRegistration', { content_name: 'Guardó su regalo con correo', status: true }));
+    px(() => window.gtag && window.gtag('event', 'sign_up', { method: 'Guardó su regalo con correo' }));
   });
 }
 /* 13 dic: «Pago iniciado» (InitiateCheckout / begin_checkout) = cuando sale hacia Webpay con un monto mayor que 0,
@@ -140,8 +151,8 @@ async function pasarBorrador(f, avisar) {
       pass: f.pass, de: { nombre: f.de, email: f.email, tel: f.telDe }, para: { nombre: f.para, tel: f.telPara }, datos: sinArch });
     paso = { id: j.id, token: j.token, slug: j.slug, mapa: {} };
     try { localStorage.setItem(PASO_LS, JSON.stringify(paso)); } catch (e) {}
-    /* 13 dic: si tocó «Activar» o «Guardar mi avance» sin haber armado nada antes, el registro aún no se había contado */
     marcarArmo();
+    marcarRegistro(j.slug);
   }
   const rutas = Object.keys(b.archivos).filter(r => !paso.mapa[r]);
   let n = Object.keys(b.archivos).length - rutas.length;
