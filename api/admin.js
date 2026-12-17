@@ -30,7 +30,7 @@ function adminOk(k) {
 /* Solo lo que sirve para atender al cliente: nunca hashes de contraseñas ni tokens de Webpay */
 function priv(p) {
   p = p || {};
-  const pagos = (Array.isArray(p.pagos) ? p.pagos : []).map(x => ({ buyOrder: x.buyOrder, monto: x.monto, codigo: x.codigo || "", at: x.at, estado: x.estado }));
+  const pagos = (Array.isArray(p.pagos) ? p.pagos : []).map(x => ({ buyOrder: x.buyOrder, monto: x.monto, codigo: x.codigo || "", at: x.at, estado: x.estado, respuesta: x.respuesta == null ? null : x.respuesta, motivo: x.motivo || "", tipoPago: x.tipoPago || "" }));
   return { email: p.email || "", registrado: p.registrado || null, plan: p.plan || "", terminos: p.terminos || "", off: !!p.off,
     pago: p.pago || null, pagos, paraClave: !!p.passPara, emailPara: p.emailPara || "", envio: p.envio || null, despacho: p.despacho || null };
 }

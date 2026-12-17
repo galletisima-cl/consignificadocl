@@ -17,7 +17,18 @@ module.exports = async (req, res) => {
   try {
     const b = Object.assign({}, req.query || {}, req.method === "POST" ? await leer(req) : {});
     const token = String(b.token_ws || "").trim();
-    if (!token) return ir(res, "anulado");
+    if (!token) {
+      /* 17 dic: se anota que la persona anuló en Webpay (o que se le acabó el tiempo), para distinguirlo de un pago que quedó en el aire */
+      const slugA = String(b.TBK_ID_SESION || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60), orden = String(b.TBK_ORDEN_COMPRA || "").slice(0, 26);
+      if (slugA && orden) await cambiar("slug=eq." + slugA, fila => {
+        const d = (fila && fila.datos) || {}, p = Object.assign({}, d._priv || {}), lista = (Array.isArray(p.pagos) ? p.pagos : []).map(x => Object.assign({}, x));
+        const it = lista.find(x => x.buyOrder === orden && x.estado === "pendiente");
+        if (!it) return { status: 404, j: {} };
+        Object.assign(it, { estado: b.TBK_TOKEN ? "anulado" : "vencido", at2: new Date().toISOString() });
+        return { cambio: { datos: Object.assign({}, d, { _priv: Object.assign(p, { pagos: lista }) }) }, ok: {} };
+      }).catch(e => console.error("Webpay: no se pudo anotar el pago anulado", e));
+      return ir(res, "anulado");
+    }
     const r = await W.confirmar(token);
     const slug = String(r.session_id || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60);
     const aprobado = r.response_code === 0 && r.status === "AUTHORIZED";
@@ -28,7 +39,8 @@ module.exports = async (req, res) => {
       const lista = Array.isArray(p.pagos) ? p.pagos.slice() : [];
       const it = lista.find(x => x.buyOrder === r.buy_order);
       if (!it || it.monto !== r.amount) return { status: 409, j: {} }; // la compra no corresponde a este regalo o el monto no cuadra
-      Object.assign(it, { estado: aprobado ? "pagado" : "rechazado", at2: new Date().toISOString(), codigo: r.authorization_code || "", tarjeta: r.card_detail && r.card_detail.card_number ? "**** " + r.card_detail.card_number : "", tipoPago: r.payment_type_code || "", cuotas: r.installments_number || 0 });
+      /* 17 dic: «codigo» es el código de descuento y ya no se pisa con la autorización; «respuesta» y «motivo» son los de Transbank, para saber por qué se rechazó */
+      Object.assign(it, { estado: aprobado ? "pagado" : "rechazado", at2: new Date().toISOString(), autorizacion: aprobado ? r.authorization_code || "" : "", respuesta: r.response_code == null ? null : r.response_code, motivo: String(r.status || "").slice(0, 40), tarjeta: r.card_detail && r.card_detail.card_number ? "**** " + r.card_detail.card_number : "", tipoPago: r.payment_type_code || "", cuotas: r.installments_number || 0 });
       if (aprobado && !p.pago) p.pago = { at: new Date().toISOString(), monto: r.amount, buyOrder: r.buy_order, descuento: it.codigo || "", codigo: r.authorization_code || "", ambiente: W.MODO };
       p.pagos = lista.slice(-10);
       return { cambio: { datos: Object.assign({}, d, { _priv: p }) }, ok: {} };

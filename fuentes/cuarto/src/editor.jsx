@@ -1,5 +1,5 @@
 import { PAISES, REGIONES_CL, lugarDe } from './lugares.js';
-import { PRUEBA, BORRADOR, BORRADOR_ID, BORRADOR_TOKEN, leerBorrador, borrarBorrador, hayBorrador } from './prueba.js'; /* modo prueba y borrador sin cuenta: viven solo en este navegador */
+import { PRUEBA, BORRADOR, BORRADOR_ID, BORRADOR_TOKEN, leerBorrador, borrarBorrador, hayBorrador, borradorVacio, tieneAlgo } from './prueba.js'; /* modo prueba y borrador sin cuenta: viven solo en este navegador */
 // Editor del regalo (quien regala) en React: /amor/crear/
 // Cada sección es un objeto del cuarto 3D. A la derecha (o en "Vista previa" en el celular) el cuarto real con marca de agua.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -702,7 +702,7 @@ function Editor({ ses, onInicio }) {
       <div className="peso"><span>Espacio del regalo</span><div className="avance-barra"><motion.i animate={{ width: Math.min(100, usado / CUOTA * 100) + '%' }} /></div><span>{fmt(usado)} de 15 MB</span></div>
     </div>,
     compartir: esBorrador(ses)
-      ? <div className="compartir"><div className="pago-falta"><b>Primero guárdalo y actívalo</b><span>Tu regalo está guardado solo en este celular. Para tener su link y su código QR, guárdalo con tu correo y actívalo desde el inicio.</span>{onInicio && <button className="boton chico boton-verde" onClick={onInicio}>Ir a activarlo</button>}</div></div>
+      ? <div className="compartir"><div className="pago-falta"><b>Primero guárdalo y actívalo</b><span>Tu regalo está guardado solo en este celular. Para tener su link y su código QR, guárdalo con tu correo y actívalo desde el inicio.</span>{onInicio && <button className="boton chico boton-verde" onClick={() => onInicio('pagar')}>Ir a activarlo</button>}</div></div>
       : <Compartir slug={slug} D={D} porPagar={!!(pagoEd && pagoEd.necesita)} onInicio={onInicio} />,
   };
   const IMG = { para: 'reloj', carta: 'carta', fotos: 'cuadro', librero: 'librero', disco: 'disco', radio: 'radio', tv: 'tv', cielo: 'telescopio', ventana: 'ventana', corazon: 'corazon' };
@@ -1211,7 +1211,7 @@ function Compartir({ slug, D, porPagar, onInicio }) {
   };
   const texto = (D.tipo === 'amistad' ? '🙌 ' : '❤️ ') + 'Te preparé algo: ' + url;
   return (<div className="compartir">
-    {porPagar && <div className="pago-falta"><b>Falta activarlo</b><span>Si lo envías ahora, {D.para || 'quien recibe'} verá que lo estás preparando. Actívalo desde el inicio para que lo pueda abrir.</span>{onInicio && <button className="boton chico boton-verde" onClick={onInicio}>Ir a activarlo</button>}</div>}
+    {porPagar && <div className="pago-falta"><b>Falta activarlo</b><span>Si lo envías ahora, {D.para || 'quien recibe'} verá que lo estás preparando. Actívalo desde el inicio para que lo pueda abrir.</span>{onInicio && <button className="boton chico boton-verde" onClick={() => onInicio('pagar')}>Ir a activarlo</button>}</div>}
     <div className="qr" dangerouslySetInnerHTML={{ __html: svg }} />
     <div><input readOnly value={url} onFocus={e => e.target.select()} />
       <div className="fila-acc"><button type="button" className="boton chico" onClick={copiar}>Copiar link</button>
@@ -1259,7 +1259,7 @@ const NUEVO = (() => {
   p.delete('nuevo'); try { history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '') + location.hash); } catch (e) {}
   const s = store.get();
   if (s && s.id && s.token && s.slug !== PRUEBA && s.slug !== BORRADOR) return false;
-  const primera = !hayBorrador();
+  const primera = !hayBorrador() || borradorVacio();
   store.set({ id: BORRADOR_ID, token: BORRADOR_TOKEN, slug: BORRADOR });
   if (primera) try { sessionStorage.setItem('amor_bienvenida', 'gratis'); } catch (e) {}
   return true;
@@ -1271,11 +1271,110 @@ function Raiz() {
   return ses && ses.id && ses.token ? <Centro ses={ses} /> : <Entrar />;
 }
 
+/* ---------- 17 dic: inicio corto ----------
+   Quien llega a «Crear mi regalo» parte con tres pasos (para quién es, fotos y carta) y ve al tiro cómo queda.
+   Las demás láminas (canciones, voz, video, juegos…) son opcionales y siguen en el editor completo.
+   Solo para el borrador de este navegador. El paso va en la dirección (#empezar, #empezar-2…) para que el botón atrás del celular funcione. */
+const PASOS_CORTO = 4; /* 3 pasos + cómo queda */
+const pasoDeHash = () => Math.min(PASOS_CORTO, Math.max(1, +(location.hash.match(/^#empezar-(\d)$/) || [])[1] || 1));
+function InicioCorto({ ses, onArmar, onActivar }) {
+  const [D, setD] = useState(null), [precio, setPrecio] = useState(null), [paso, setPaso] = useState(pasoDeHash), [falta, setFalta] = useState(false), [error, setError] = useState(''), [yendo, setYendo] = useState(false);
+  const Dref = useRef(null), guardado = useRef(null), titulo = useRef(null); Dref.current = D;
+  useEffect(() => {
+    try { sessionStorage.removeItem('amor_bienvenida'); } catch (e) {}
+    fetch(API + '?id=' + encodeURIComponent(ses.id) + '&k=' + encodeURIComponent(ses.token)).then(r => r.json()).then(j => {
+      const d = Object.assign({ mensajes: [], fotos: [], qs: [], canciones: [], apagadas: [] }, j.datos); guardado.current = d; setD(d); setPrecio(j.precio || null);
+      if (!(d.para || '').trim() && pasoDeHash() > 1) { history.replaceState(null, '', '#empezar'); setPaso(1); }
+    }).catch(() => setError('No se pudo abrir tu regalo. Recarga la página.'));
+    const h = () => { if (location.hash.startsWith('#empezar')) setPaso(pasoDeHash()); };
+    addEventListener('popstate', h); return () => removeEventListener('popstate', h);
+  }, []);
+  const guardar = async () => {
+    const d = Dref.current; if (!d || d === guardado.current) return true;
+    try { await api({ accion: 'guardar', id: ses.id, token: ses.token, datos: d }); guardado.current = d; setError(''); marcarArmo(); return true; }
+    catch (e) { setError('No se pudo guardar: ' + e.message); return false; }
+  };
+  useEffect(() => { if (!D || D === guardado.current) return; const t = setTimeout(guardar, 900); return () => clearTimeout(t); }, [D]);
+  useEffect(() => { scrollTo(0, 0); if (D && titulo.current) titulo.current.focus({ preventScroll: true }); }, [paso]);
+  const ir = async n => {
+    if (n > 1 && !(Dref.current.para || '').trim()) { setFalta(true); const el = document.getElementById('corto-para'); el && el.focus(); return; }
+    if (!await guardar()) return;
+    history.pushState(null, '', '#empezar-' + n); setPaso(n);
+  };
+  const salir = async fn => { if (yendo) return; setYendo(true); if (await guardar()) fn(); else setYendo(false); };
+  const subir = async (blob, clase, onp, ctl = {}) => {
+    const j = await api({ accion: 'subir', id: ses.id, token: ses.token, tipo: (blob.type || '').split(';')[0], bytes: blob.size, clase });
+    if (ctl.cancelado) throw new Error('cancelado');
+    await fetch(j.subida, { method: 'PUT', body: blob }); onp && onp(1); return j.ruta;
+  };
+  const borrar = (...rutas) => { rutas = rutas.filter(Boolean); if (rutas.length) api({ accion: 'borrar', id: ses.id, token: ses.token, rutas }).catch(() => {}); };
+  if (!D) return error ? <main className="corto-in"><p className="error">{error}</p></main> : <CargaInicio />;
+  const cambiar = (k, v) => setD(d => ({ ...d, [k]: v }));
+  const para = (D.para || '').trim(), nf = (D.fotos || []).length, carta = (D.carta || '').trim();
+  const hay = b => (D.fotos || []).reduce((a, f) => a + (f.peso || 0), 0) + b <= CUOTA;
+  const algo = tieneAlgo(D);
+  const pie = (atras, txt, fn, claro) => <div className="corto-pie">
+    {atras && <button type="button" className="boton claro" onClick={() => history.back()}>Atrás</button>}
+    <button type="button" className={'boton corto-sigue' + (claro ? ' claro' : '')} onClick={fn}>{txt}</button></div>;
+  return (
+    <div className="editor inicio corto">
+      <div className="inicio-fondo" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><span className="grano" /></div>
+      <header className="barra"><Marca /></header>
+      <main className={'corto-in' + (paso === 4 ? ' corto-vista' : '')}>
+        {paso < 4 && <div className="corto-avance" role="progressbar" aria-label="Avance" aria-valuemin="1" aria-valuemax="3" aria-valuenow={paso} aria-valuetext={`Paso ${paso} de 3`}>
+          <span>Paso {paso} de 3</span><div>{[1, 2, 3].map(n => <i key={n} className={n <= paso ? 'on' : ''} />)}</div></div>}
+        {/* cada paso entra con un fundido y un leve desplazamiento hacia arriba (fade + slide) */}
+        <motion.div key={paso} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.32, ease: [0.23, 1, 0.32, 1] } }}>
+          {paso === 1 && <form onSubmit={e => { e.preventDefault(); ir(2); }}>
+            <h1 ref={titulo} tabIndex={-1}>¿Para quién es el regalo?</h1>
+            <div className="tipos">{[['amor', 'amor', 'Pareja'], ['familia', 'casa', 'Familia'], ['amistad', 'amistad', 'Amistad']].map(([k, i, n]) => (
+              <button type="button" key={k} aria-pressed={D.tipo === k} className={'tipo' + (D.tipo === k ? ' on' : '')} onClick={() => setD(d => conTipo(d, k))}><Ico n={i} t={28} />{n}</button>))}</div>
+            {D.tipo === 'familia' && <div className="fila2">
+              <Campo label="Se lo regalas a tu…"><select value={D.rolPara || 'madre'} onChange={e => { const p = e.target.value; setD(d => ({ ...d, rolPara: p, rolDe: HIJOS.includes(p) ? (HIJOS.includes(d.rolDe) ? 'padre' : d.rolDe || 'padre') : (HIJOS.includes(d.rolDe) ? d.rolDe : 'hijo') })); }}>{Object.entries(ROLES).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
+              <Campo label="Y tú eres su…"><select value={D.rolDe || 'hijo'} onChange={e => cambiar('rolDe', e.target.value)}>{Object.entries(ROLES).filter(([k]) => HIJOS.includes(D.rolPara) ? !HIJOS.includes(k) : HIJOS.includes(k)).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
+            </div>}
+            <Campo label="¿Cómo se llama?"><input id="corto-para" value={D.para || ''} maxLength={40} autoComplete="off" aria-invalid={falta && !para} aria-describedby={falta && !para ? 'corto-falta' : undefined} onChange={e => cambiar('para', e.target.value)} placeholder="Su nombre o como le dices" /></Campo>
+            {falta && !para && <p className="error" id="corto-falta" role="alert">Escribe su nombre para seguir.</p>}
+            <Campo label="¿Y tú?"><input value={D.de || ''} maxLength={40} autoComplete="given-name" onChange={e => cambiar('de', e.target.value)} placeholder="Tu nombre, para firmar la carta" /></Campo>
+            {pie(false, 'Seguir con las fotos', () => ir(2))}
+            <p className="corto-nota">Armarlo es gratis y no necesitas cuenta.</p>
+          </form>}
+          {paso === 2 && <>
+            <h1 ref={titulo} tabIndex={-1}>Elige fotos con {para}</h1>
+            <p className="corto-sub">Van en el cuadro de su cuarto. Con 3 a 5 ya se ve lindo, y puedes sumar más después.</p>
+            <Fotos D={D} setD={setD} base="" subir={subir} borrar={borrar} hay={hay} guardar={guardar} />
+            {pie(true, nf ? 'Seguir con la carta' : 'Seguir sin fotos', () => ir(3), !nf)}
+          </>}
+          {paso === 3 && <>
+            <h1 ref={titulo} tabIndex={-1}>Escríbele una carta</h1>
+            <p className="corto-sub">Unas pocas líneas bastan. Si no sabes cómo partir, usa una plantilla y cámbiala.</p>
+            <Plantillas D={D} onUsar={t => cambiar('carta', t)} />
+            <Campo label={'Tu carta para ' + para} hint={(D.carta || '').length.toLocaleString('es-CL') + ' de 5.000 letras'}><textarea rows={9} maxLength={5000} value={D.carta || ''} onChange={e => cambiar('carta', e.target.value)} /></Campo>
+            {pie(true, carta ? 'Ver cómo queda' : 'Seguir sin carta', () => ir(4), !carta)}
+          </>}
+          {paso === 4 && <>
+            <h1 ref={titulo} tabIndex={-1}>{algo ? `Así lo va a abrir ${para}` : `El cuarto de ${para}`}</h1>
+            <p className="corto-sub">{algo ? 'Tócalo y recórrelo. Le puedes sumar canciones, tu voz, un video y juegos.' : 'Todavía está vacío. Agrégale fotos o una carta para que tenga algo tuyo.'}</p>
+            <Vista datos={D} base="" slug={ses.slug} visible />
+            <div className="corto-fin">
+              {algo && <button type="button" className="boton corto-sigue" disabled={yendo} onClick={() => salir(onActivar)}>{precio ? `Activarlo por $${precio.monto.toLocaleString('es-CL')}` : 'Activarlo'}</button>}
+              <button type="button" className={'boton' + (algo ? ' claro' : ' corto-sigue')} disabled={yendo} onClick={() => salir(onArmar)}>{algo ? 'Agregar más cosas' : 'Completar el regalo'}</button>
+              <button type="button" className="enlace" onClick={() => history.back()}>Volver a la carta</button>
+            </div>
+          </>}
+        </motion.div>
+        {error && <p className="error" role="alert">{error}</p>}
+      </main>
+    </div>);
+}
+
 /* ---------- 7 dic: pantalla principal de quien regala: Armar el regalo o Ver respuestas (en una cabina telefónica) ----------
    #armar = el editor, #respuestas = la cabina; sin hash = el inicio. El botón atrás del celular vuelve al inicio (history.pushState) */
-const vistaDeHash = () => location.hash === '#armar' ? 'armar' : location.hash === '#respuestas' ? 'respuestas' : location.hash === '#juegos' ? 'juegos' : 'inicio';
+const vistaDeHash = () => location.hash.startsWith('#empezar') && esBorrador(store.get()) ? 'empezar' : location.hash === '#armar' ? 'armar' : location.hash === '#respuestas' ? 'respuestas' : location.hash === '#juegos' ? 'juegos' : 'inicio';
 function Centro({ ses }) {
-  const [vista, setVista] = useState(() => { const v = vistaDeHash(); if (v !== 'inicio') return v; try { if (sessionStorage.getItem('amor_bienvenida') || new URLSearchParams(location.search).get('editar')) return 'armar'; } catch (e) {} return 'inicio'; });
+  const [vista, setVista] = useState(() => { const v = vistaDeHash(); if (v !== 'inicio') return v; try { if (sessionStorage.getItem('amor_bienvenida') || new URLSearchParams(location.search).get('editar')) { if (!esBorrador(ses)) return 'armar'; history.replaceState(null, '', location.pathname + location.search + '#empezar'); return 'empezar'; } } catch (e) {} return 'inicio'; });
+  /* 17 dic: la caja de pago aparece cuando el regalo ya tiene algo, o si la persona la pide (desde la vista previa, la lámina final o el enlace de abajo) */
+  const [verPago, setVerPago] = useState(false), alPago = useRef(false);
   /* vuelta desde Webpay: /amor/crear/?pago=ok|rechazado|anulado|error */
   const [pagoMsg, setPagoMsg] = useState(() => { const v = new URLSearchParams(location.search).get('pago'); if (v) history.replaceState(null, '', location.pathname + location.hash); return v; });
   const [pagando, setPagando] = useState(false), [errPago, setErrPago] = useState('');
@@ -1316,7 +1415,7 @@ function Centro({ ses }) {
     if (vista !== 'inicio') return;
     fetch(API + '?id=' + encodeURIComponent(ses.id) + '&k=' + encodeURIComponent(ses.token)).then(r => r.json().then(j => ({ ok: r.ok, j }))).then(({ ok, j }) => {
       if (!ok) throw new Error(j.error || 'No se pudo abrir');
-      const d = j.datos || {}; setInfo({ abierto: !!j.abierto, slug: j.slug, de: d.de || '', para: d.para || '', telPara: d.telPara || '', tipo: d.tipo || 'amor', temporada: d.temporada || '', perfil: j.perfil || null, pago: j.pago || null, precio: j.precio || null, gadget: !!j.gadget, envio: j.envio || null, despacho: j.despacho || null });
+      const d = j.datos || {}; setInfo({ abierto: !!j.abierto, slug: j.slug, de: d.de || '', para: d.para || '', telPara: d.telPara || '', tipo: d.tipo || 'amor', temporada: d.temporada || '', perfil: j.perfil || null, conAlgo: tieneAlgo(d), pago: j.pago || null, precio: j.precio || null, gadget: !!j.gadget, envio: j.envio || null, despacho: j.despacho || null });
       api({ accion: 'cabina', op: 'leer', r: j.slug, s: ses.token }).then(c => setNuevos((c.items || []).filter(x => !x.visto).length)).catch(() => {});
     }).catch(() => { store.set(null); location.reload(); });
   }, [vista]);
@@ -1334,8 +1433,13 @@ function Centro({ ses }) {
   const activado = !!(info && info.pago && (info.pago.pagado || !info.pago.necesita)), entregado = !!(info && (info.abierto || nuevos > 0));
   const cerrado = !(activado && entregado);
   const abrirVer = v => cerrado ? setAvisoVer(true) : ir(v);
-  const irActivar = () => { setAvisoVer(false); setTimeout(() => { const c = document.querySelector('.pago-caja'); if (c) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 200); };
-  if (vista === 'armar') return <Editor ses={ses} onInicio={() => ir('inicio')} />;
+  const bajarAlPago = () => setTimeout(() => { const c = document.querySelector('.pago-caja'); if (c) c.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 250);
+  const irActivar = () => { setAvisoVer(false); setVerPago(true); bajarAlPago(); };
+  /* desde la vista previa del inicio corto o la lámina final: vuelve al inicio con la caja de pago a la vista. «directo» abre además los datos para guardar el regalo */
+  const alInicio = modo => { if (modo) { setVerPago(true); alPago.current = modo; } setInfo(null); ir('inicio'); };
+  useEffect(() => { if (vista !== 'inicio' || !info || !alPago.current) return; const m = alPago.current; alPago.current = false; if (m === 'directo' && esBorrador(ses)) setCuenta('activar'); else bajarAlPago(); }, [vista, info]);
+  if (vista === 'empezar') return <InicioCorto ses={ses} onArmar={() => { try { sessionStorage.setItem('amor_lam', '3'); } catch (e) {} ir('armar'); }} onActivar={() => alInicio('directo')} />;
+  if (vista === 'armar') return <Editor ses={ses} onInicio={a => alInicio(a === 'pagar' ? 'ver' : '')} />;
   if (vista === 'respuestas') return info ? (
     <div className="cabina-amb">
       <div className="cabina-marco" aria-hidden="true"><span className="cabina-letrero-g">TELÉFONO</span></div>
@@ -1364,10 +1468,24 @@ function Centro({ ses }) {
           <motion.div className={'pago-aviso ' + (pagoMsg === 'ok' || pagoMsg === 'codigo' ? 'ok' : 'mal')} initial={{ opacity: 0, y: -10, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10 }} role="status">
             <span aria-hidden="true">{pagoMsg === 'ok' || pagoMsg === 'codigo' ? '🎉' : pagoMsg === 'anulado' ? '↩️' : '⚠️'}</span>
             <div><b>{pagoMsg === 'ok' ? '¡Pago recibido! El regalo está activo' : pagoMsg === 'codigo' ? '¡Listo! Tu código activó el regalo' : pagoMsg === 'rechazado' ? 'El pago fue rechazado' : pagoMsg === 'anulado' ? 'Cancelaste el pago' : 'No pudimos confirmar el pago'}</b>
-              <small>{pagoMsg === 'ok' || pagoMsg === 'codigo' ? `Ya puedes enviárselo a ${info.para || 'quien recibe'}: en Armar regalo, la última lámina tiene el link, el QR y WhatsApp.` : pagoMsg === 'rechazado' ? 'Tu banco no lo aprobó. Puedes intentar con otra tarjeta.' : pagoMsg === 'anulado' ? 'No se cobró nada. Puedes activarlo cuando quieras.' : 'Si se te descontó el dinero, escríbenos a contacto@consignificado.cl y lo revisamos.'}</small></div>
+              <small>{pagoMsg === 'ok' || pagoMsg === 'codigo' ? `Ya puedes enviárselo a ${info.para || 'quien recibe'}: entra aquí abajo y, en la última lámina, están el link, el QR y WhatsApp.` : pagoMsg === 'rechazado' ? 'No se cobró nada y tu regalo sigue guardado. Revisa el saldo y que la tarjeta tenga activadas las compras por internet, o prueba con otra.' : pagoMsg === 'anulado' ? 'No se cobró nada y tu regalo sigue guardado. Puedes activarlo cuando quieras.' : 'Si se te descontó el dinero, escríbenos antes de pagar de nuevo y lo revisamos.'}</small>
+              {/* 17 dic: reintentar desde el mismo aviso. Si no se pudo confirmar, no se ofrece reintentar, para no cobrar dos veces */}
+              {pagoMsg !== 'ok' && pagoMsg !== 'codigo' && <div className="pago-acc">
+                {pagoMsg !== 'error' && info.pago && info.pago.necesita && !esBorrador(ses) && <button type="button" className="pago-reintentar" onClick={() => pagar()} disabled={pagando}>{pagando ? 'Abriendo Webpay…' : 'Reintentar el pago'}</button>}
+                <a className="pago-ayuda" target="_blank" rel="noopener" href={'https://wa.me/56975265959?text=' + encodeURIComponent('Hola, tuve un problema al pagar mi regalo en ConSignificado.cl' + (info.slug ? ' (código ' + info.slug + ')' : ''))}>Pedir ayuda por WhatsApp</a></div>}
+              {errPago && pagoMsg !== 'ok' && pagoMsg !== 'codigo' && <small className="pago-err">{errPago}</small>}</div>
             <button className="pago-x" onClick={() => setPagoMsg(null)} aria-label="Cerrar">✕</button>
           </motion.div>)}</AnimatePresence>
-        {info.pago && info.pago.necesita && info.precio && (
+        <div className="inicio-ops">
+          <motion.button className="inicio-op op-armar" onClick={() => { if (esBorrador(ses) && !info.conAlgo) { history.pushState(null, '', location.pathname + location.search + '#empezar'); setVista('empezar'); scrollTo(0, 0); } else ir('armar'); }} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.12, type: 'spring', stiffness: 160, damping: 18 } }} whileTap={{ scale: 0.97 }}>
+            <span className="op-arte op-regalo" aria-hidden="true"><Regalo3D /></span>
+            <span className="op-txt"><b>{activado && info.conAlgo ? 'Editar y enviar el regalo' : info.conAlgo ? 'Seguir armando el regalo' : 'Armar regalo con significado'}</b><small>{info.conAlgo || !esBorrador(ses) ? 'Carta, fotos, canciones, mensajes… cada estación del cuarto.' : 'Parte con su nombre, unas fotos y una carta. Lo demás es opcional.'}</small></span>
+            <span className="op-ir" aria-hidden="true">→</span>
+          </motion.button>
+        </div>
+        {/* 17 dic: con el regalo vacío no se pide pagar; se dice cuánto va a costar y la caja se puede abrir igual */}
+        {info.pago && info.pago.necesita && info.precio && !info.conAlgo && !verPago && <p className="pago-luego">Armarlo es gratis. Cuando esté listo, lo activas por ${info.precio.monto.toLocaleString('es-CL')}. <button type="button" onClick={irActivar}>Activarlo ahora</button></p>}
+        {info.pago && info.pago.necesita && info.precio && (info.conAlgo || verPago) && (
           <motion.section className="pago-caja" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.08, type: 'spring', stiffness: 170, damping: 20 } }}>
             <div className="pago-txt">
               <b>Activa el regalo</b>
@@ -1393,14 +1511,9 @@ function Centro({ ses }) {
             {errPago && <p className="pago-err">{errPago}</p>}
             {info.precio.monto !== 0 && <p className="pago-pie"><Ico n="candado" t={16} />Pago seguro con Transbank: tarjeta de débito, crédito o prepago.</p>}
           </motion.section>)}
-        {esBorrador(ses) && <div className="borrador-aviso"><span aria-hidden="true">📱</span><div><b>Tu regalo está guardado solo en este celular</b><small>Guárdalo con tu correo para no perderlo y seguir desde otro celular. También te lo pedimos al activarlo.</small></div><button className="boton chico claro" onClick={() => setCuenta(true)}>Guardar mi avance</button></div>}
+        {esBorrador(ses) && info.conAlgo && <div className="borrador-aviso"><span aria-hidden="true">📱</span><div><b>Tu regalo está guardado solo en este celular</b><small>Guárdalo con tu correo para no perderlo y seguir desde otro celular. También te lo pedimos al activarlo.</small></div><button className="boton chico claro" onClick={() => setCuenta(true)}>Guardar mi avance</button></div>}
         {info.gadget && <EnvioCaja ses={ses} info={info} setInfo={setInfo} />}
         <div className="inicio-ops">
-          <motion.button className="inicio-op op-armar" onClick={() => ir('armar')} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.12, type: 'spring', stiffness: 160, damping: 18 } }} whileTap={{ scale: 0.97 }}>
-            <span className="op-arte op-regalo" aria-hidden="true"><Regalo3D /></span>
-            <span className="op-txt"><b>Armar regalo con significado</b><small>Carta, fotos, canciones, mensajes… cada estación del cuarto.</small></span>
-            <span className="op-ir" aria-hidden="true">→</span>
-          </motion.button>
           <motion.button className={'inicio-op op-resp' + (cerrado ? ' op-cerrada' : '')} onClick={() => abrirVer('respuestas')} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.2, type: 'spring', stiffness: 160, damping: 18 } }} whileTap={{ scale: 0.97 }}>
             <span className="op-arte op-cabina" aria-hidden="true"><span className="mini-cabina"><i className="mc-letrero">TELÉFONO</i><i className="mc-vidrio" /><i className="mc-tel">📞</i></span></span>
             <span className="op-txt"><b>Ver respuestas</b><small>Las cartas, mensajes de voz y fotos que {info.para || 'quien recibe'} te mandó desde la cabina.</small></span>

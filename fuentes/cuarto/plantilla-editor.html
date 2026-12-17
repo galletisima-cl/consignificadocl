@@ -498,7 +498,7 @@ body.teclado .lam-barra{top:12px}
 /* vista previa en el celular: "Volver a editar" se perdía (blanco sobre crema) + nota de que quien recibe lo ve en pantalla completa */
 .vista-movil{gap:8px}
 .vista-movil .telefono{height:calc(100% - 96px)}
-.vista-cab .boton,.vista-cab .boton.claro,.editor.laminas .vista-cab .boton.claro{background:#8F57D6;color:#fff;border:0;box-shadow:0 4px 14px rgba(43,27,54,.3)}
+.vista-cab .boton,.vista-cab .boton.claro,.editor.laminas .vista-cab .boton.claro{background:#2B1B36;color:#fff;border:0;box-shadow:0 4px 14px rgba(43,27,54,.3)}
 .vista-cab .mano{color:#2B1B36}
 .vista-nota{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;font-size:12.5px;line-height:1.3;color:#5A4B63;text-align:center;max-width:420px}
 .lado .vista-nota{margin:-4px auto 10px}
@@ -658,7 +658,7 @@ body.teclado .lam-barra{top:12px}
 .editor.inicio{--seda:#2B1B36;--acento:#D9731A;--ink:#2B1B36;--mute:#6a5a74;position:relative;min-height:100dvh;background:#f7f2ee!important;color:#2B1B36;overflow:hidden;isolation:isolate}
 .inicio-fondo{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
 .inicio-fondo i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.75;animation:aurora 18s ease-in-out infinite alternate}
-.inicio-fondo .b1{width:70vmax;height:70vmax;left:-25vmax;top:-30vmax;background:#e4d6ef}
+.inicio-fondo .b1{width:70vmax;height:70vmax;left:-25vmax;top:-30vmax;background:#f1dfe0}
 .inicio-fondo .b2{width:60vmax;height:60vmax;right:-28vmax;top:10vh;background:#ffdcb8;animation-delay:-6s;animation-duration:22s}
 .inicio-fondo .b3{width:55vmax;height:55vmax;left:-10vmax;bottom:-30vmax;background:#e6e2dd;animation-delay:-11s}
 @keyframes aurora{50%{transform:translate(6vmax,4vmax) scale(1.08)}100%{transform:translate(-4vmax,8vmax) scale(.95)}}
@@ -865,16 +865,16 @@ body.teclado .lam-barra{top:12px}
 
 /* ===== 8 dic: activar el regalo con Webpay (inicio de quien regala) ===== */
 .chip-activo{display:inline-block;vertical-align:middle;margin-left:10px;padding:4px 10px;border-radius:999px;background:#e3f3e6;color:#1f7a45;font:800 12px Mulish,sans-serif;letter-spacing:.02em}
-.pago-caja{position:relative;display:grid;grid-template-columns:1fr auto;gap:12px 16px;align-items:center;margin:0 0 18px;padding:18px;border-radius:24px;background:linear-gradient(rgba(255,255,255,.78),rgba(255,255,255,.78)) padding-box,linear-gradient(135deg,#FF8C12,#e4d6ef 45%,#ffb15c) border-box;border:2px solid transparent;box-shadow:0 22px 44px rgba(43,27,54,.14);overflow:hidden}
+.pago-caja{position:relative;display:grid;grid-template-columns:1fr auto;gap:12px 16px;align-items:center;margin:0 0 18px;padding:18px;border-radius:24px;background:linear-gradient(rgba(255,255,255,.78),rgba(255,255,255,.78)) padding-box,linear-gradient(135deg,#FF8C12,#f1dfe0 45%,#ffb15c) border-box;border:2px solid transparent;box-shadow:0 22px 44px rgba(43,27,54,.14);overflow:hidden}
 .pago-caja::before{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(255,140,18,.28),transparent 70%);pointer-events:none}
 .pago-txt b{display:block;font:800 19px/1.2 Mulish,sans-serif;color:#2B1B36}
 .pago-txt small{display:block;margin-top:4px;font:500 13px/1.4 Mulish,sans-serif;color:#5A4B63}
 .pago-precio{display:flex;flex-direction:column;align-items:flex-end;text-align:right}
-.pago-oferta{padding:3px 9px;border-radius:999px;background:#8F57D6;color:#ffd9a8;font:800 11px Mulish,sans-serif;white-space:nowrap}
+.pago-oferta{padding:3px 9px;border-radius:999px;background:#2B1B36;color:#ffd9a8;font:800 11px Mulish,sans-serif;white-space:nowrap}
 .pago-precio s{margin-top:6px;font:600 14px Mulish,sans-serif;color:#8a7a92}
 .pago-precio strong{font:800 32px/1 Mulish,sans-serif;color:#2B1B36;letter-spacing:-.02em}
 .pago-precio small{margin-top:4px;font:600 11px Mulish,sans-serif;color:#8a5a2a}
-.pago-btn{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;border:0;border-radius:16px;background:#8F57D6;color:#fff;font:800 16px Mulish,sans-serif;cursor:pointer;box-shadow:0 10px 22px rgba(43,27,54,.3);transition:transform .15s}
+.pago-btn{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;border:0;border-radius:16px;background:#2B1B36;color:#fff;font:800 16px Mulish,sans-serif;cursor:pointer;box-shadow:0 10px 22px rgba(43,27,54,.3);transition:transform .15s}
 .pago-btn:active{transform:scale(.98)}.pago-btn:disabled{opacity:.7}
 .pago-btn .webpay{padding:2px 8px;border-radius:6px;background:#fff;color:#c8102e;font-weight:900}
 .pago-err{grid-column:1/-1;margin:0;color:#b3172a;font:700 13px Mulish,sans-serif}
@@ -916,7 +916,7 @@ body.teclado .lam-barra{top:12px}
 .envio-txt{min-width:0;display:flex;flex-direction:column;gap:3px}.envio-txt b{font:700 18px Arima,Georgia,serif}.envio-txt small{color:#5d5066;font-size:13px;line-height:1.4}.envio-txt a{color:#A8530A;font-weight:800}
 .envio-estado{align-self:flex-start;margin-top:4px;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800;background:#fff1e2;color:#A8530A}
 .envio-estado.e-enviado{background:#e6edfc;color:#2c4f9c}.envio-estado.e-entregado{background:#e3f5ea;color:#1f7a45}.envio-estado.e-cancelado{background:#fde8ec;color:#b3243f}
-.envio-btn{border:0;border-radius:12px;min-height:42px;padding:0 14px;background:#8F57D6;color:#fff;font:800 13px Mulish,sans-serif;cursor:pointer;white-space:nowrap}
+.envio-btn{border:0;border-radius:12px;min-height:42px;padding:0 14px;background:#2B1B36;color:#fff;font:800 13px Mulish,sans-serif;cursor:pointer;white-space:nowrap}
 @media (max-width:420px){.envio-caja{grid-template-columns:auto 1fr}.envio-btn{grid-column:1/-1}}
 .envio-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
 .envio-form .vista-cab,.envio-form .envio-intro,.envio-form .ef-full{grid-column:1/-1;width:auto}
@@ -950,7 +950,7 @@ body.teclado .lam-barra{top:12px}
 
 /* ===== 8 dic (noche): banner de marca en todas las barras (inicio, ingreso y editor) =====
    barra oscura ciruela-grafito; logo regalo + "ConSignificado.cl" en Arima (Con y .cl seda #EBE6E5, Significado ámbar #F0913F) */
-.editor .barra,.editor.laminas .barra,.editor.inicio .barra{background:linear-gradient(100deg,#7C47C8 0%,#8F57D6 100%)!important;border-bottom:1px solid rgba(255,255,255,.08)!important;box-shadow:0 8px 24px -12px rgba(28,17,36,.6);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.editor .barra,.editor.laminas .barra,.editor.inicio .barra{background:linear-gradient(100deg,#352B36 0%,#3d3442 55%,#443D4B 100%)!important;border-bottom:1px solid rgba(255,255,255,.08)!important;box-shadow:0 8px 24px -12px rgba(28,17,36,.6);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .logo.marca-cs,.editor .logo.marca-cs,.editor.inicio .logo.marca-cs{display:inline-flex;align-items:center;gap:8px;font:700 21px Arima,Georgia,serif;letter-spacing:-.01em;color:#EBE6E5!important}
 .logo.marca-cs em{font-style:normal;color:#F0913F}.barra .logo.marca-cs em{color:#FFC27A}
 .logo.marca-cs img{width:32px;height:32px;flex:none;filter:drop-shadow(0 0 1px rgba(255,255,255,.35)) drop-shadow(0 3px 6px rgba(0,0,0,.35))}
@@ -976,7 +976,7 @@ body.teclado .lam-barra{top:12px}
 .entrar-pag .error{text-align:left;hyphens:none}
 .entrar-pag .hoja p{color:#5A4B63}
 .entrar-pag .hoja input{background:rgba(255,255,255,.85);border-color:rgba(43,27,54,.15);color:#2B1B36}
-.entrar-pag .hoja .boton:not(.claro){background:#8F57D6;color:#fff;border:0;box-shadow:0 10px 22px rgba(43,27,54,.3)}
+.entrar-pag .hoja .boton:not(.claro){background:#2B1B36;color:#fff;border:0;box-shadow:0 10px 22px rgba(43,27,54,.3)}
 .entrar-pag .hoja .boton.claro{background:rgba(255,255,255,.75);color:#2B1B36;border:1px solid rgba(43,27,54,.12);box-shadow:0 4px 12px rgba(43,27,54,.08)}
 /* ===== 9 dic: inicio de quien regala ===== */
 /* Botones de activar en verde: "botón gel" (degradado esmeralda + brillo interior arriba + resplandor verde abajo), el mismo verde del sello ✓ Activado */
@@ -996,7 +996,7 @@ body.teclado .lam-barra{top:12px}
 .pop-info.claro p{font-size:16px;font-weight:600;margin:12px 0 14px}
 .pop-info.claro .pop-ico{background:rgba(217,115,26,.14);color:#D9731A}
 .pop-info.claro .boton{margin-top:8px}
-.pop-info.claro .boton:not(.claro):not(.pop-verde){background:#8F57D6;color:#fff;border:0}
+.pop-info.claro .boton:not(.claro):not(.pop-verde){background:#2B1B36;color:#fff;border:0}
 .pop-info.claro .boton.claro{background:rgba(255,255,255,.8);color:#2B1B36;border:1px solid rgba(43,27,54,.14)}
 .pop-pasos{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px;text-align:left}
 .pop-pasos li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(43,27,54,.05);font:700 14px Mulish,sans-serif;color:#5A4B63}
@@ -1043,6 +1043,39 @@ body.subiendo *{-webkit-backdrop-filter:none!important;backdrop-filter:none!impo
 @keyframes cargaVaiven{from{margin-left:0}to{margin-left:65%}}
 .carga-cancelar{margin-top:10px;font-size:14px;color:#A8530A!important}
 .cont-fotos{font-weight:800}
+/* ===== 17 dic: inicio corto (3 pasos + cómo queda) ===== */
+.corto-in{position:relative;z-index:2;width:min(520px,100%);margin:0 auto;padding:22px 18px calc(28px + env(safe-area-inset-bottom));color:#2B1B36}
+.corto-in h1{margin:0 0 8px;font:700 clamp(28px,7.6vw,38px)/1.1 Arima,Georgia,serif;color:#2B1B36;letter-spacing:-.015em;text-wrap:balance;outline:none;overflow-wrap:anywhere}
+.corto-in p,.pago-luego{text-align:left;hyphens:manual}
+.corto-sub{margin:0 0 18px;font-size:16px;line-height:1.5;color:#5A4B63}
+.corto-avance{margin:0 0 22px;font:700 14px Mulish,sans-serif;color:#5A4B63}
+.corto-avance div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.corto-avance i{height:5px;border-radius:9px;background:rgba(43,27,54,.14);transition:background-color .3s}
+.corto-avance i.on{background:#D9731A}
+.corto .tipos{margin:18px 0 20px}
+.corto .tipo{background:rgba(255,255,255,.65);color:#2B1B36;border-color:rgba(43,27,54,.16)}
+.corto .tipo.on{background:#fff;border-color:#D9731A;box-shadow:0 0 0 1px #D9731A}
+.corto .campo .et{color:#2B1B36}
+.corto .campo input,.corto .campo select,.corto .campo textarea{background:#fff;color:#2B1B36;border-color:rgba(43,27,54,.22);font-size:16px}
+.corto .campo input:focus,.corto .campo select:focus,.corto .campo textarea:focus{outline:none;border-color:#D9731A;box-shadow:0 0 0 3px rgba(217,115,26,.2)}
+.corto .campo input[aria-invalid=true]{border-color:#B3261E}
+.corto .hint{color:#5A4B63}.corto .error{color:#B3261E;font-weight:700}
+.corto-pie{position:sticky;bottom:0;z-index:3;display:flex;gap:10px;margin:22px -18px 0;padding:12px 18px calc(12px + env(safe-area-inset-bottom))}
+.editor.corto .boton{min-height:52px;border-radius:999px;border:0;background:#2B1B36;color:#fff;font-size:16px;box-shadow:none}
+.editor.corto .boton.claro{background:rgba(255,255,255,.85);color:#2B1B36;border:1.5px solid rgba(43,27,54,.3)}
+.corto-pie .corto-sigue{flex:1}
+.corto-in .corto-nota{margin:4px 0 0;text-align:center;font-size:14px;color:#5A4B63}
+.corto .enlace{color:#A8530A;font-weight:700}
+.corto-vista .telefono{height:min(58dvh,560px);margin:0 auto}
+.corto-fin{display:grid;gap:10px;margin-top:18px}.corto-fin .enlace{justify-self:center;min-height:40px}
+/* pago: texto cuando el regalo está vacío, y acciones del aviso si el pago falló */
+.pago-luego{margin:16px 0 18px;padding:0 4px;font-size:15px;line-height:1.5;color:#5A4B63}
+.pago-luego button{border:0;background:none;padding:8px 0;color:#A8530A;font:700 15px Mulish,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.inicio-ops+.pago-caja,.inicio-ops+.borrador-aviso{margin-top:18px}.inicio-ops+.inicio-ops{margin-top:16px}
+.pago-acc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:12px}
+.pago-reintentar{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:#2B1B36;color:#fff;font:800 14.5px Mulish,sans-serif;cursor:pointer}
+.pago-reintentar:disabled{opacity:.7}
+.pago-ayuda{display:inline-flex;align-items:center;min-height:44px;color:#A8530A;font:700 14px Mulish,sans-serif;text-underline-offset:3px}
 </style>
 <script src="/pixel.js" async></script>
 </head>

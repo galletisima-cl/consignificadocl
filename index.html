@@ -8,7 +8,7 @@
 <script>document.addEventListener("gesturestart",function(e){e.preventDefault()},{passive:false})</script>
 <title>ConSignificado.cl · Un regalo que se abre con un toque</title>
 <meta name="description" content="Arma un regalo digital con fotos, una carta, su canción y juegos para los dos. Compártelo con un código QR o una tarjeta. Gratis.">
-<meta name="theme-color" content="#8F57D6">
+<meta name="theme-color" content="#352B36">
 <meta property="og:title" content="ConSignificado.cl · Un regalo que se abre con un toque">
 <meta property="og:description" content="Fotos, una carta, su canción y juegos para los dos, en un regalo que se abre con un código QR o una tarjeta.">
 <meta property="og:image" content="/amor/icono-512.png">
@@ -107,7 +107,7 @@ section.bloque::before{content:"";position:absolute;z-index:-1;pointer-events:no
 .lam-escena{position:relative;height:clamp(170px,26vh,220px);border-radius:20px;overflow:hidden;margin-bottom:18px}
 .orbe{position:absolute;border-radius:50%}
 .orbe.o1{width:62%;aspect-ratio:1;left:-8%;top:-22%;background:linear-gradient(140deg,#FFB25C 0%,#FF8C12 100%)}
-.orbe.o2{width:56%;aspect-ratio:1;right:-10%;bottom:-30%;background:linear-gradient(140deg,#8F57D6 0%,#5B2FA0 100%)}
+.orbe.o2{width:56%;aspect-ratio:1;right:-10%;bottom:-30%}
 .placa{position:absolute;inset:0;border-radius:20px;background:linear-gradient(140deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 100%),var(--grano);border:1px solid rgba(255,255,255,.2);
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .lam-escena img{position:absolute;left:50%;top:50%;width:auto;height:92%;max-width:90%;object-fit:contain;transform:translate(-50%,-50%);filter:drop-shadow(0 16px 16px rgba(0,0,0,.4));will-change:transform}
@@ -157,7 +157,7 @@ footer{padding:28px 0 calc(28px + env(safe-area-inset-bottom));font-size:14px;co
 :root{--claro:#f7f2ee;--tinta:#2B1B36;--gris:#5A4B63;--acento:#D9731A;--acento-txt:#A8530A}
 body{color:var(--tinta);background:var(--claro)}
 body::before{background:
-  radial-gradient(60vmax 50vmax at -15% -10%,#E6D8FA,transparent 62%),
+  radial-gradient(60vmax 50vmax at -15% -10%,#f1dfe0,transparent 62%),
   radial-gradient(55vmax 50vmax at 110% 30%,#ffdcb8,transparent 62%),
   radial-gradient(60vmax 50vmax at 0% 105%,#e6e2dd,transparent 65%),
   linear-gradient(180deg,#f3ecf2 0%,#f7f2ee 50%,#f4efe9 100%)}
@@ -182,13 +182,13 @@ body::after{opacity:.35;mix-blend-mode:multiply;background-image:url("data:image
 .btn.sec::after{background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.8) 50%,transparent 70%)}
 @media (hover:hover) and (pointer:fine){.btn.pri:hover{box-shadow:0 14px 28px rgba(43,27,54,.38)}.btn.sec:hover{background:#fff}}
 /* secciones */
-#pasos{--gc:rgba(255,180,110,.35)}#trae{--gc:rgba(200,170,230,.45)}#para-quien{--gc:rgba(255,180,110,.3)}
+#pasos{--gc:rgba(255,180,110,.35)}#trae{--gc:rgba(222,190,196,.45)}#para-quien{--gc:rgba(255,180,110,.3)}
 .intro{color:var(--gris)}
 /* láminas: tarjetas blancas de vidrio, como las opciones del inicio */
 .lam{background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.95);box-shadow:0 22px 44px rgba(43,27,54,.12),0 2px 6px rgba(43,27,54,.06),inset 0 1px 0 #fff}
-.lam::before{background:conic-gradient(from var(--ang),rgba(217,115,26,0) 0deg,#FFB25C 60deg,#fff 110deg,#C4A2F2 170deg,rgba(217,115,26,0) 230deg,rgba(217,115,26,0) 360deg)}
+.lam::before{background:conic-gradient(from var(--ang),rgba(217,115,26,0) 0deg,#FFB25C 60deg,#fff 110deg,#b892a6 170deg,rgba(217,115,26,0) 230deg,rgba(217,115,26,0) 360deg)}
 .orbe.o1{background:linear-gradient(140deg,#ffd2a3 0%,#ffae5e 100%)}
-.orbe.o2{background:linear-gradient(140deg,#ECE1FB 0%,#C4A2F2 100%)}
+.orbe.o2{background:linear-gradient(140deg,#e9d9dd 0%,#b892a6 100%)}
 .placa{background:linear-gradient(140deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,.18) 100%);border-color:rgba(255,255,255,.8)}
 .lam-escena img{filter:drop-shadow(0 14px 14px rgba(43,27,54,.25))}
 /* «Todo lo que quieres decirle»: capturas reales de la estación por dentro, recortadas al recuadro de la lámina */
@@ -212,7 +212,7 @@ footer{color:var(--gris);border-top-color:rgba(43,27,54,.12)}
 @media (prefers-reduced-motion:reduce){.hero .seguir{animation:none;opacity:1}}
 
 /* ===== 10 dic: preguntas frecuentes (acordeón de vidrio claro) y botón flotante de WhatsApp ===== */
-#faq{--gx:80%;--gy:40%;--gc:rgba(200,170,230,.4)}
+#faq{--gx:80%;--gy:40%;--gc:rgba(222,190,196,.4)}
 .faq{margin-top:30px;display:grid;gap:12px;max-width:820px}
 .faq details{border-radius:20px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.95);box-shadow:0 14px 30px rgba(43,27,54,.08),inset 0 1px 0 #fff;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 22px;font:700 18px/1.35 Mulish,system-ui,sans-serif;color:var(--tinta)}
@@ -237,12 +237,8 @@ footer{color:var(--gris);border-top-color:rgba(43,27,54,.12)}
 
 /* ===== 12 dic: portada nueva por secciones (avisos, portada con vitrina, ocasiones, qué trae, cómo se arma, entrega, para quién, precio, preguntas por tema, pie) ===== */
 html{scroll-padding-top:76px}
-/* barra de avisos que se desliza */
-.avisos{background:#2B1B36;color:#EDE9E3;font:700 13.5px/1 Mulish,system-ui,sans-serif;overflow:hidden;white-space:nowrap;padding:10px 0}
-.avisos-pista{display:inline-flex;gap:44px;padding-left:100%;animation:corre 32s linear infinite}
-.avisos-pista span{display:inline-flex;align-items:center;gap:10px}
-.avisos-pista span::before{content:"";width:6px;height:6px;border-radius:50%;background:#F0913F;flex:none}
-@keyframes corre{to{transform:translateX(-100%)}}
+/* línea de aviso: quieta, una sola frase */
+.avisos{background:#FBE3C8;color:#5c3208;font:700 14px/1.35 Mulish,system-ui,sans-serif;text-align:center;padding:9px 16px;text-wrap:balance}
 /* barra con el logo, ahora fija arriba al bajar */
 .cab{position:sticky;top:0}
 .cab nav{display:flex;align-items:center;gap:10px}
@@ -261,7 +257,7 @@ html{scroll-padding-top:76px}
 .hero h1{font-size:clamp(42px,6.4vw,76px);max-width:13ch;margin-bottom:18px;text-shadow:none}
 .bajada{font-size:clamp(17px,1.6vw,19px);color:var(--gris);max-width:44ch;margin-bottom:26px}
 .vitrina{position:relative;aspect-ratio:4/5;max-height:560px;width:100%;border-radius:32px;overflow:hidden;isolation:isolate;
-  background:radial-gradient(70% 60% at 30% 25%,#ffe1c2,transparent 70%),radial-gradient(70% 60% at 80% 85%,#E6D6FA,transparent 70%),#f3e9e0;
+  background:radial-gradient(70% 60% at 30% 25%,#ffe1c2,transparent 70%),radial-gradient(70% 60% at 80% 85%,#f3c9a0,transparent 70%),#f3e9e0;
   border:1px solid rgba(255,255,255,.95);box-shadow:0 30px 60px -24px rgba(43,27,54,.35),inset 0 1px 0 #fff}
 @media (min-width:900px){.vitrina{aspect-ratio:1/1.05}}
 .vitrina img{position:absolute;object-fit:contain;filter:drop-shadow(0 18px 18px rgba(43,27,54,.22))}
@@ -275,13 +271,10 @@ html{scroll-padding-top:76px}
 .vitrina iframe.listo{opacity:1}
 .vitrina .rotulo{position:absolute;z-index:3;left:14px;bottom:14px;padding:8px 14px;border-radius:999px;background:rgba(43,27,54,.82);color:#fff;font:700 13px/1.2 Mulish,system-ui,sans-serif;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 
-/* franja de ocasiones */
-.ocasiones{position:relative;padding:34px 0;overflow:visible}
-.ocasiones-cinta{overflow:hidden;white-space:nowrap;padding:16px 0;margin:0 -6vw;transform:rotate(-2.5deg);
-  background:linear-gradient(100deg,#7C47C8 0%,#8F57D6 55%,#9B66E0 100%);box-shadow:0 14px 30px -12px rgba(91,47,160,.55),inset 0 1px 0 rgba(255,255,255,.25),inset 0 -3px 0 #6C3DB0}
-.ocasiones-pista{display:inline-flex;gap:12px;animation:corre 40s linear infinite;padding-left:100%}
-.ocasiones-pista span{font:700 clamp(18px,2.2vw,24px)/1.2 Arima,Georgia,serif;color:#fff;display:inline-flex;align-items:center;gap:12px}
-.ocasiones-pista span::after{content:"♥";font-size:.7em;color:#FFC27A}
+/* ocasiones: una frase en letra manuscrita */
+.ocasiones{padding:26px 0 10px}
+.ocasiones p{max-width:34ch;margin-inline:auto;text-align:center;font:700 clamp(26px,3.6vw,38px)/1.2 Caveat,cursive;color:var(--tinta);text-wrap:balance}
+.ocasiones em{font-style:normal;color:var(--acento-txt)}
 
 /* cómo se arma: pasos */
 #como{--gx:85%;--gy:50%;--gc:rgba(255,180,110,.32)}
@@ -295,7 +288,7 @@ html{scroll-padding-top:76px}
 .bajo{margin-top:26px}
 
 /* entrega: tres formas */
-#entrega{--gx:12%;--gy:40%;--gc:rgba(200,170,230,.4)}
+#entrega{--gx:12%;--gy:40%;--gc:rgba(222,190,196,.4)}
 .formas{display:grid;gap:14px;margin-top:30px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
 .forma{display:flex;gap:14px;align-items:flex-start;border-radius:22px;padding:18px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.95);box-shadow:0 14px 30px rgba(43,27,54,.08),inset 0 1px 0 #fff}
 .forma svg{flex:none;width:44px;height:44px;padding:10px;border-radius:14px;background:rgba(217,115,26,.12);color:var(--acento-txt)}
@@ -354,24 +347,24 @@ html{scroll-padding-top:76px}
 .res-grid li.frente .res-carta{box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 30px 50px -18px rgba(43,27,54,.45),0 2px 6px rgba(43,27,54,.1)}
 .res-grid li:not(.frente) .res-carta blockquote{overflow:hidden}
 .res-grid li:not(.frente):hover{transform:rotate(var(--a,0deg)) translateY(calc(var(--y,0px) - 10px))}
-.res-grid:focus-visible li.frente .res-carta{outline:3px solid #8F57D6;outline-offset:4px}
+.res-grid:focus-visible li.frente .res-carta{outline:3px solid #2B1B36;outline-offset:4px}
 .res-ctrl{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:6px}
 .res-ctrl[hidden]{display:none}
-.res-ctrl button{width:46px;height:46px;border-radius:50%;border:0;background:#8F57D6;color:#fff;font-size:22px;line-height:1;cursor:pointer;box-shadow:0 8px 18px rgba(91,47,160,.35);transition:transform .15s}
+.res-ctrl button{width:46px;height:46px;border-radius:50%;border:0;background:#2B1B36;color:#fff;font-size:22px;line-height:1;cursor:pointer;box-shadow:0 8px 18px rgba(43,27,54,.35);transition:transform .15s}
 .res-ctrl button:active{transform:scale(.94)}
 .res-ctrl span{min-width:64px;text-align:center;font-weight:700;color:var(--gris);font-size:15px}
 @media (max-width:600px){.res-grid{height:400px}.res-grid li{height:340px}}
 @media (prefers-reduced-motion:reduce){.res-grid li{transition:none}}
 .res-carta{position:relative;flex:1;margin:0;padding:34px 26px 24px;border-radius:6px;display:flex;flex-direction:column;gap:12px;color:var(--tinta);
-  background:repeating-linear-gradient(180deg,transparent 0 31px,rgba(143,87,214,.13) 31px 32px),linear-gradient(180deg,#FFFCF6,#FBF2E4);
+  background:repeating-linear-gradient(180deg,transparent 0 31px,rgba(43,27,54,.13) 31px 32px),linear-gradient(180deg,#FFFCF6,#FBF2E4);
   background-position:0 58px,0 0;box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 22px 40px -18px rgba(43,27,54,.35),0 2px 6px rgba(43,27,54,.08);transition:transform .3s cubic-bezier(.23,1,.32,1)}
 .res-carta::before{content:"";position:absolute;inset:0 auto 0 34px;width:1px;background:rgba(217,115,26,.25)}
 .res-sello{position:absolute;top:-14px;right:18px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:18px;
-  background:radial-gradient(circle at 35% 30%,#A877E6,#8F57D6 55%,#6C3DB0);box-shadow:0 6px 14px rgba(91,47,160,.45),inset 0 -3px 0 rgba(0,0,0,.15)}
+  background:radial-gradient(circle at 35% 30%,#ffb765,#D9731A 55%,#A8530A);box-shadow:0 6px 14px rgba(43,27,54,.45),inset 0 -3px 0 rgba(0,0,0,.15)}
 .res-est{color:#E8A317;font-size:17px;letter-spacing:2px;line-height:1;padding-left:18px}
 .res-carta blockquote{margin:0;padding-left:18px;font:700 23px/32px Caveat,cursive;color:#3A2550;white-space:pre-line;overflow:auto;min-height:0;flex:1;scrollbar-width:thin}
 .res-carta figcaption{margin-top:auto;padding-left:18px;font-size:14.5px;color:var(--gris)}
-.res-carta figcaption b{display:block;font:700 24px/1.1 Caveat,cursive;color:#6C3DB0}
+.res-carta figcaption b{display:block;font:700 24px/1.1 Caveat,cursive;color:#5a3b74}
 /* recuadro para que los clientes escriban su reseña (queda pendiente hasta que Joan la apruebe en el panel) */
 .res-form{margin:40px auto 0;max-width:620px;padding:26px 24px 24px;border-radius:24px;background:rgba(255,255,255,.75);border:1px solid #fff;box-shadow:0 18px 36px rgba(43,27,54,.1);display:grid;gap:14px}
 .res-form h3{font-size:24px}
@@ -379,7 +372,7 @@ html{scroll-padding-top:76px}
 .res-form label{display:grid;gap:6px;font-weight:700;font-size:14.5px}
 .res-form input[type=text],.res-form textarea{width:100%;box-sizing:border-box;border:1.5px solid rgba(43,27,54,.18);border-radius:14px;padding:12px 14px;font:600 16px Mulish,sans-serif;color:var(--tinta);background:#fff}
 .res-form textarea{min-height:120px;resize:vertical}
-.res-form input:focus,.res-form textarea:focus{outline:none;border-color:#8F57D6;box-shadow:0 0 0 3px rgba(143,87,214,.2)}
+.res-form input:focus,.res-form textarea:focus{outline:none;border-color:#2B1B36;box-shadow:0 0 0 3px rgba(43,27,54,.2)}
 .res-f-dos{display:grid;gap:14px}
 @media (min-width:600px){.res-f-dos{grid-template-columns:1fr 1fr}}
 .res-f-est{border:0;margin:0;padding:0;display:grid;gap:6px}
@@ -388,16 +381,15 @@ html{scroll-padding-top:76px}
 .res-f-est input{position:absolute;opacity:0;pointer-events:none}
 .res-f-est label{cursor:pointer;font-size:30px;line-height:1;color:#D9D2DF;transition:color .15s,transform .15s}
 .res-f-est label:hover,.res-f-est label:hover~label,.res-f-est input:checked~label{color:#E8A317}
-.res-f-est input:focus-visible+label{outline:2px solid #8F57D6;outline-offset:2px;border-radius:4px}
+.res-f-est input:focus-visible+label{outline:2px solid #2B1B36;outline-offset:2px;border-radius:4px}
 .res-form .res-f-ok{display:flex;gap:10px;align-items:flex-start;font-weight:600;color:var(--gris)}
-.res-form .res-f-ok input{margin-top:3px;width:18px;height:18px;accent-color:#8F57D6}
+.res-form .res-f-ok input{margin-top:3px;width:18px;height:18px;accent-color:#2B1B36}
 .res-f-trampa{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}
 .res-form .btn{justify-self:start}
 .res-f-msg{margin:0;font-weight:700}
 .res-f-msg.ok{color:#1f7a45}.res-f-msg.mal{color:#B3261E}
 
 @media (prefers-reduced-motion:reduce){
-  .avisos-pista,.ocasiones-pista{animation:none;padding-left:20px}
   .vitrina img{animation:none}
 }
 
@@ -406,33 +398,28 @@ html{scroll-padding-top:76px}
 .js-aparece .aparece.visto{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.js-aparece .aparece{opacity:1;transform:none;transition:none}}
 
-/* ===== morado eléctrico y botones con borde inferior que se hunden al tocarlos ===== */
-:root{--morado:#8F57D6;--morado-borde:#6C3DB0;--morado-hover:#8451CC;--morado-osc:#5B2FA0}
-.cab{background:linear-gradient(100deg,#7C47C8 0%,#8F57D6 100%);border-bottom-color:rgba(255,255,255,.14);box-shadow:0 8px 24px -14px rgba(91,47,160,.6)}
-.avisos{background:var(--morado-osc)}
-.ayuda{background:var(--morado)}
-.ayuda p{color:#F1E9FC}
-.btn{transition:transform 120ms ease,box-shadow 120ms ease,background-color 160ms ease}
+/* ===== 17 dic: aspecto propio. Vuelve la paleta de la marca (ciruela + ámbar sobre crema, la misma del logo) en vez del violeta;
+   botones planos en forma de píldora que se achican un poco al tocarlos (press scale), sin el borde inferior;
+   una línea de aviso quieta y las ocasiones como texto, sin cintas que se deslizan ===== */
+.btn{transition:transform 140ms var(--facil),background-color 160ms ease}
 .btn::after{display:none}
-.btn.pri{background:var(--morado);color:#fff;border:0;box-shadow:0 4px 0 var(--morado-borde)}
-.btn.pri:hover{background:var(--morado-hover);box-shadow:0 4px 0 var(--morado-borde)}
-.btn.sec{background:#fff;border:1px solid #E2D6F5;color:var(--tinta);box-shadow:0 4px 0 #D9C9F2}
-.btn.sec:hover{background:#FBF8FF;box-shadow:0 4px 0 #D9C9F2}
-.cab nav .btn,.cab nav .btn:hover{background:#22A85C;box-shadow:0 4px 0 #157A40}
-.cab nav .btn:hover{background:#1F9E56}
-.ayuda .btn,.ayuda .btn:hover{background:#22A85C;box-shadow:0 4px 0 #157A40}
-.btn:active,.btn.pri:active,.btn.sec:active,.cab nav .btn:active,.ayuda .btn:active{transform:translateY(3px)}
-.btn.pri:active{box-shadow:0 1px 0 var(--morado-borde)}
-.btn.sec:active{box-shadow:0 1px 0 #D9C9F2}
-.cab nav .btn:active,.ayuda .btn:active{box-shadow:0 1px 0 #157A40}
-@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+.btn.pri{background:var(--tinta);color:#fff;border:0;box-shadow:none}
+.btn.pri:hover{background:#432c54;box-shadow:none}
+.btn.sec{background:transparent;border:1.5px solid rgba(43,27,54,.35);color:var(--tinta);box-shadow:none}
+.btn.sec:hover{background:rgba(255,255,255,.7);box-shadow:none}
+.cab nav .btn{background:#F0913F;color:var(--tinta);box-shadow:none}
+.cab nav .btn:hover{background:#FFA654}
+.ayuda .btn{background:#EDE9E3;color:var(--tinta)}
+.ayuda .btn:hover{background:#fff}
+.btn:active,.btn.pri:active,.btn.sec:active{transform:scale(.97)}
 .cab .marca em{color:#FFC27A}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
 </style>
 <script src="/pixel.js" async></script>
 </head>
 <body>
 <div class="avisos" role="region" aria-label="Avisos">
-  <div class="avisos-pista"><span>Regalo de Navidad que llega al instante, sin despacho</span><span>Lo armas desde el celular, a tu ritmo</span><span>Se entrega con un link, un código QR o una tarjeta</span><span>Se abre sin descargar ninguna aplicación</span></div>
+  Lo armas hoy y se lo mandas hoy: no hay que esperar despacho
 </div>
 <div class="cab">
   <a class="marca" href="/"><img src="/amor/logo-regalo.svg" alt="" width="34" height="34"><span>Con<em>Significado</em>.cl</span></a>
@@ -450,7 +437,7 @@ html{scroll-padding-top:76px}
       <h1 class="revela" aria-label="Un regalo que se abre con un toque"><span class="pal" aria-hidden="true" style="--i:0">Un</span> <span class="pal" aria-hidden="true" style="--i:1">regalo</span> <span class="pal" aria-hidden="true" style="--i:2">que</span> <span class="pal" aria-hidden="true" style="--i:3">se</span> <span class="pal" aria-hidden="true" style="--i:4">abre</span> <span class="pal" aria-hidden="true" style="--i:5">con</span> <span class="pal" aria-hidden="true" style="--i:6">un</span> <span class="pal" aria-hidden="true" style="--i:7">toque</span></h1>
       <p class="bajada">Tus fotos, una carta, su canción y juegos para los dos, guardados en un rincón 3D que se abre desde el celular con un link, un código QR o una tarjeta.</p>
       <div class="acciones">
-        <a class="btn pri" href="/amor/crear/?nuevo=1">Crear mi regalo Gratis</a>
+        <a class="btn pri" href="/amor/crear/?nuevo=1">Crear mi regalo gratis</a>
         <a class="btn sec" href="/amor/cuarto/">Abrir un regalo de ejemplo</a>
       </div>
       <p class="precio-nota">Ármalo gratis y actívalo por <s>$24.990</s> <b>$4.990</b></p>
@@ -468,8 +455,8 @@ html{scroll-padding-top:76px}
   </div>
 </header>
 
-<div class="ocasiones" aria-label="Ocasiones para regalarlo">
-  <div class="ocasiones-cinta"><div class="ocasiones-pista"><span>Para Navidad</span><span>su aniversario</span><span>un cumpleaños</span><span>el Día de la Madre</span><span>un amor a la distancia</span><span>pedir pololeo</span><span>pedir perdón</span><span>o porque sí</span></div></div>
+<div class="ocasiones">
+  <p class="ancho">Para esta <em>Navidad</em>, su aniversario, pedirle pololeo, pedirle perdón o porque sí</p>
 </div>
 
 <main>
@@ -525,7 +512,7 @@ html{scroll-padding-top:76px}
     <p class="intro">Todo desde el celular y a tu ritmo. Tu avance queda guardado mientras lo preparas.</p>
     <ol class="pasos">
       <li><img src="/amor/crear/estaciones/corazon.webp" alt="" loading="lazy"><span class="n">1</span><h3>Elige para quién es</h3><p>Pareja, familia o amistad. Los textos, las ideas y los juegos se ajustan solos.</p></li>
-      <li><img src="/amor/crear/estaciones/cuadro.webp" alt="" loading="lazy"><span class="n">2</span><h3>Llénalo de recuerdos</h3><p>Sube fotos, escribe la carta y elige su canción. Lo que no quieras mostrar, lo apagas.</p></li>
+      <li><img src="/amor/crear/estaciones/cuadro.webp" alt="" loading="lazy"><span class="n">2</span><h3>Pon fotos y una carta</h3><p>Con eso ya tienes un regalo. Si quieres, súmale canciones, tu voz, un video y juegos.</p></li>
       <li><img src="/amor/crear/estaciones/tv.webp" alt="" loading="lazy"><span class="n">3</span><h3>Míralo antes de pagar</h3><p>La vista previa es gratis, así que ves exactamente lo que va a abrir.</p></li>
       <li><img src="/amor/crear/estaciones/carta.webp" alt="" loading="lazy"><span class="n">4</span><h3>Actívalo y entrégalo</h3><p>Pagas una vez con Webpay y queda listo para mandarlo o imprimir su código.</p></li>
     </ol>
@@ -600,7 +587,8 @@ html{scroll-padding-top:76px}
   </div>
 </section>
 
-<section class="bloque" id="resenas" aria-labelledby="resenas-t">
+<!-- 17 dic: escondida hasta que haya reseñas reales aprobadas. El enlace «Cuéntanos cómo te fue» del pie (#resena) abre solo el formulario -->
+<section class="bloque" id="resenas" aria-labelledby="resenas-t" hidden>
   <div class="ancho">
     <h2 id="resenas-t">Lo que dicen quienes ya lo regalaron</h2>
     <p class="intro" id="res-intro">Cartas de personas que armaron su regalo en ConSignificado.</p>
@@ -625,7 +613,7 @@ html{scroll-padding-top:76px}
       <label>Tu reseña<textarea name="texto" maxlength="600" required placeholder="¿Cómo reaccionó quien lo recibió? ¿Qué fue lo que más le gustó?"></textarea></label>
       <label class="res-f-trampa" aria-hidden="true">No llenar<input type="text" name="web" tabindex="-1" autocomplete="off"></label>
       <label class="res-f-ok"><input type="checkbox" name="acepto" required><span>Acepto que publiquen mi reseña en consignificado.cl con mi nombre.</span></label>
-      <button type="submit" class="btn">Enviar mi reseña</button>
+      <button type="submit" class="btn pri">Enviar mi reseña</button>
       <p class="res-f-msg" id="res-f-msg" role="status" aria-live="polite"></p>
     </form>
   </div>
@@ -708,7 +696,7 @@ html{scroll-padding-top:76px}
   <footer class="pie">
     <div><a class="marca" href="/"><span>Con<em>Significado</em>.cl</span></a><p>Regalos digitales con fotos, cartas, canciones y juegos, para abrir desde el celular.</p></div>
     <div><b>El regalo</b><a href="/amor/crear/?nuevo=1">Crear mi regalo</a><a href="/amor/crear/">Seguir mi regalo</a><a href="/amor/cuarto/">Regalo de ejemplo</a></div>
-    <div><b>Ayuda</b><a href="#faq">Preguntas frecuentes</a><a href="https://wa.me/56975265959?text=Hola%2C%20tengo%20una%20duda%20sobre%20ConSignificado.cl" target="_blank" rel="noopener">WhatsApp</a><a href="mailto:contacto@consignificado.cl">contacto@consignificado.cl</a></div>
+    <div><b>Ayuda</b><a href="#faq">Preguntas frecuentes</a><a href="https://wa.me/56975265959?text=Hola%2C%20tengo%20una%20duda%20sobre%20ConSignificado.cl" target="_blank" rel="noopener">WhatsApp</a><a href="mailto:contacto@consignificado.cl">contacto@consignificado.cl</a><a href="#resena">Cuéntanos cómo te fue</a></div>
     <div><b>Legal</b><a href="/amor/terminos.html">Términos y privacidad</a></div>
     <p class="copy">© 2026 ConSignificado.cl</p>
   </footer>
@@ -781,8 +769,14 @@ if(acc&&matchMedia('(max-width:820px)').matches)new IntersectionObserver(es=>es.
   if(!grid||!f)return;
   var real=/(^|\.)consignificado\.cl$|^localhost$|^127\./.test(location.hostname);
   var esc=function(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+  var sec=document.getElementById('resenas'),tit=document.getElementById('resenas-t'),hay=false;
+  /* #resena: quien ya lo regaló abre el formulario, aunque todavía no haya reseñas publicadas */
+  var abrirForm=function(){if(location.hash!=='#resena')return;if(!hay){tit.textContent='Cuéntanos cómo te fue';intro.hidden=true}sec.hidden=false;
+    requestAnimationFrame(function(){f.scrollIntoView({block:'center'});f.nombre.focus({preventScroll:true})})};
+  addEventListener('hashchange',abrirForm);
   var pintar=function(L){
-    if(!L.length){intro.textContent='Todavía no hay reseñas publicadas. ¿Quieres escribir la primera?';return}
+    hay=L.length>0;if(!hay)return;
+    sec.hidden=false;tit.textContent='Lo que dicen quienes ya lo regalaron';intro.hidden=false;
     grid.innerHTML=L.map(function(x){var n=Math.max(1,Math.min(5,+x.estrellas||5));
       return '<li><figure class="res-carta"><span class="res-sello" aria-hidden="true">♥</span><div class="res-est" role="img" aria-label="'+n+' de 5 estrellas">'+'★★★★★'.slice(0,n)+'<span style="opacity:.25">'+'★★★★★'.slice(0,5-n)+'</span></div>'+
         '<blockquote>'+esc(x.texto)+'</blockquote><figcaption><b>'+esc(x.nombre)+'</b>'+(x.ocasion?esc(x.ocasion):'')+'</figcaption></figure></li>'}).join('');
@@ -806,7 +800,7 @@ if(acc&&matchMedia('(max-width:820px)').matches)new IntersectionObserver(es=>es.
   var x0=null,arrastro=false;grid.addEventListener('pointerdown',function(e){x0=e.clientX;arrastro=false});
   grid.addEventListener('pointerup',function(e){if(x0==null)return;var dx=e.clientX-x0;x0=null;if(Math.abs(dx)>40){arrastro=true;ir(activa+(dx<0?1:-1))}});
   addEventListener('resize',function(){if(!abanico.hidden)colocar()});
-  window.__pintarResenas=pintar;
+  window.__pintarResenas=pintar;abrirForm();
   if(real)fetch('/api/resenas').then(function(r){return r.ok?r.json():{resenas:[]}}).then(function(j){pintar((j&&j.resenas)||[])}).catch(function(){pintar([])});
   f.addEventListener('submit',function(e){
     e.preventDefault();msg.className='res-f-msg';

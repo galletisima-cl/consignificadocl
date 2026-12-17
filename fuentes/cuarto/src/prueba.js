@@ -46,6 +46,9 @@ export const borrarBorrador = async () => {
   try { indexedDB.deleteDatabase(MODOS[BORRADOR].LS); } catch (e) {}
 };
 export const hayBorrador = () => { try { const e = JSON.parse(localStorage.getItem(MODOS[BORRADOR].LS)); return !!e; } catch (e) { return false; } };
+/* 17 dic: ¿el regalo ya tiene contenido propio? (para partir por el inicio corto y para mostrar la caja de pago) */
+export const tieneAlgo = d => !!d && !!((d.fotos || []).length || (d.razones || []).length || String(d.carta || '').trim() || (d.mensajes || []).some(x => String((x && x.t) || x || '').trim()) || (d.canciones || []).some(Boolean) || d.cancion || d.voz || d.video);
+export const borradorVacio = () => { try { const e = JSON.parse(localStorage.getItem(MODOS[BORRADOR].LS)); return !tieneAlgo(e && e.datos); } catch (x) { return true; } };
 const rand = () => Math.random().toString(16).slice(2, 14).padEnd(12, '0');
 
 /* archivos en IndexedDB; en pantalla se usan como blob: URLs y se guardan con su ruta */
