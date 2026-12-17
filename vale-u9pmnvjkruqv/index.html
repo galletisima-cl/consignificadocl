@@ -50,7 +50,7 @@ button:active,.b:active{transform:scale(.97)}
 </style>
 <section id="inicio">
 <div id="abanico" aria-hidden="true"></div>
-<h1>Diez vales para ti</h1>
+<h1>Diez cupones para ti</h1>
 <p id="quedan">Elige uno cuando quieras. Cada vale se usa una sola vez.</p>
 <button class="fuerte" id="elegir">Elegir un cupón</button>
 </section>
@@ -136,7 +136,7 @@ function estallido(){ /* corazones que saltan al canjear */
   h.animate([{transform:'scale(.2)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d-40}px) scale(1.3) rotate(${i%2*50-25}deg)`,opacity:1,offset:.55},{transform:`translate(${Math.cos(a)*d*1.15}px,${Math.sin(a)*d+60}px) scale(.8)`,opacity:0}],{duration:1300,easing:'cubic-bezier(.23,1,.32,1)'}).onfinish=()=>h.remove()}
 }
 const V=[ /* id fijo: no cambiar, con él se guarda lo canjeado */
-['a','Ropa o Zapatos','ropa','#ff9a86'],['b','Salud','salud','#9edcc6'],['c','Tech','tech','#9db8ff'],['d','un Masaje Pro','pro','#efb4d3'],
+['a','Ropa o Zapatos','ropa','#ff9a86'],['b','Belleza y Salud','salud','#9edcc6'],['c','algo Tech','tech','#9db8ff'],['d','un Masaje Pro','pro','#efb4d3'],
 ['e','un Masaje Personal','personal','#ff7d74'],['f','un Masaje Personal','personal','#ff7d74'],['g','un Chocolatito','choco','#e3b184'],['h','un Chocolatito','choco','#e3b184'],
 ['i','una Peli','peli','#ffcb52'],['j','un Paseo a la Playa','playa','#77d0de']];
 const $=i=>document.getElementById(i),dib=k=>`<svg viewBox="0 0 120 120" aria-hidden="true">${D[k]}</svg>`;
