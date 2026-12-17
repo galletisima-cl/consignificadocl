@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tu cuponera</title>
+<meta name="claude:search" content="Cuponera de regalo con 10 vales ilustrados para canjear desde el celular. Se elige un vale, se rasga por la línea punteada y se avisa por WhatsApp. Fondo vino con boletos de colores; talonario de cupones o vales de amor.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#4d0d22">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Mulish:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--vino:#4d0d22;--hondo:#35071a;--papel:#fff1ea;--tinta:#3a0a1b;--coral:#ff6f61;--rosa:#ffc9bd}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--vino);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--vino);color:var(--papel);font:500 17px/1.5 Mulish,system-ui,sans-serif;overflow-x:clip;touch-action:manipulation}
+h1,h2,h3{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+button,.b{font:800 17px/1.2 Mulish,system-ui,sans-serif;min-height:54px;padding:15px 28px;border:0;border-radius:99px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;transition:transform .16s cubic-bezier(.23,1,.32,1)}
+button:active,.b:active{transform:scale(.97)}
+:focus-visible{outline:3px solid #ffd45e;outline-offset:3px}
+.fuerte{background:var(--coral);color:var(--hondo)}
+.suave{background:none;color:var(--papel)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#inicio{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(24px + env(safe-area-inset-top)) 22px calc(30px + env(safe-area-inset-bottom));background:radial-gradient(ellipse 90% 46% at 50% 34%,#8d1f3c,transparent)}
+#abanico{position:relative;width:min(100%,400px);height:clamp(230px,40svh,320px);margin-bottom:58px}
+#abanico div{position:absolute;left:50%;bottom:0;width:clamp(118px,20svh,154px);aspect-ratio:.6;margin-left:calc(clamp(118px,20svh,154px)/-2);transform-origin:50% 125%;transform:rotate(var(--r));background:var(--c);--n:radial-gradient(circle 11px at var(--x) 70%,#0000 96%,#000);-webkit-mask:radial-gradient(circle 11px at 0 70%,#0000 96%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 11px at 100% 70%,#0000 96%,#000) 100% 0/51% 100% no-repeat;mask:radial-gradient(circle 11px at 0 70%,#0000 96%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 11px at 100% 70%,#0000 96%,#000) 100% 0/51% 100% no-repeat;border-radius:12px;animation:abrir .7s cubic-bezier(.23,1,.32,1) backwards;animation-delay:var(--d)}
+#abanico div::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#fff4,transparent 35%,#35071a2e);border-left:1px solid #fff8}
+#abanico div::after{content:"";position:absolute;left:16px;right:16px;top:70%;border-top:3px dotted #35071a8c}
+#abanico svg{position:absolute;left:9%;top:9%;width:82%}
+#abanico b{position:absolute;left:0;right:0;bottom:9%;font:400 clamp(17px,3svh,23px)/1 Caprasimo,Georgia,serif;color:var(--tinta)}
+@keyframes abrir{from{transform:rotate(0) translateY(30px);opacity:0}}
+#inicio h1{font-size:clamp(38px,11vw,54px)}
+#inicio p{margin:12px 0 24px;max-width:30ch;color:var(--rosa)}
+</style>
+<section id="inicio">
+<div id="abanico" aria-hidden="true"></div>
+<h1>Diez vales para ti</h1>
+<p id="quedan">Elige uno cuando quieras. Cada vale se usa una sola vez.</p>
+<button class="fuerte" id="elegir">Elegir un cupón</button>
+</section>
+
+<style>
+#lista{padding:44px 16px calc(56px + env(safe-area-inset-bottom));background:var(--hondo)}
+#lista>div{max-width:940px;margin:auto}
+#lista h2{font-size:34px}
+#lista p{margin:8px 0 24px;color:var(--rosa)}
+#vales{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.vale{display:flex;align-items:stretch;width:100%;min-height:118px;padding:0;background:none;border-radius:14px;color:var(--tinta);text-align:left;position:relative}
+.talon,.cuerpo{position:relative}
+.talon{width:112px;flex:none;background:linear-gradient(120deg,#fff5,transparent 45%) var(--c);border-radius:14px 0 0 14px;display:grid;place-items:center;--p:100%}
+.cuerpo{flex:1;background:var(--papel);border-radius:0 14px 14px 0;padding:14px 16px 14px 22px;display:flex;flex-direction:column;justify-content:center;border-left:3px dotted #35071a66;--p:0%}
+.talon,.cuerpo{-webkit-mask:radial-gradient(circle 10px at var(--p) 0,#0000 96%,#000) 0 0/100% 51% no-repeat,radial-gradient(circle 10px at var(--p) 100%,#0000 96%,#000) 0 100%/100% 51% no-repeat;mask:radial-gradient(circle 10px at var(--p) 0,#0000 96%,#000) 0 0/100% 51% no-repeat,radial-gradient(circle 10px at var(--p) 100%,#0000 96%,#000) 0 100%/100% 51% no-repeat}
+.talon svg{width:84px}
+.cuerpo small{font:700 15px/1.2 Mulish,sans-serif;color:#8a3b50;margin-bottom:3px}
+.cuerpo b{font:400 22px/1.08 Caprasimo,Georgia,serif}
+.usado .talon{filter:saturate(.25) brightness(.8)}
+.usado .cuerpo{background:#d9c3bd}
+.usado .cuerpo b{opacity:.55}
+.sello{font:800 14px/1.1 Mulish,sans-serif;color:#b3152f;border:2.5px solid;border-radius:7px;padding:5px 9px;transform:rotate(-5deg);align-self:flex-start;margin-top:8px}
+</style>
+<section id="lista" aria-labelledby="tl"><div>
+<h2 id="tl">¿Cuál quieres hoy?</h2>
+<p>Toca un vale para verlo. No se canjea hasta que lo confirmes.</p>
+<div id="vales"></div>
+</div></section>
+
+<style>
+dialog{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:calc(20px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(ellipse 100% 55% at 50% 38%,color-mix(in srgb,var(--c,#8d1f3c) 42%,var(--vino)),var(--vino));color:var(--papel);text-align:center;overflow-y:auto}
+dialog::backdrop{background:var(--hondo)}
+#caja{min-height:100%;max-width:400px;margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#grande{width:min(100%,290px,44svh);color:var(--tinta);position:relative;animation:subir .4s cubic-bezier(.23,1,.32,1)}
+@keyframes subir{from{transform:translateY(36px) rotate(-3deg);opacity:0}}
+#grande>div{position:relative;transition:transform .7s cubic-bezier(.23,1,.32,1)}
+.arriba{background:linear-gradient(120deg,#fff5,transparent 45%) var(--c);border-radius:20px 20px 0 0;padding:20px 30px 16px;--q:100%}
+.abajo{background:var(--papel);border-radius:0 0 20px 20px;padding:22px 20px 26px;border-top:4px dotted #35071a66;--q:0%;min-height:128px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.arriba,.abajo{-webkit-mask:radial-gradient(circle 14px at 0 var(--q),#0000 96%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 14px at 100% var(--q),#0000 96%,#000) 100% 0/51% 100% no-repeat;mask:radial-gradient(circle 14px at 0 var(--q),#0000 96%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 14px at 100% var(--q),#0000 96%,#000) 100% 0/51% 100% no-repeat}
+.arriba svg{display:block;width:100%;max-height:30svh}
+.abajo small{font:700 17px/1.2 Mulish,sans-serif;color:#8a3b50;margin-bottom:4px}
+.abajo h2{font-size:30px}
+.roto .arriba{transform:translate(-9px,-12px) rotate(-5deg)}
+.roto .abajo{transform:translate(7px,12px) rotate(3deg)}
+#timbre{position:absolute;left:50%;top:38%;font:400 27px/1 Caprasimo,Georgia,serif;color:#b3152f;background:#fff1eae8;border:4px solid;border-radius:12px;padding:11px 16px;transform:translate(-50%,-50%) rotate(-11deg);animation:timbrar .35s .45s cubic-bezier(.23,1,.32,1) backwards}
+@keyframes timbrar{from{transform:translate(-50%,-50%) rotate(-11deg) scale(1.7);opacity:0}}
+#msj{margin:34px 0 18px;max-width:31ch;min-height:51px}
+#acc{display:grid;gap:6px;width:100%;max-width:330px}
+[hidden]{display:none!important}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><div id="caja">
+<div id="grande"></div>
+<p id="msj" aria-live="polite"></p>
+<div id="acc">
+<button class="fuerte" id="canjear">Canjear este vale</button>
+<a class="b fuerte" id="wa" target="_blank" rel="noopener noreferrer">Avisar por WhatsApp</a>
+<button class="suave" id="volver">Volver a mis vales</button>
+</div>
+</div></dialog>
+
+<script>
+{
+/* Dibujos de 120×120, luz desde arriba a la izquierda */
+const D={
+ropa:'<path d="M60 22c0-8 11-8 11 0 0 6-11 5-11 13" fill="none" stroke="#3a0a1b" stroke-width="4" stroke-linecap="round"/><path d="M44 34h32l22 13-8 19-10-5v33H40V61l-10 5-8-19z" fill="#fff1ea"/><path d="M76 34l22 13-8 19-10-5v33H64c8-18 10-38 12-60z" fill="#f0c9bd"/><path d="M48 34c2 12 22 12 24 0z" fill="#b3152f"/><path d="M18 98c0-9 3-13 8-13 6 6 14 4 18 10 4 5 16 4 18 12v4H18z" fill="#b3152f"/><path d="M18 106h44v6H18z" fill="#3a0a1b"/><path d="M34 92l6-4M40 96l6-4" stroke="#fff1ea" stroke-width="3" stroke-linecap="round"/>',
+salud:'<path d="M60 104C22 78 14 60 18 42c5-21 32-23 42-4 10-19 37-17 42 4 4 18-4 36-42 62z" fill="#e2384d"/><path d="M60 104c38-26 46-44 42-62-2-9-8-14-15-16 9 30-5 56-39 69z" fill="#b3152f"/><path d="M28 46c1-8 6-12 12-13" stroke="#ffb3a7" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M16 64h26l8-16 13 32 9-16h32" fill="none" stroke="#fff1ea" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>',
+tech:'<rect x="34" y="12" width="52" height="96" rx="11" fill="#3a0a1b"/><rect x="39" y="18" width="42" height="84" rx="6" fill="#ff8f7d"/><path d="M39 72c14-16 26 6 42-12v36a6 6 0 0 1-6 6H45a6 6 0 0 1-6-6z" fill="#c2304a"/><circle cx="65" cy="42" r="10" fill="#fff1ea"/><rect x="53" y="22" width="14" height="4" rx="2" fill="#3a0a1b"/><path d="M34 60V38c-16 0-22 10-22 24v16M86 60V38c16 0 22 10 22 24v16" fill="none" stroke="#fff1ea" stroke-width="4"/><rect x="6" y="74" width="13" height="24" rx="6.500" fill="#fff1ea"/><rect x="101" y="74" width="13" height="24" rx="6.500" fill="#f0c9bd"/>',
+pro:'<path d="M60 40c-4-12-1-21 0-25 1 4 4 13 0 25zM60 41c-12-1-18-9-21-14 7 0 17 4 21 14zM60 41c12-1 18-9 21-14-7 0-17 4-21 14z" fill="#fff1ea"/><ellipse cx="60" cy="51" rx="21" ry="11" fill="#8a5a78"/><ellipse cx="60" cy="71" rx="31" ry="13" fill="#6a3558"/><ellipse cx="60" cy="94" rx="42" ry="15" fill="#4a1c3d"/><path d="M45 48c4-4 10-5 15-5M36 67c5-4 12-6 19-6M26 89c6-5 15-7 24-8" stroke="#fff6" stroke-width="3" stroke-linecap="round" fill="none"/>',
+personal:'<path d="M14 78c16-22 34-25 50-25 20 0 32 6 44 16v39H14z" fill="#ffd7c4"/><path d="M14 92c24-8 62-8 94-2v18H14z" fill="#f2ad98"/><path d="M36 70c-7-9-6-18 0-24l14-14c4-4 9 0 6 5l-7 9 20-13c5-3 9 3 5 6L60 50l18-7c5-2 8 5 3 7L64 59l12-1c5 0 5 7 0 8-14 3-30 13-40 4z" fill="#fff1ea"/><path d="M36 70c10 9 26-1 40-4 4-1 4-6 1-7-12 8-28 10-41 11z" fill="#e9b3a4"/><path d="M94 33c-9-7-11-11-10-15 2-5 8-5 10 0 2-5 8-5 10 0 1 4-1 8-10 15z" fill="#fff1ea"/>',
+choco:'<path d="M30 14h60v62H30z" fill="#5a2a1a"/><path d="M34 18h15v16H34zM53 18h15v16H53zM72 18h14v16H72zM34 38h15v16H34zM53 38h15v16H53zM72 38h14v16H72z" fill="#7d4129"/><path d="M36 20h11M55 20h11M74 20h10M36 40h11M55 40h11M74 40h10" stroke="#b5714f" stroke-width="3" stroke-linecap="round"/><path d="M24 60l9-7 9 7 9-7 9 7 9-7 9 7 9-7 9 7v48H24z" fill="#e2384d"/><path d="M78 60l9-7 9 7v48H66c8-14 12-30 12-48z" fill="#b3152f"/><path d="M60 98c-15-10-17-15-15-21 3-6 12-6 15 1 3-7 12-7 15-1 2 6 0 11-15 21z" fill="#fff1ea"/>',
+peli:'<g fill="#fff1ea"><circle cx="38" cy="38" r="11"/><circle cx="56" cy="28" r="13"/><circle cx="76" cy="32" r="12"/><circle cx="86" cy="44" r="9"/></g><g fill="#ffe08a"><circle cx="48" cy="42" r="10"/><circle cx="68" cy="43" r="11"/></g><path d="M26 48h68l-9 60H35z" fill="#fff1ea"/><path d="M26 48h14l5 60H35zM53 48h14l-2 60h-10zM80 48h14l-9 60H75z" fill="#d3263f"/><path d="M80 48h14l-9 60H70c6-18 9-38 10-60z" fill="#35071a" opacity=".16"/>',
+playa:'<circle cx="92" cy="28" r="13" fill="#fff1ea"/><path d="M0 72c12-7 20 5 32 0s20-5 32 0 20 5 32 0 16-5 24-2v22H0z" fill="#1d7f9b"/><path d="M0 72c12-7 20 5 32 0s20-5 32 0 20 5 32 0 16-5 24-2" stroke="#fff1ea" stroke-width="4" fill="none"/><path d="M0 92c30-12 80-12 120 0v28H0z" fill="#ffd9a0"/><path d="M50 40l12 64" stroke="#3a0a1b" stroke-width="5" stroke-linecap="round"/><path d="M12 56c2-26 24-38 44-30 16 5 24 14 27 24z" fill="#e2384d"/><path d="M30 54c0-16 8-26 19-29 10 6 16 16 17 26z" fill="#fff1ea"/><path d="M76 100l22-6 8 6-22 7z" fill="#b3152f"/>'
+};
+const V=[ /* id fijo: no cambiar, con él se guarda lo canjeado */
+['a','Ropa o Zapatos','ropa','#ff9a86'],['b','Salud','salud','#9edcc6'],['c','Tech','tech','#9db8ff'],['d','un Masaje Pro','pro','#efb4d3'],
+['e','un Masaje Personal','personal','#ff7d74'],['f','un Masaje Personal','personal','#ff7d74'],['g','un Chocolatito','choco','#e3b184'],['h','un Chocolatito','choco','#e3b184'],
+['i','una Peli','peli','#ffcb52'],['j','un Paseo a la Playa','playa','#77d0de']];
+const $=i=>document.getElementById(i),dib=k=>`<svg viewBox="0 0 120 120" aria-hidden="true">${D[k]}</svg>`;
+/* Fuera de consignificado.cl, o con #prueba al final, no guarda nada */
+const PRUEBA=!/(^|\.)consignificado\.cl$/.test(location.hostname)||location.hash==='#prueba';
+const K='vales',usados={};
+const suma=t=>(String(t||'').match(/[a-j]\d{8}/g)||[]).forEach(x=>usados[x[0]]=x.slice(1));
+const texto=()=>Object.entries(usados).map(([i,f])=>i+f).join('.');
+function leer(){if(PRUEBA)return;try{suma(localStorage.getItem(K))}catch{}suma((document.cookie.match(/(?:^|; )vales=([^;]*)/)||[])[1])}
+function guardar(){if(PRUEBA||!texto())return;try{localStorage.setItem(K,texto())}catch{}
+ fetch('/api/vales',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ruta:location.pathname.split('/')[1],v:texto()}),keepalive:true}).catch(()=>{})}
+const hoy=()=>{const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
+const fecha=f=>new Date(+f.slice(0,4),f.slice(4,6)-1,+f.slice(6)).toLocaleDateString('es-CL',{day:'numeric',month:'long'});
+
+$('abanico').innerHTML=[['playa','#77d0de','Playa'],['peli','#ffcb52','Peli'],['choco','#e3b184','Chocolatito'],['ropa','#ff9a86','Ropa'],['salud','#9edcc6','Salud']]
+ .map((x,i)=>[x,i]).sort((a,b)=>Math.abs(b[1]-2)-Math.abs(a[1]-2)).map(([x,i],n)=>`<div style="--c:${x[1]};--r:${(i-2)*10.5}deg;--d:${n*60}ms">${dib(x[0])}<b>${i==2?'Vale por…':''}</b></div>`).join('');
+
+function pintar(){
+ const n=V.filter(v=>!usados[v[0]]).length;
+ $('vales').innerHTML=V.map((v,i)=>{const u=usados[v[0]];return `<button class="vale${u?' usado':''}" data-i="${i}" style="--c:${v[3]}"><span class="talon">${dib(v[2])}</span><span class="cuerpo"><small>Vale por</small><b>${v[1]}</b>${u?`<span class="sello">Canjeado el ${fecha(u)}</span>`:''}</span></button>`}).join('');
+ if(n<10)$('quedan').textContent=n>1?`Te quedan ${n}. Cada vale se usa una sola vez.`:n?'Te queda 1. Guárdalo para un buen día.':'Ya los canjeaste todos.';
+ $('elegir').textContent=n?'Elegir un cupón':'Ver mis vales';
+}
+let act=0;
+function estado(){const v=V[act],u=usados[v[0]];
+ $('grande').classList.toggle('roto',!!u);
+ if(u&&!$('timbre'))$('grande').insertAdjacentHTML('beforeend','<span id="timbre">Canjeado</span>');
+ $('canjear').hidden=!!u;$('wa').hidden=!u;
+ $('wa').href='https://wa.me/?text='+encodeURIComponent(`Quiero canjear mi vale por ${v[1]} 🎟️`);
+ $('msj').textContent=u?(u===hoy()?'¡Listo, es tuyo! Avísame por WhatsApp para cumplirlo.':`Lo canjeaste el ${fecha(u)}.`):'Si lo canjeas, se rasga y ya no se puede volver a usar.';
+}
+function abrir(i){act=i;const v=V[i];$('dlg').style.setProperty('--c',v[3]);
+ $('grande').innerHTML=`<div class="arriba">${dib(v[2])}</div><div class="abajo"><small>Vale por</small><h2 id="dt">${v[1]}</h2></div>`;
+ estado();$('dlg').showModal();$('dlg').scrollTop=0}
+$('elegir').onclick=()=>$('lista').scrollIntoView();
+$('vales').onclick=e=>{const b=e.target.closest('.vale');if(b)abrir(+b.dataset.i)};
+$('canjear').onclick=()=>{usados[V[act][0]]=hoy();guardar();estado();pintar();$('wa').focus({preventScroll:true})};
+$('volver').onclick=()=>$('dlg').close();
+leer();pintar();guardar();
+}
+</script>
+</body>
+</html>
