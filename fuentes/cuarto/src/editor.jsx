@@ -1,5 +1,5 @@
 import { PAISES, REGIONES_CL, lugarDe } from './lugares.js';
-import { PRUEBA, BORRADOR, BORRADOR_ID, BORRADOR_TOKEN, leerBorrador, borrarBorrador, hayBorrador, borradorVacio, tieneAlgo } from './prueba.js'; /* modo prueba y borrador sin cuenta: viven solo en este navegador */
+import { PRUEBA, BORRADOR, BORRADOR_ID, BORRADOR_TOKEN, leerBorrador, borrarBorrador, hayBorrador, borradorVacio, tieneAlgo, urlDe } from './prueba.js'; /* modo prueba y borrador sin cuenta: viven solo en este navegador */
 // Editor del regalo (quien regala) en React: /amor/crear/
 // Cada sección es un objeto del cuarto 3D. A la derecha (o en "Vista previa" en el celular) el cuarto real con marca de agua.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -11,6 +11,8 @@ import { MotionConfig, motion, AnimatePresence } from 'motion/react';
 import qrcode from 'qrcode-generator';
 import { PLANTILLAS_CARTA, armarPlantilla } from './plantillas-carta.js';
 import { Ico } from './iconos.jsx';
+import { Lacre, estiloPapel } from './papel.jsx';
+import { foto as sonidoFoto } from './sonidos.js';
 import { SENTIDO, CATEGORIAS, opcionesDe, regaloDe, constelacionesDe, sentidoValido } from './sentido-datos.js';
 
 const API = '/api/regalo';
@@ -1275,6 +1277,28 @@ function Raiz() {
    Quien llega a «Crear mi regalo» parte con tres pasos (para quién es, fotos y carta) y ve al tiro cómo queda.
    Las demás láminas (canciones, voz, video, juegos…) son opcionales y siguen en el editor completo.
    Solo para el borrador de este navegador. El paso va en la dirección (#empezar, #empezar-2…) para que el botón atrás del celular funcione. */
+/* 17 dic: maquetas que se llenan mientras escribe (el regalo «se arma al lado»): el sobre con su nombre escrito a mano y tu inicial en el lacre,
+   el cuadro donde cada foto nueva cae con un rebote (spring) y suena como cartulina, y la carta en papel con lo que va escribiendo */
+function MqFotos({ fotos }) {
+  const [urls, setUrls] = useState({}), vistos = useRef(null);
+  const ult = fotos.slice(-5);
+  useEffect(() => { let vivo = true; ult.forEach(f => { if (urls[f.mini]) return; urlDe(f.mini).then(u => { if (vivo) setUrls(v => ({ ...v, [f.mini]: u })); }); }); return () => { vivo = false; }; }, [fotos]);
+  useEffect(() => { const n = fotos.length; if (vistos.current != null && n > vistos.current) setTimeout(() => sonidoFoto(0.12), 380); vistos.current = n; }, [fotos.length]);
+  return <div className="mq-marco"><div className="mq-pared">
+    {!ult.length && <span className="mq-vacio">Aquí van sus fotos</span>}
+    <AnimatePresence>{ult.map((f, k) => { const g = ((k * 37) % 11) - 5, d = k - (ult.length - 1) / 2; return (
+      <motion.figure key={f.ruta} className="mq-foto" style={{ zIndex: k }} initial={{ y: -150, rotate: g * 3, opacity: 0 }} animate={{ y: 0, x: d * 28 + '%', rotate: g * 1.6, opacity: 1 }} exit={{ opacity: 0, scale: 0.8 }} transition={{ type: 'spring', stiffness: 210, damping: 16, mass: 0.9 }}>
+        {urls[f.mini] && <img src={urls[f.mini]} alt="" />}</motion.figure>); })}</AnimatePresence>
+  </div></div>;
+}
+function Maqueta({ paso, D }) {
+  const para = (D.para || '').trim(), de = (D.de || '').trim();
+  if (paso === 1) return <div className="maqueta" aria-hidden="true"><div className="mq-sobre"><span className="papel-tex" /><span className="mq-solapa" /><Lacre inicial={de || '♥'} chico /><span className="mq-para"><small>Para</small>{para || '…'}</span></div></div>;
+  if (paso === 2) return <div className="maqueta" aria-hidden="true"><MqFotos fotos={D.fotos || []} /></div>;
+  const txt = (D.carta || '').trim();
+  return <div className="maqueta" aria-hidden="true"><div className="mq-carta" style={estiloPapel(5)}><span className="papel-tex" /><div className="mq-carta-txt">
+    <span className="s">{para || 'Su nombre'}:</span>{txt ? <p>{txt.slice(-420)}</p> : <p className="vacio">Lo que escribas aparece aquí, con letra de carta…</p>}</div></div></div>;
+}
 const PASOS_CORTO = 4; /* 3 pasos + cómo queda */
 const pasoDeHash = () => Math.min(PASOS_CORTO, Math.max(1, +(location.hash.match(/^#empezar-(\d)$/) || [])[1] || 1));
 function InicioCorto({ ses, onArmar, onActivar }) {
@@ -1327,6 +1351,7 @@ function InicioCorto({ ses, onArmar, onActivar }) {
         <motion.div key={paso} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.32, ease: [0.23, 1, 0.32, 1] } }}>
           {paso === 1 && <form onSubmit={e => { e.preventDefault(); ir(2); }}>
             <h1 ref={titulo} tabIndex={-1}>¿Para quién es el regalo?</h1>
+            <Maqueta paso={1} D={D} />
             <div className="tipos">{[['amor', 'amor', 'Pareja'], ['familia', 'casa', 'Familia'], ['amistad', 'amistad', 'Amistad']].map(([k, i, n]) => (
               <button type="button" key={k} aria-pressed={D.tipo === k} className={'tipo' + (D.tipo === k ? ' on' : '')} onClick={() => setD(d => conTipo(d, k))}><Ico n={i} t={28} />{n}</button>))}</div>
             {D.tipo === 'familia' && <div className="fila2">
@@ -1342,12 +1367,14 @@ function InicioCorto({ ses, onArmar, onActivar }) {
           {paso === 2 && <>
             <h1 ref={titulo} tabIndex={-1}>Elige fotos con {para}</h1>
             <p className="corto-sub">Van en el cuadro de su cuarto. Con 3 a 5 ya se ve lindo, y puedes sumar más después.</p>
+            <Maqueta paso={2} D={D} />
             <Fotos D={D} setD={setD} base="" subir={subir} borrar={borrar} hay={hay} guardar={guardar} />
             {pie(true, nf ? 'Seguir con la carta' : 'Seguir sin fotos', () => ir(3), !nf)}
           </>}
           {paso === 3 && <>
             <h1 ref={titulo} tabIndex={-1}>Escríbele una carta</h1>
             <p className="corto-sub">Unas pocas líneas bastan. Si no sabes cómo partir, usa una plantilla y cámbiala.</p>
+            <Maqueta paso={3} D={D} />
             <Plantillas D={D} onUsar={t => cambiar('carta', t)} />
             <Campo label={'Tu carta para ' + para} hint={(D.carta || '').length.toLocaleString('es-CL') + ' de 5.000 letras'}><textarea rows={9} maxLength={5000} value={D.carta || ''} onChange={e => cambiar('carta', e.target.value)} /></Campo>
             {pie(true, carta ? 'Ver cómo queda' : 'Seguir sin carta', () => ir(4), !carta)}

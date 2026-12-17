@@ -1076,6 +1076,39 @@ body.subiendo *{-webkit-backdrop-filter:none!important;backdrop-filter:none!impo
 .pago-reintentar{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:#2B1B36;color:#fff;font:800 14.5px Mulish,sans-serif;cursor:pointer}
 .pago-reintentar:disabled{opacity:.7}
 .pago-ayuda{display:inline-flex;align-items:center;min-height:44px;color:#A8530A;font:700 14px Mulish,sans-serif;text-underline-offset:3px}
+
+/* ===== 17 dic: materiales. Papel con grano (feTurbulence) y fibras, borde irregular por máscara, doblez al medio y sombra que sigue el borde (drop-shadow);
+   lacre de cera con luz especular, sombra interior e inicial en relieve; fotos con sombra de contacto (una sombra corta y oscura pegada más una larga y suave) ===== */
+.papel-tex{background-color:#fbf4e6;background-image:linear-gradient(180deg,transparent 49.3%,rgba(120,80,40,.09) 49.9%,rgba(255,255,255,.55) 50.3%,transparent 51.4%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .3 0 0 0 0 .18 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .16' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .42 0 0 0 0 .28 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),radial-gradient(120% 70% at 15% 0%,rgba(255,226,186,.55),transparent 60%),radial-gradient(90% 60% at 100% 100%,rgba(210,180,140,.25),transparent 70%);background-size:100% 100%,180px 180px,400px 400px,100% 100%,100% 100%}
+.lacre{--l:62px;position:relative;display:inline-block;width:var(--l);height:var(--l)}
+.lacre.chico{--l:34px}
+.lacre-cara,.lacre-entero,.lacre-mitad{position:absolute;inset:0;display:block}
+.lacre-cara{border-radius:48% 52% 50% 50%/53% 47% 53% 47%;background:radial-gradient(circle at 33% 28%,rgba(255,255,255,.6) 0 5%,rgba(255,255,255,0) 17%),radial-gradient(circle at 50% 52%,#c2223f 0 44%,#a3152f 58%,#7c0c24 74%,#a3152f 86%);
+ box-shadow:inset 0 -4px 7px rgba(40,0,10,.45),inset 0 3px 4px rgba(255,170,180,.3),0 3px 5px rgba(70,0,15,.35),0 1px 1px rgba(70,0,15,.4)}
+.lacre-cara::after{content:"";position:absolute;inset:16%;border-radius:50%;box-shadow:inset 0 2px 3px rgba(40,0,10,.45),0 1px 0 rgba(255,190,200,.25)}
+.lacre-cara b{position:absolute;inset:0;display:grid;place-items:center;font:700 calc(var(--l)*.42)/1 Arima,Georgia,serif;color:#8a1129;text-shadow:0 1px 0 rgba(255,200,210,.35),0 -1px 0 rgba(40,0,10,.5)}
+.lacre-mitad.izq{clip-path:polygon(0 0,53% 0,46% 20%,56% 38%,44% 57%,54% 77%,47% 100%,0 100%)}
+.lacre-mitad.der{clip-path:polygon(53% 0,100% 0,100% 100%,47% 100%,54% 77%,44% 57%,56% 38%,46% 20%)}
+/* maquetas en vivo del inicio corto: el sobre, el cuadro con las fotos y la carta, que se llenan mientras escribe */
+.maqueta{position:relative;height:188px;margin:4px 0 22px;display:grid;place-items:center}
+.mq-sobre{position:relative;width:min(290px,86%);aspect-ratio:1.62;filter:drop-shadow(0 14px 16px rgba(43,27,54,.22)) drop-shadow(0 1px 1px rgba(43,27,54,.25))}
+.mq-sobre .papel-tex{position:absolute;inset:0;border-radius:3px}
+.mq-solapa{position:absolute;inset:0 0 38% 0;clip-path:polygon(0 0,100% 0,50% 100%);background:#f1e4cf;box-shadow:inset 0 -8px 14px rgba(120,80,40,.12)}
+.mq-sobre .lacre{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%)}
+.mq-para{position:absolute;left:0;right:0;bottom:9%;text-align:center;font:700 clamp(22px,6vw,28px)/1 Caveat,cursive;color:#3a2614;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mq-para small{font-size:.7em;color:#8a6a4a;margin-right:6px}
+.mq-marco{position:relative;width:min(300px,90%);height:100%;padding:10px;border-radius:4px;background:linear-gradient(135deg,#d9b25a,#f6e3a1 30%,#b88a2e 55%,#f0d58a 80%,#a87a24);box-shadow:0 14px 22px rgba(43,27,54,.22),inset 0 0 0 1px rgba(255,255,255,.35)}
+.mq-pared{position:relative;height:100%;border-radius:2px;background:#efe6da url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .3 0 0 0 0 .18 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");box-shadow:inset 0 2px 8px rgba(60,40,20,.35);overflow:hidden}
+.mq-foto{position:absolute;top:50%;left:50%;width:44%;aspect-ratio:.86;margin:-34% 0 0 -22%;padding:5px 5px 14px;background:#fdfbf7;border-radius:2px;box-shadow:0 1px 1px rgba(30,15,5,.3),0 6px 10px rgba(30,15,5,.22)}
+.mq-foto img{display:block;width:100%;height:100%;object-fit:cover;border-radius:1px}
+.mq-vacio{position:absolute;inset:0;display:grid;place-items:center;font:700 20px Caveat,cursive;color:#8a6a4a}
+.mq-carta{position:relative;width:min(320px,92%);height:100%;padding:16px 18px;filter:drop-shadow(0 12px 14px rgba(43,27,54,.2)) drop-shadow(0 1px 1px rgba(43,27,54,.25));overflow:hidden}
+.mq-carta .papel-tex{position:absolute;inset:0}
+.mq-carta-txt{position:relative;height:100%;overflow:hidden;font:500 19px/1.25 Caveat,cursive;color:#3a2614;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.mq-carta-txt .s{display:block;font-weight:700;color:#8A4306;font-size:22px}
+.mq-carta-txt p{margin:0;white-space:pre-wrap;text-align:left}
+.mq-carta-txt .vacio{color:#a08468}
+.mq-nota{position:absolute;right:6px;bottom:-18px;font:700 12px Mulish,sans-serif;color:#5A4B63}
 </style>
 <script src="/pixel.js" async></script>
 </head>

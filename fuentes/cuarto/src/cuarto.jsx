@@ -10,6 +10,8 @@ import { Guia, LlaveIco, Vinilo, ListaCanciones } from './guia.jsx';
 import { abrirJuego, cerrarJuego } from './juegos.js';
 import { Respuestas } from './respuestas.jsx';
 import { regaloDe, sentidoValido } from './sentido3d.js';
+import { Lacre, estiloPapel } from './papel.jsx';
+import { papel as sonidoPapel, aguja as sonidoAguja, foto as sonidoFoto } from './sonidos.js';
 
 /* ---------- datos del regalo ---------- */
 const spotify = u => { const m = String(u || '').match(/open\.spotify\.com\/(?:intl-\w+\/)?(track|album|playlist)\/(\w+)/); return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}` : null; };
@@ -197,6 +199,7 @@ function Abanico({ fotos, inicio, onCerrar, auto = false }) {
   const [i, setI] = useState(inicio || 0), n = fotos.length;
   useEffect(() => { if (!auto) return; const t = setInterval(() => setI(v => Math.min(n - 1, v + 1)), 2600); return () => clearInterval(t); }, [auto, n]);
   const ir = d => setI(v => (v + d + n) % n);
+  const prim = useRef(true); useEffect(() => { if (prim.current) { prim.current = false; sonidoFoto(0.12); return; } sonidoFoto(); }, [i]);
   useEffect(() => { const k = e => { if (e.key === 'ArrowRight') ir(1); if (e.key === 'ArrowLeft') ir(-1); if (e.key === 'Escape') onCerrar(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [n]);
   const lado = Math.min(3, Math.floor((n - 1) / 2));
   const cartas = [];
@@ -554,6 +557,7 @@ function App({ G }) {
     if (FINALES.includes(a) && !corOnRef.current) return setModal({ tipo: 'corFalta' });
     if (a === 'corazon') { if (desb && hayRegalo) return abrirCorazon(); esc.current.latir(); setTimeout(() => setModal({ tipo: 'corazon' }), 1100); return; }
     if (a === 'carta') return setModal({ tipo: 'carta' });
+    if (a.startsWith('libro:')) sonidoPapel(0.12, 0.35);
     if (a === 'cabina') { if (!cabOkRef.current) return setModal({ tipo: 'cabinaCerrada' }); esc.current.cabinaPuerta(true); return setModal({ tipo: 'cabina' }); }
     if (a === 'radio') {
       if (voz || G.voz) { if (!suena && !audio.current) tocarVoz(voz || G.voz); return setModal({ tipo: 'casete' }); }
@@ -561,7 +565,7 @@ function App({ G }) {
       return setModal({ tipo: 'voz' });
     }
     if (a === 'disco') {
-      if (G.canciones.length) { pararTodo(); esc.current.musica(true); return setModal({ tipo: 'lista', i: 0 }); }
+      if (G.canciones.length) { pararTodo(); sonidoAguja(); esc.current.musica(true); return setModal({ tipo: 'lista', i: 0 }); }
       if (G.slug) return setModal({ tipo: 'sinlista' });
       if (suena) return pararTodo();
       return tocarEjemplo();
@@ -585,6 +589,7 @@ function App({ G }) {
   }, []);
 
   const [leidos, setLeidos] = useState(0);
+  const [selloRoto, setSelloRoto] = useState(false); useEffect(() => { if (!modal || modal.tipo !== 'carta') setSelloRoto(false); }, [modal]);
   const modalRef = useRef(null); modalRef.current = modal; modalLista.current = modal;
   useEffect(() => { if (!listo || intro || AUTO || G.vista || G.soy === 'de' || location.hash === '#cabina' || location.hash.startsWith('#juego')) return;
     const k = 'amor-guia-' + (G.slug || 'muestra'); if (leer(k)) return; guardar(k, '1'); const t = setTimeout(() => { if (!modalRef.current && !(esc.current && esc.current.enRecorrido())) setGuia(0); }, 900); return () => clearTimeout(t); }, [listo, intro]);
@@ -592,7 +597,7 @@ function App({ G }) {
   useEffect(() => { const m = location.hash.match(/^#juego=(\w+)/); if (listo && !intro && m && G.slug && !G.vista) { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => abrirJuegoCuarto(m[1]), 500); } }, [listo, intro]);
   useEffect(() => { if (listo && !intro && G.soy === 'de' && (location.hash === '#respuestas' || location.hash === '#cabina')) { history.replaceState(null, '', location.pathname + location.search); setTimeout(abrirResp, 500); } }, [listo, intro]);
   useEffect(() => { if (listo && !intro && G.soy !== 'de' && location.hash === '#cabina') { history.replaceState(null, '', location.pathname + location.search); setTimeout(irCabina, 600); } }, [listo, intro]);
-  const cerrar = () => { if (modal && modal.tipo === 'corazon' && desb && !cabOkRef.current) setTimeout(desbloquearCabina, 400); if (modal && modal.tipo === 'cabina' && esc.current) esc.current.cabinaPuerta(false);
+  const cerrar = () => { if (modal && modal.tipo === 'carta') sonidoPapel(0.1, 0.3); if (modal && modal.tipo === 'corazon' && desb && !cabOkRef.current) setTimeout(desbloquearCabina, 400); if (modal && modal.tipo === 'cabina' && esc.current) esc.current.cabinaPuerta(false);
     limpiarT(); if (esc.current) { esc.current.pausarRecorrido(false); if (modal && modal.tipo === 'lista') esc.current.musica(false); } if (modal && modal.tipo === 'tv') esc.current.tv(false); if (modal && modal.tipo === 'libro') setLeidos(esc.current.guardarLibro() || 0); setModal(null); };
   const cerrarRef = useRef(null); cerrarRef.current = cerrar;
   const id = idYoutube(video);
@@ -672,6 +677,22 @@ function App({ G }) {
               </motion.div>
             ) : modal.tipo === 'cuadro' ? (
               <Abanico fotos={FOTOS ? FOTOS.map(f => ({ img: f.url })) : RECUERDOS.map(r => ({ c: r.c }))} inicio={modal.auto ? 0 : modal.i % NF} auto={!!modal.auto} onCerrar={cerrar} />
+            ) : modal.tipo === 'carta' ? (
+              /* 17 dic: la carta es papel de verdad: textura con grano y fibras, borde irregular, el doblez al medio y una sombra que sigue el borde.
+                 Al abrirse, el sello de lacre tiembla, se parte en dos y cae; después se oye el papel */
+              <motion.div className="carta-envoltura" onClick={e => e.stopPropagation()} onAnimationComplete={() => setSelloRoto(true)} initial={{ y: 70, scale: 0.7, rotate: -5, opacity: 0 }} animate={{ y: 0, scale: 1, rotate: -1, opacity: 1 }} exit={{ y: 40, opacity: 0, scale: 0.92 }} transition={{ type: 'spring', stiffness: 140, damping: 16 }}>
+                <div className="hoja hoja-carta papel-tex" style={estiloPapel(11)} role="document" aria-label={'Carta para ' + G.para}>
+                  <button className="cerrar-x" onClick={cerrar} aria-label="Cerrar">✕</button>
+                  {(() => {
+                  /* las plantillas ya traen el saludo («Ana:») y la firma: si la carta los trae, no se repiten */
+                  const txt = G.carta != null ? (G.carta || 'Todavía no hay una carta aquí.') : 'Hay días en que pienso en todo lo que hemos caminado y me da risa lo nerviosos que estábamos al principio. Gracias por las tardes largas y por quedarte cuando era difícil. No sé qué viene, pero sé con quién quiero verlo.';
+                  const lineas = txt.trim().split('\n'), conSaludo = /^[^\n]{1,40}:\s*$/.test(lineas[0]), conFirma = !!G.de && lineas[lineas.length - 1].trim() === G.de.trim();
+                  return <>{!conSaludo && <p className="saludo">{G.para}:</p>}<p className={'manuscrita' + (conSaludo ? ' con-saludo' : '')} style={{ whiteSpace: 'pre-wrap' }}>{txt}</p>{!conFirma && <p className="firma">{G.de}</p>}</>;
+                })()}
+                </div>
+                {/* el sello se parte cuando la carta terminó de llegar, no antes */}
+                <Lacre inicial={G.de} romper={selloRoto} />
+              </motion.div>
             ) : modal.tipo === 'tv' ? (
               <motion.div className="tele" onClick={e => e.stopPropagation()} initial={{ scaleY: 0.02, scaleX: 0.6, opacity: 0 }} animate={{ scaleY: 1, scaleX: 1, opacity: 1 }} exit={{ scaleY: 0.02, scaleX: 0.4, opacity: 0, transition: { duration: 0.25 } }} transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}>
                 <div className="tele-pantalla">
@@ -697,12 +718,6 @@ function App({ G }) {
             ) : (
               <motion.div className={"hoja" + (modal.tipo === "calendario" ? " ancha" : "") + (modal.tipo === "lista" ? " hoja-disco" : "")} onClick={e => e.stopPropagation()} initial={{ y: 80, scale: 0.6, rotate: -6, opacity: 0 }} animate={{ y: 0, scale: 1, rotate: -1, opacity: 1 }} exit={{ y: 40, opacity: 0, scale: 0.9 }} transition={{ type: 'spring', stiffness: 140, damping: 15 }}>
                 {modal.tipo !== 'avisoCabina' && <button className="cerrar-x" onClick={cerrar} aria-label="Cerrar">✕</button>}
-                {modal.tipo === 'carta' && (() => {
-                  /* las plantillas ya traen el saludo («Ana:») y la firma: si la carta los trae, no se repiten */
-                  const txt = G.carta != null ? (G.carta || 'Todavía no hay una carta aquí.') : 'Hay días en que pienso en todo lo que hemos caminado y me da risa lo nerviosos que estábamos al principio. Gracias por las tardes largas y por quedarte cuando era difícil. No sé qué viene, pero sé con quién quiero verlo.';
-                  const lineas = txt.trim().split('\n'), conSaludo = /^[^\n]{1,40}:\s*$/.test(lineas[0]), conFirma = !!G.de && lineas[lineas.length - 1].trim() === G.de.trim();
-                  return <>{!conSaludo && <p className="saludo">{G.para}:</p>}<p className={'manuscrita' + (conSaludo ? ' con-saludo' : '')} style={{ whiteSpace: 'pre-wrap' }}>{txt}</p>{!conFirma && <p className="firma">{G.de}</p>}</>;
-                })()}
                 {modal.tipo === 'corazon' && <Corazon G={G} desbloqueado={desb} onListo={desbloquear} />}
                 {modal.tipo === 'cancion' && <><p className="saludo">Nuestra canción</p>{spotify(G.cancion) ? <iframe className="embed-cancion" src={spotify(G.cancion)} allow="encrypted-media; autoplay" title="Canción" /> : <iframe className="embed-cancion yt" src={`https://www.youtube-nocookie.com/embed/${idYoutube(G.cancion)}?autoplay=1&playsinline=1`} allow="autoplay; encrypted-media" title="Canción" />}</>}
                 {modal.tipo === 'casete' && <Casete audio={audio} suena={suena} de={G.de} para={G.para} onPlay={seguirVoz} onPausa={pausarVoz} onStop={pararTodo} />}

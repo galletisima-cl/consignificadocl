@@ -55,6 +55,8 @@ const rand = () => Math.random().toString(16).slice(2, 14).padEnd(12, '0');
 const db = () => new Promise((ok, mal) => { const r = indexedDB.open(LS, 1); r.onupgradeneeded = () => r.result.createObjectStore('archivos'); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); });
 const idb = async (modo, fn) => { const d = await db(); return new Promise((ok, mal) => { const t = d.transaction('archivos', modo), s = t.objectStore('archivos'), r = fn(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => mal(t.error); }); };
 const URLS = new Map(), RUTAS = new Map(); /* ruta → blob: URL y al revés */
+/* 17 dic: el editor lo usa para mostrar las fotos del borrador en la maqueta del cuadro */
+export const urlDe = ruta => aUrl(ruta);
 const aUrl = async ruta => {
   if (!ruta || URLS.has(ruta)) return URLS.get(ruta) || ruta;
   const b = await idb('readonly', s => s.get(ruta)).catch(() => null);

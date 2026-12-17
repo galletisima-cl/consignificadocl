@@ -655,7 +655,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const sb = new THREE.Mesh(R(0.8, 0.03, 0.55, 0.012), mat('#f2d3c7')); sb.castShadow = true; sobre.add(sb);
   const tri = new THREE.Shape(); tri.moveTo(-0.4, 0); tri.lineTo(0.4, 0); tri.lineTo(0, 0.3); tri.lineTo(-0.4, 0);
   const solapa = new THREE.Mesh(new THREE.ShapeGeometry(tri), mat('#e8bfb1')); solapa.rotation.x = -Math.PI / 2; solapa.position.set(0, 0.017, -0.275); solapa.scale.set(1, -1, 1); sobre.add(solapa);
-  const sello = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.08, 0.035, 24), mat('#c3163f', 0.5)); sello.position.set(0, 0.03, 0.02); sobre.add(sello);
+  const sello = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.082, 0.035, 9), new THREE.MeshPhysicalMaterial({ color: '#a8122f', roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.18, sheen: 0.3, sheenColor: new THREE.Color('#ff6b80') })); /* 17 dic: cera con brillo y borde irregular (9 lados) */ sello.position.set(0, 0.03, 0.02); sobre.add(sello);
   const taza = add(new THREE.CylinderGeometry(0.12, 0.1, 0.22, 24), mat('#fff6ec'), [-2.35, 1.11, 0.95]);
   [sb, solapa, sello].forEach(m => { m.userData.accion = 'carta'; clic.push(m); });
 
