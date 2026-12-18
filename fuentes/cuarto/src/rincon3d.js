@@ -333,6 +333,30 @@ export function crearEscena(canvas, avisar, opts = {}) {
   [[-7.85, -1], [7.85, 1]].forEach(([x, sg]) => { add(R(0.12, 2.6, 1.8, 0.04), blanco, [x, 2.4, 8]); add(new THREE.BoxGeometry(0.05, 2.3, 1.5), mat('#cfe6f5', 0.3), [x - sg * 0.04, 2.4, 8]); add(R(0.2, 0.12, 2, 0.04), blanco, [x - sg * 0.06, 1.05, 8]); });
   planta(-7, 11, 1.4); planta(7, 12, 1.2); reemplazar('Sofa_01.glb', () => { add(R(2.6, 0.9, 1, 0.12), mat('#e8b4bc', 1), [-6.9, 0.45, 5], { rot: [0, Math.PI / 2, 0] }); add(R(2.4, 0.9, 0.3, 0.12), mat('#e8b4bc', 1), [-7.6, 1.1, 5], { rot: [0, Math.PI / 2, 0] }); }, { alto: 1.35, x: -7.05, z: 5, giro: Math.PI / 2 });
   add(new THREE.BoxGeometry(16, 0.25, 0.08), blanco, [0, 0.12, -5.12]);
+  /* 17 dic: sombras horneadas (ambient occlusion). Se calcularon una vez con 64 rayos por punto contra los muros y los muebles fijos
+     (prueba/sacar.py + prueba/hornear.mjs) y quedaron en /modelos/ao. Cada una es un plano pegado a la superficie que multiplica el color
+     (MultiplyBlending): oscurece los rincones, el encuentro del piso con los muros y alrededor de los muebles. No depende de la hora,
+     así que sirve de día y de noche, y al celular no le cuesta nada calcularla. Los objetos que se pueden apagar no se hornearon,
+     para que no quede la sombra de algo que no está. ?ao=0 la apaga, para comparar. */
+  if (!/[?&]ao=0/.test(location.search)) {
+    const X0 = -7.85, X1 = 7.85, Z0 = -5.0, Z1 = 16.35, Y1 = 7.45, e = 0.004;
+    const SUP = {
+      piso: [[X0, 0, Z1], [1, 0, 0], [0, 0, -1], [0, 1, 0], X1 - X0, Z1 - Z0],
+      techo: [[X0, Y1, Z0], [1, 0, 0], [0, 0, 1], [0, -1, 0], X1 - X0, Z1 - Z0],
+      fondo: [[X0, 0, Z0], [1, 0, 0], [0, 1, 0], [0, 0, 1], X1 - X0, Y1],
+      frente: [[X1, 0, Z1], [-1, 0, 0], [0, 1, 0], [0, 0, -1], X1 - X0, Y1],
+      izq: [[X0, 0, Z1], [0, 0, -1], [0, 1, 0], [1, 0, 0], Z1 - Z0, Y1],
+      der: [[X1, 0, Z0], [0, 0, 1], [0, 1, 0], [-1, 0, 0], Z1 - Z0, Y1],
+    };
+    const tl = new THREE.TextureLoader();
+    Object.entries(SUP).forEach(([n, [o, u, v, nn, w, h]]) => tl.loadAsync('/modelos/ao/ao_' + n + '.webp').then(t => {
+      t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4;
+      const U = new THREE.Vector3(...u), V = new THREE.Vector3(...v), N = new THREE.Vector3(...nn);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthWrite: false, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
+      const c = new THREE.Vector3(...o).addScaledVector(U, w / 2).addScaledVector(V, h / 2).addScaledVector(N, e);
+      m.matrixAutoUpdate = false; m.matrix.makeBasis(U, V, N).setPosition(c); m.raycast = () => {}; m.renderOrder = 1; m.name = 'ao_' + n; escAdd(m);
+    }).catch(() => {}));
+  }
 
   /* afuera */
   const cielo = new THREE.Mesh(new THREE.PlaneGeometry(440, 160), new THREE.MeshBasicMaterial({ map: texCielo(), fog: false })); cielo.position.set(0, 48, -100); esc.add(cielo); /* cielo grande detrás de la cordillera */
@@ -1592,7 +1616,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   requestAnimationFrame(loop);
 
   return {
-    ...(location.hash.includes('prueba') ? { _st: st } : {}), /* solo para pruebas */
+    ...(location.hash.includes('prueba') ? { _st: st, _esc: esc, _focos: FOCOS } : {}), /* solo para pruebas (y para hornear las sombras) */
     progreso(p) { st.prog = p; },
     latir,
     corazon(on, animar = false) { corEst.on = on; if (!animar) corEst.p = on ? 1 : 0; else if (on) { estallido(new THREE.Vector3(0, 1.4, 5), 1.2); setTimeout(latir, 1300); } },
