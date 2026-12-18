@@ -142,12 +142,14 @@ const V=[ /* id fijo: no cambiar, con él se guarda lo canjeado */
 const $=i=>document.getElementById(i),dib=k=>`<svg viewBox="0 0 120 120" aria-hidden="true">${D[k]}</svg>`;
 /* Fuera de consignificado.cl, o con #prueba al final, no guarda nada */
 const PRUEBA=!/(^|\.)consignificado\.cl$/.test(location.hostname)||location.hash==='#prueba';
-const K='vales',usados={};
-const suma=t=>(String(t||'').match(/[a-j]\d{8}/g)||[]).forEach(x=>usados[x[0]]=x.slice(1));
-const texto=()=>Object.entries(usados).map(([i,f])=>i+f).join('.');
-function leer(){if(PRUEBA)return;try{suma(localStorage.getItem(K))}catch{}suma((document.cookie.match(/(?:^|; )vales=([^;]*)/)||[])[1])}
-function guardar(){if(PRUEBA||!texto())return;try{localStorage.setItem(K,texto())}catch{}
- fetch('/api/vales',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ruta:location.pathname.split('/')[1],v:texto()}),keepalive:true}).catch(()=>{})}
+const K='vales',usados={},RUTA=location.pathname.split('/')[1];
+/* Lo canjeado se guarda en Supabase (vía /api/vales): se ve igual en cualquier celular. localStorage es solo una copia para mostrar rápido. */
+const poner=o=>{for(const k in usados)delete usados[k];for(const[k,f]of Object.entries(o||{}))if(/^[a-j]$/.test(k)&&/^\d{8}$/.test(f))usados[k]=f};
+const copia=()=>{try{localStorage.setItem(K,JSON.stringify(usados))}catch{}};
+async function api(o){const r=await fetch('/api/vales'+(o?'':'?ruta='+RUTA),o?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ruta:RUTA,...o})}:{cache:'no-store'});
+ const j=await r.json().catch(()=>({}));if(!r.ok||!j.canjes)throw Error(j.error||'error');return j.canjes}
+async function leer(){if(PRUEBA)return;try{poner(JSON.parse(localStorage.getItem(K)))}catch{}pintar();
+ try{poner(await api());copia();pintar();if($('dlg').open)estado()}catch{}}
 const hoy=()=>{const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
 const fecha=f=>new Date(+f.slice(0,4),f.slice(4,6)-1,+f.slice(6)).toLocaleDateString('es-CL',{day:'numeric',month:'long'});
 
@@ -173,9 +175,14 @@ function abrir(i){act=i;const v=V[i];$('dlg').style.setProperty('--c',v[3]);
  estado();$('dlg').showModal();$('dlg').scrollTop=0}
 $('elegir').onclick=()=>$('lista').scrollIntoView();
 $('vales').onclick=e=>{const b=e.target.closest('.vale');if(b)abrir(+b.dataset.i)};
-$('canjear').onclick=()=>{usados[V[act][0]]=hoy();guardar();estado();pintar();estallido();$('wa').focus({preventScroll:true})};
+$('canjear').onclick=async()=>{const b=$('canjear'),id=V[act][0];if(b.disabled)return;
+ if(!PRUEBA){b.disabled=true;b.textContent='Guardando…';
+  try{poner(await api({vale:id}));copia()}catch{$('msj').textContent='No se pudo canjear. Revisa tu conexión e inténtalo otra vez.';return}
+  finally{b.disabled=false;b.textContent='Canjear este vale'}
+ }else usados[id]=hoy();
+ estado();pintar();estallido();$('wa').focus({preventScroll:true})};
 $('volver').onclick=()=>$('dlg').close();
-leer();pintar();guardar();
+pintar();leer();
 }
 </script>
 </body>
