@@ -230,7 +230,8 @@ export function crearEscena(canvas, avisar, opts = {}) {
      cuando llega el modelo (.glb comprimido, en /modelos/), se reemplazan. Si el modelo no carga, quedan las simples. */
   const PLANTAS = [];
   const cargador = new GLTFLoader(); cargador.setMeshoptDecoder(MeshoptDecoder);
-  const modelos = {}; const modelo = url => modelos[url] || (modelos[url] = new Promise((ok, mal) => cargador.load(url, g => ok(g.scene), undefined, mal)));
+  const modelos = {}; /* estilo maqueta: sin los modelos realistas (madera oscura, texturas de foto); se quedan las piezas dibujadas, redondeadas y de colores */
+  const modelo = url => MAQ ? Promise.reject(new Error('maqueta')) : modelos[url] || (modelos[url] = new Promise((ok, mal) => cargador.load(url, g => ok(g.scene), undefined, mal)));
   /* deja un modelo listo: sombras, reflejos y SIN recibir toques (los toques los siguen recibiendo las piezas simples, ahora invisibles) */
   const prepararModelo = (o, esconder = []) => o.traverse(n => { if (!n.isMesh) return; n.castShadow = true; n.receiveShadow = true; n.raycast = () => {};
     const ms = Array.isArray(n.material) ? n.material : [n.material];
@@ -260,7 +261,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
       prepararModelo(obj, o.esconder || []); raiz.add(piv); ocultar.forEach(invisible);
       piv.updateMatrixWorld(true); const caja = new THREE.Box3(); piv.traverse(n => { if (n.isMesh && n.visible) { n.geometry.computeBoundingBox(); caja.union(n.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld))); } });
       return { piv, caja };
-    }).catch(e => { console.warn('modelo', url, e); return null; });
+    }).catch(e => { if (!MAQ) console.warn('modelo', url, e); return null; });
   };
   const ponerModelo = (m, { alto, x, y, z, giro = 0, sx = 1 }) => {
     const o = m.clone(true); const b = new THREE.Box3().setFromObject(o), t = new THREE.Vector3(); b.getSize(t);
@@ -291,9 +292,10 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const crema = mat('#efe2d2', 0.92), blanco = mat('#f8f1e8', 0.6), madera = mat('#c99a6b', 0.7), maderaL = mat('#8a5a3a', 0.65);
   const alfombraM = mat('#f2bcc3', 1), cojinM = mat('#f2bcc3', 1);
   const piso = add(new THREE.PlaneGeometry(16.4, 23), new THREE.MeshStandardMaterial({ map: texPiso(), roughness: 0.8 }), [0, 0, 5.2], { cast: false, rot: [-Math.PI / 2, 0, 0] });
+  if (MAQ) piso.material.color.set('#f0c08e'); /* estilo maqueta: piso color miel, como en las imágenes de prueba */
   /* piso y muros reales (texturas de Poly Haven, CC0): parquet en espiga con relieve y brillo, y estuco en los muros.
-     Mientras cargan se ve el piso dibujado; si no cargan, se queda ese. */
-  {
+     Mientras cargan se ve el piso dibujado; si no cargan, se queda ese. En estilo maqueta se queda el dibujado. */
+  if (!MAQ) {
     const tl = new THREE.TextureLoader(), rep = (t, x, y, srgb) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(x, y); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
     Promise.all(['parquet_diff', 'parquet_nor', 'parquet_rough'].map(n => tl.loadAsync('/modelos/tex/' + n + '.webp'))).then(([d, n, r]) => {
       const pm = piso.material; pm.map = rep(d, 6.5, 9, true); pm.normalMap = rep(n, 6.5, 9); pm.roughnessMap = rep(r, 6.5, 9); pm.roughness = 1; pm.normalScale.set(0.8, 0.8); pm.needsUpdate = true;
@@ -652,16 +654,40 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const luzSen = new THREE.PointLight('#ffd27a', 0, 3.4, 1.6); luzSen.position.set(0, 2.7, 5.7); esc.add(luzSen);
 
   tag = null; /* mesa y carta */
+  if (MAQ) { /* estilo maqueta: mesa de juguete con canto redondeado, madera color miel, pétalos y un florero */
+    const tm = texMadera('#e3a462', '#b8733a'); const miel = new THREE.MeshStandardMaterial({ map: tm.map, bumpMap: tm.bumpMap, bumpScale: 0.3, roughness: 0.5 });
+    const torno = (pts, n = 64) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n);
+    add(torno([[0, 0.89], [0.9, 0.89], [0.97, 0.9], [1.0, 0.93], [1.0, 0.97], [0.97, 1.0], [0, 1.0]], 96), miel, [-1.8, 0, 0.6]);
+    add(new THREE.CylinderGeometry(0.075, 0.11, 0.86, 32), miel, [-1.8, 0.45, 0.6]);
+    add(torno([[0, 0], [0.48, 0], [0.5, 0.03], [0.45, 0.08], [0, 0.08]]), miel, [-1.8, 0, 0.6]);
+    const petalo = mat('#e8607e', 0.5);
+    [[-1.25, 0.95, 0.4], [-1.12, 0.78, 1.9], [-2.05, 0.25, 2.6], [-1.32, 0.25, 0.9]].forEach(([x, z, r]) => { const p = add(new THREE.SphereGeometry(0.035, 16, 8), petalo, [x, 1.006, z], { rot: [0, r, 0], cast: false }); p.scale.set(1, 0.12, 0.7); });
+    add(new THREE.CylinderGeometry(0.045, 0.065, 0.16, 32), mat('#a9c7e8', 0.25), [-1.2, 1.08, 1.15]);
+    [['#e8607e', 0, 0, 0.3], ['#f2bcc3', 0.06, 0.03, 0.26], ['#e8c46a', -0.05, -0.04, 0.27]].forEach(([c, dx, dz, h]) => {
+      add(new THREE.SphereGeometry(0.055, 20, 14), mat(c, 0.55), [-1.2 + dx, 1.0 + h, 1.15 + dz]);
+      add(new THREE.CylinderGeometry(0.008, 0.008, h - 0.05, 8), mat('#4f9a44', 0.6), [-1.2 + dx / 2, 1.0 + h / 2, 1.15 + dz / 2], { cast: false });
+    });
+  } else
   reemplazar('round_wooden_table_01.glb', () => {
   add(new THREE.CylinderGeometry(1, 1, 0.1, 48), madera, [-1.8, 0.95, 0.6]);
   add(new THREE.CylinderGeometry(0.09, 0.09, 0.9, 16), madera, [-1.8, 0.45, 0.6]);
   add(new THREE.CylinderGeometry(0.45, 0.5, 0.06, 32), madera, [-1.8, 0.03, 0.6]); }, { alto: 1.0 });
   tag = 'carta'; const sobre = new THREE.Group(); sobre.position.set(-1.75, 1.015, 0.6); sobre.rotation.y = 0.35; esc.add(sobre);
-  const sb = new THREE.Mesh(R(0.8, 0.03, 0.55, 0.012), mat('#f2d3c7')); sb.castShadow = true; sobre.add(sb);
+  const sb = new THREE.Mesh(R(0.8, 0.03, 0.55, 0.012), mat(MAQ ? '#ec9c8c' : '#f2d3c7')); sb.castShadow = true; sobre.add(sb);
   const tri = new THREE.Shape(); tri.moveTo(-0.4, 0); tri.lineTo(0.4, 0); tri.lineTo(0, 0.3); tri.lineTo(-0.4, 0);
-  const solapa = new THREE.Mesh(new THREE.ShapeGeometry(tri), mat('#e8bfb1')); solapa.rotation.x = -Math.PI / 2; solapa.position.set(0, 0.017, -0.275); solapa.scale.set(1, -1, 1); sobre.add(solapa);
-  const sello = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.08, 0.035, 24), mat('#c3163f', 0.5)); sello.position.set(0, 0.03, 0.02); sobre.add(sello);
-  const taza = add(new THREE.CylinderGeometry(0.12, 0.1, 0.22, 24), mat('#fff6ec'), [-2.35, 1.11, 0.95]);
+  const solapa = new THREE.Mesh(new THREE.ShapeGeometry(tri), mat(MAQ ? '#dd7f6e' : '#e8bfb1')); solapa.rotation.x = -Math.PI / 2; solapa.position.set(0, 0.017, -0.275); solapa.scale.set(1, -1, 1); sobre.add(solapa);
+  const sello = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.08, 0.035, 24), mat(MAQ ? '#b8123a' : '#c3163f', MAQ ? 0.65 : 0.5)); sello.position.set(0, 0.03, 0.02); sobre.add(sello);
+  if (MAQ) { /* corazón en relieve sobre el sello */
+    const cs = new THREE.Shape(); const pc = []; for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; pc.push(new THREE.Vector2(16 * Math.sin(a) ** 3 * 0.0024, (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * 0.0024)); } cs.setFromPoints(pc);
+    const cor = new THREE.Mesh(new THREE.ExtrudeGeometry(cs, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 }), mat('#e0305a', 0.45));
+    cor.rotation.x = -Math.PI / 2; cor.position.set(0, 0.048, 0.02); sobre.add(cor); }
+  const taza = MAQ ? (() => { /* taza de loza con platillo, té y asa */
+    const loza = mat('#fff6ec', 0.25), torno = (pts) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 48);
+    add(torno([[0, 0], [0.16, 0], [0.165, 0.012], [0.15, 0.022], [0, 0.018]]), loza, [-2.35, 1.0, 0.95]);
+    const t = add(torno([[0, 0.02], [0.1, 0.02], [0.12, 0.2], [0.108, 0.21], [0.098, 0.06], [0, 0.05]]), loza, [-2.35, 1.0, 0.95]);
+    add(new THREE.CircleGeometry(0.1, 32), mat('#9a4f22', 0.1), [-2.35, 1.185, 0.95], { rot: [-Math.PI / 2, 0, 0], cast: false });
+    add(new THREE.TorusGeometry(0.055, 0.016, 12, 32), loza, [-2.475, 1.13, 0.95]);
+    return t; })() : add(new THREE.CylinderGeometry(0.12, 0.1, 0.22, 24), mat('#fff6ec'), [-2.35, 1.11, 0.95]);
   [sb, solapa, sello].forEach(m => { m.userData.accion = 'carta'; clic.push(m); });
 
   tag = null; /* mueble y tocadiscos */
@@ -721,11 +747,12 @@ export function crearEscena(canvas, avisar, opts = {}) {
   [dm, bm, capsula].forEach(m => { m.userData.accion = 'disco'; m.userData.sinDorado = true; clic.push(m); });
 
   tag = 'cuadro'; /* cuadro que cambia las fotos */
-  const marcoM = mat('#b98a4a', 0.45); marcoM.metalness = 0.35;
+  const marcoM = mat(MAQ ? '#d9a94e' : '#b98a4a', MAQ ? 0.32 : 0.45); marcoM.metalness = MAQ ? 0.75 : 0.35;
   const cuadro = new THREE.Group(); cuadro.position.set(-7.82, 2.75, 0.4); cuadro.rotation.y = Math.PI / 2; esc.add(cuadro);
   const marcoG = new THREE.Shape(); marcoG.moveTo(-1.05, -0.82); marcoG.lineTo(1.05, -0.82); marcoG.lineTo(1.05, 0.82); marcoG.lineTo(-1.05, 0.82); marcoG.lineTo(-1.05, -0.82);
   const hueco = new THREE.Path(); hueco.moveTo(-0.86, -0.63); hueco.lineTo(-0.86, 0.63); hueco.lineTo(0.86, 0.63); hueco.lineTo(0.86, -0.63); hueco.lineTo(-0.86, -0.63); marcoG.holes.push(hueco);
-  const marco = new THREE.Mesh(new THREE.ExtrudeGeometry(marcoG, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3 }), marcoM); marco.castShadow = true; cuadro.add(marco);
+  const marco = new THREE.Mesh(new THREE.ExtrudeGeometry(marcoG, { depth: 0.08, bevelEnabled: true, bevelThickness: MAQ ? 0.06 : 0.03, bevelSize: MAQ ? 0.05 : 0.03, bevelSegments: MAQ ? 5 : 3 }), marcoM); marco.castShadow = true; cuadro.add(marco);
+  if (MAQ) [[-1.05, -0.82], [1.05, -0.82], [-1.05, 0.82], [1.05, 0.82]].forEach(([x, y]) => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.09, 20, 14), marcoM); b.position.set(x, y, 0.1); b.scale.z = 0.6; cuadro.add(b); });
   const paspartu = new THREE.Mesh(new THREE.PlaneGeometry(1.74, 1.28), mat('#f6efe4', 1)); paspartu.position.z = 0.02; cuadro.add(paspartu);
   const fotosT = RECUERDOS.map(r => { const t = texCuadro(r.c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; });
   const fotoA = new THREE.Mesh(new THREE.PlaneGeometry(1.44, 1.06), new THREE.MeshStandardMaterial({ map: fotosT[0], roughness: 0.6 })); fotoA.position.z = 0.03; cuadro.add(fotoA);
@@ -1361,7 +1388,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     if (MAQ) { /* estilo maqueta: sol más dorado y luz de suelo más cálida (de noche casi no cambia, porque ahí manda la luz de las lámparas) */
       sol.color.lerp(new THREE.Color('#ffc98f'), 0.4); sol.intensity *= 1.1; hemi.groundColor.lerp(new THREE.Color('#e9a070'), 0.35); }
     relleno.intensity = M.lamp > 0.5 ? 0.15 : 0.6;
-    if (esc.background) esc.background.set(M.fondo); if (esc.fog) esc.fog.color.set(M.fondo); ren.toneMappingExposure = M.expo;
+    if (esc.background) esc.background.set(M.fondo); if (esc.fog) esc.fog.color.set(M.fondo); ren.toneMappingExposure = M.expo * (MAQ ? 0.92 : 1);
     nubesMat.emissiveIntensity = M.nube; nubesMat.color.set(M.estrellas ? '#4a4f78' : '#ffffff');
     pantallaPie.emissiveIntensity = M.lamp * 1.2; focoM.emissiveIntensity = 0.4 + M.lamp * 1.6; llamaM.emissiveIntensity = 1.2 + M.lamp;
     lamparas.forEach(l => { l.luz.intensity = M.lamp * 9 * (l.f || 1); l.pantallaM.emissiveIntensity = M.lamp * 1.3; });
