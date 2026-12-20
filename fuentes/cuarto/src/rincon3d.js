@@ -9,6 +9,8 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { HorizontalTiltShiftShader } from 'three/examples/jsm/shaders/HorizontalTiltShiftShader.js';
+import { VerticalTiltShiftShader } from 'three/examples/jsm/shaders/VerticalTiltShiftShader.js';
 import { crearRegalo3D } from './sentido3d.js';
 /* ---------- datos ---------- */
 export const PASOS = [
@@ -186,6 +188,9 @@ const texPersiana = (info) => lienzo(512, 656, (x, w, h) => {
 });
 export function crearEscena(canvas, avisar, opts = {}) {
   const movil = Math.min(window.innerWidth, window.innerHeight) < 700;
+  /* 20 dic, prueba de Joan: estilo maqueta (luz más cálida, colores más vivos y desenfoque arriba y abajo, como una foto de maqueta).
+     ?estilo=normal lo apaga para comparar */
+  const MAQ = !/[?&]estilo=normal/.test(location.search);
   /* ambiente de temporada del regalo (datos.temporada): navidad o verano. ?temporada=navidad|verano lo fuerza para probar */
   const TEMP = (() => { try { const q = new URLSearchParams(location.search).get('temporada'); if (q === 'navidad' || q === 'verano') return q; } catch (e) {} return ['navidad', 'verano'].includes(opts.temporada) ? opts.temporada : ''; })();
   /* modo estudio (?estudio=tv): saca una foto con fondo transparente de un solo objeto, para las láminas del editor */
@@ -210,7 +215,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   const hemi = new THREE.HemisphereLight('#fff3e6', '#d4ae86', 1.25); esc.add(hemi);
   const sol = new THREE.DirectionalLight('#fff0d4', 3.4); sol.position.set(-3, 9, -14); sol.target.position.set(0, 0, 0);
   sol.castShadow = true; sol.shadow.mapSize.set(movil ? 1024 : 2048, movil ? 1024 : 2048);
-  Object.assign(sol.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 }); sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.02;
+  Object.assign(sol.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 }); sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.02; if (MAQ) sol.shadow.radius = 4; /* sombras más suaves */
   esc.add(sol, sol.target);
   const relleno = new THREE.DirectionalLight('#ffd9c7', 0.6); relleno.position.set(5, 6, 8); esc.add(relleno);
   /* luz que entra por las ventanas (luces de área): una para las tres ventanas del fondo y otra para el ventanal del mar.
@@ -1322,19 +1327,24 @@ export function crearEscena(canvas, avisar, opts = {}) {
     c.addPass(new RenderPass(esc, cam));
     const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.55, 1.05); c.addPass(bloom);
     c.addPass(new OutputPass());
+    /* estilo maqueta: desenfoque que crece hacia arriba y abajo de la pantalla (una pasada en el celular, dos en el computador) */
+    const tilt = [];
+    if (MAQ) for (let i = 0; i < (movil ? 1 : 2); i++) { const hp = new ShaderPass(HorizontalTiltShiftShader), vp = new ShaderPass(VerticalTiltShiftShader); tilt.push(hp, vp); c.addPass(hp); c.addPass(vp); }
     const acabado = new ShaderPass({
-      uniforms: { tDiffuse: { value: null }, t: { value: 0 }, vig: { value: 0.55 }, grano: { value: movil ? 0.025 : 0.03 } },
+      uniforms: { tDiffuse: { value: null }, t: { value: 0 }, vig: { value: MAQ ? 0.7 : 0.55 }, grano: { value: movil ? 0.025 : 0.03 }, sat: { value: MAQ ? 1.22 : 1 }, tibio: { value: MAQ ? 1 : 0 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform sampler2D tDiffuse; uniform float t, vig, grano; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D tDiffuse; uniform float t, vig, grano, sat, tibio; varying vec2 vUv;
         float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         void main(){ vec4 c = texture2D(tDiffuse, vUv); vec2 d = vUv - 0.5;
+          float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)); c.rgb = mix(vec3(l), c.rgb, sat);
+          c.rgb *= mix(vec3(1.0), vec3(1.04, 1.0, 0.95), tibio);
           c.rgb *= 1.0 - dot(d, d) * vig;
           c.rgb = clamp((c.rgb - 0.5) * 1.05 + 0.5, 0.0, 1.0);
           c.rgb += (h(vUv * 917.0 + fract(t) * 61.0) - 0.5) * grano;
           gl_FragColor = c; }`,
     });
     c.addPass(acabado);
-    return { c, bloom, acabado };
+    return { c, bloom, acabado, tilt };
   })();
   const aplicarMomento = m => {
     const M = MOMENTOS[m] || MOMENTOS.manana; momentoActual = m;
@@ -1348,6 +1358,8 @@ export function crearEscena(canvas, avisar, opts = {}) {
     cielo.material.map.dispose(); cielo.material.map = texCieloM(M.cielo, M.estrellas, M.nube); cielo.material.needsUpdate = true;
     sol.color.set(M.sol[0]); sol.intensity = M.sol[1]; sol.position.set(...M.sol[2]);
     hemi.color.set(M.hemi[0]); hemi.groundColor.set(M.hemi[1]); hemi.intensity = M.hemi[2];
+    if (MAQ) { /* estilo maqueta: sol más dorado y luz de suelo más cálida (de noche casi no cambia, porque ahí manda la luz de las lámparas) */
+      sol.color.lerp(new THREE.Color('#ffc98f'), 0.4); sol.intensity *= 1.1; hemi.groundColor.lerp(new THREE.Color('#e9a070'), 0.35); }
     relleno.intensity = M.lamp > 0.5 ? 0.15 : 0.6;
     if (esc.background) esc.background.set(M.fondo); if (esc.fog) esc.fog.color.set(M.fondo); ren.toneMappingExposure = M.expo;
     nubesMat.emissiveIntensity = M.nube; nubesMat.color.set(M.estrellas ? '#4a4f78' : '#ffffff');
@@ -1362,7 +1374,8 @@ export function crearEscena(canvas, avisar, opts = {}) {
     if (AMB) AMB.momento(M, m);
   };
   aplicarMomento((() => { try { const q = new URLSearchParams(location.search).get('hora'); if (q && MOMENTOS[q]) return q; } catch (e) {} return momentoDeHora(); })());
-  const tamano = () => { const w = canvas.clientWidth, h = canvas.clientHeight; ren.setSize(w, h, false); if (fx) { fx.c.setPixelRatio(ren.getPixelRatio()); fx.c.setSize(w, h); } cam.aspect = w / h; cam.fov = w < h ? 62 : 42; cam.updateProjectionMatrix(); };
+  const tamano = () => { const w = canvas.clientWidth, h = canvas.clientHeight; ren.setSize(w, h, false); if (fx) { fx.c.setPixelRatio(ren.getPixelRatio()); fx.c.setSize(w, h); } cam.aspect = w / h; cam.fov = w < h ? 62 : 42; cam.updateProjectionMatrix();
+    if (fx) fx.tilt.forEach((p, i) => { const px = (i % 2 ? h : w) * ren.getPixelRatio(); if (i % 2) p.uniforms.v.value = 4.5 / px; else p.uniforms.h.value = 4.5 / px; }); };
   tamano(); window.addEventListener('resize', tamano);
 
   /* tocar */
@@ -1571,7 +1584,9 @@ export function crearEscena(canvas, avisar, opts = {}) {
       r.agS.rotation.z = -sg / 60 * Math.PI * 2; r.agM.rotation.z = -mi / 60 * Math.PI * 2; r.agH.rotation.z = -ho / 12 * Math.PI * 2; }
     if (st.deco) { st.deco.aro1.rotation.z = t * 0.2; st.deco.aro2.rotation.z = -t * 0.12; st.deco.pts.forEach((m, i) => { m.position.y += Math.sin(t + i) * 0.0015; }); }
     if (EST && !EST.hecho && ++EST.n >= 45 && pendEst === 0 && performance.now() - EST.t0 > 7000) { EST.hecho = true; fotoEstudio(); }
-    if (!st.pausa) { if (fx && !window.__sinEfectos) { /* __sinEfectos: botón "Efectos" del modo prueba */ fx.acabado.uniforms.t.value = t; fx.c.render(dt); } else ren.render(esc, cam); }
+    if (!st.pausa) { if (fx && !window.__sinEfectos) { /* __sinEfectos: botón "Efectos" del modo prueba */ fx.acabado.uniforms.t.value = t;
+      if (fx.tilt.length) { const r = st.foco ? 0.5 : 0.45; fx.tilt.forEach(p => { p.uniforms.r.value += (r - p.uniforms.r.value) * 0.08; }); }
+      fx.c.render(dt); } else ren.render(esc, cam); }
     if (!listo) { listo = true; avisar('listo'); }
     requestAnimationFrame(loop);
   };
