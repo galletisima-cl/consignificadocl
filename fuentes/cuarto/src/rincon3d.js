@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { crearCaminos, crearPersonaje } from './personaje.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -1336,6 +1337,19 @@ export function crearEscena(canvas, avisar, opts = {}) {
     return [x, z];
   };
   const caminar = d => { if (!d) return; const a = st.yaw + st.gYaw * 0.9, nx = st.x - Math.sin(a) * d, nz = st.z - Math.cos(a) * d; const [rx, rz] = resolver(nx, nz); st.paso += Math.hypot(rx - st.x, rz - st.z); st.x = rx; st.z = rz; };
+  /* 20 dic: personaje que recorre el cuarto (datos.personaje: 'el' o 'ella'). st.x/st.z pasa a ser donde está parado y la cámara lo sigue desde atrás (tercera persona).
+     ?personaje=el|ella|no lo fuerza para probar */
+  const QUIEN = (() => { const q = new URLSearchParams(location.search).get('personaje'); const v = q || opts.personaje; return !EST && ['el', 'ella'].includes(v) ? v : ''; })();
+  const PJ = QUIEN ? crearPersonaje(QUIEN, cargador, esc) : null;
+  const conPJ = () => PJ && PJ.listo;
+  let caminoA = null; /* se arma la primera vez que camina */
+  const irA = (x, z) => { const [dx, dz] = resolver(x, z); st.destino = { x: dx, z: dz }; st.ruta = null;
+    if (conPJ()) { if (!caminoA) caminoA = crearCaminos(LIM, (a, b) => { const [u, w] = resolver(a, b); return Math.hypot(u - a, w - b) < 0.02; }); st.ruta = caminoA(st.x, st.z, dx, dz); st.largo = st.ruta.reduce((s, q, i, R) => { const o = i ? R[i - 1] : st; return s + Math.hypot(q.x - o.x, q.z - o.z); }, 0); } };
+  /* dónde se para frente a un objeto: al lado de la cámara de ese objeto, para no taparlo */
+  const lugarDe = k => { const f = FOCOS[k], dx = f.c[0] - f.p[0], dz = f.c[2] - f.p[2], d = Math.hypot(dx, dz) || 1;
+    return [1, -1].map(l => { const x = f.p[0] - dz / d * 1.1 * l, z = f.p[2] + dx / d * 1.1 * l, [rx, rz] = resolver(x, z); return [rx, rz, Math.hypot(rx - x, rz - z)]; }).sort((a, b) => a[2] - b[2])[0]; };
+  /* tocar un objeto: camina hasta él y recién ahí se acerca la cámara (otro toque mientras camina = llegar al tiro) */
+  const irFoco = k => { if (st.foco) { st.foco = null; avisar('sinfoco'); } const [x, z] = lugarDe(k); if (Math.hypot(x - st.x, z - st.z) < 0.6) return false; irA(x, z); st.pend = k; st.pendT = 0; return true; };
   /* marca dorada en el piso al tocar para caminar */
   const marcaPiso = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.3, 40), new THREE.MeshBasicMaterial({ color: '#ffc85a', transparent: true, opacity: 0, depthWrite: false }));
   marcaPiso.rotation.x = -Math.PI / 2; marcaPiso.position.y = 0.03; esc.add(marcaPiso);
@@ -1420,11 +1434,12 @@ export function crearEscena(canvas, avisar, opts = {}) {
       if ((a === 'corazon' && !corEst.on) || (a === 'consola' && !conEst.on)) { if (st.foco) { st.foco = null; avisar('sinfoco'); } return; }
       if (a === 'librero' && st.foco === 'librero') { if (nl !== undefined) sacarLibro(nl); return; }
       if (st.foco === a) avisar(a);
-      else { st.foco = a; if (!st.libre) st.yaw = 0; st.yawVel = 0; st.destino = null; avisar('foco:' + a); }
+      else if (conPJ() && st.libre && st.pend !== a && irFoco(a)) { /* va caminando */ }
+      else { st.foco = a; st.pend = null; if (!st.libre) st.yaw = 0; st.yawVel = 0; st.destino = null; avisar('foco:' + a); }
     } else if (st.foco) { st.foco = null; avisar('sinfoco'); }
     else if (st.libre) {
       const hp = ray.intersectObject(piso, false)[0];
-      if (hp) { const [dx, dz] = resolver(hp.point.x, hp.point.z); st.destino = { x: dx, z: dz }; marcaPiso.position.x = dx; marcaPiso.position.z = dz; marcaPiso.material.opacity = 0.9; marcaPiso.scale.setScalar(0.6); }
+      if (hp) { st.pend = null; irA(hp.point.x, hp.point.z); const { x: dx, z: dz } = st.destino; marcaPiso.position.x = dx; marcaPiso.position.z = dz; marcaPiso.material.opacity = 0.9; marcaPiso.scale.setScalar(0.6); }
     }
   };
   canvas.addEventListener('click', e => { if (st.movido) { st.movido = false; return; } tocar(e); });
@@ -1437,7 +1452,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     if (!a.horiz) {
       if (!st.libre || st.foco) return;
       const pv = (dy - (a.dy || 0)) * 0.0015; a.dy = dy;
-      st.destino = null; caminar(pv * 6); st.avVel = pv * 0.5; st.movido = true; return;
+      st.destino = null; st.pend = null; caminar(pv * 6); st.avVel = pv * 0.5; st.movido = true; return;
     }
     const ahora = performance.now(), paso = (dx - a.dx) * (st.libre ? 0.0026 : 0.003);
     st.yaw = st.libre ? st.yaw + paso : Math.max(-1.05, Math.min(1.05, st.yaw + paso));
@@ -1493,7 +1508,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     if (st.deco && cam.aspect < 1 && !st.foco) { objP.x += 1.6; objM.x += 2.4; objP.z += 1.0; objM.y -= 0.4; }
     if (Math.abs(st.prog - st.ultProg) > 0.002 && st.foco) { st.foco = null; avisar('sinfoco'); }
     if (st.libre && st.focoAnt && !st.foco) { /* al salir de un objeto se queda parado frente a él */
-      const f = FOCOS[st.focoAnt]; if (f) { const [px, pz] = resolver(f.p[0], f.p[2]); st.x = px; st.z = pz; st.yaw = Math.atan2(-(f.c[0] - f.p[0]), -(f.c[2] - f.p[2])); st.yawS = st.yaw; st.yawVel = 0; st.avVel = 0; }
+      const f = FOCOS[st.focoAnt]; if (f) { const [px, pz] = conPJ() ? lugarDe(st.focoAnt) : resolver(f.p[0], f.p[2]); st.x = px; st.z = pz; st.yaw = Math.atan2(-(f.c[0] - f.p[0]), -(f.c[2] - f.p[2])); st.yawS = st.yaw; st.yawVel = 0; st.avVel = 0; }
     }
     st.focoAnt = st.foco;
     if (st.tour && st.tour.fase === 'ver' && !st.tourPausa) { st.tour.t += dt; if (st.tour.t > st.tour.espera) { st.foco = null; avisar('sinfoco'); st.tour.i++; if (st.tour.i >= st.tour.lista.length) { st.tour = null; avisar('tourfin'); } else { st.tour.fase = 'ir'; st.tour.puesto = false; } } }
@@ -1514,20 +1529,34 @@ export function crearEscena(canvas, avisar, opts = {}) {
       const T = st.tour;
       if (T && T.fase === 'ir') {
         const k = T.lista[T.i], f = FOCOS[k];
-        if (!T.puesto) { const [dx, dz] = resolver(f.p[0], f.p[2]); st.destino = { x: dx, z: dz }; T.puesto = true; T.t = 0; avisar('tour:' + T.i); }
+        if (!T.puesto) { const [lx, lz] = conPJ() ? lugarDe(k) : f.p.filter((_, i) => i !== 1); irA(lx, lz); T.puesto = true; T.t = 0; avisar('tour:' + T.i); }
         T.t += dt;
         const ddx = (st.destino ? st.destino.x : f.c[0]) - st.x, ddz = (st.destino ? st.destino.z : f.c[2]) - st.z;
-        if (Math.hypot(ddx, ddz) > 0.3) { let meta = Math.atan2(-ddx, -ddz), dif = meta - st.yaw; dif = Math.atan2(Math.sin(dif), Math.cos(dif)); st.yaw += dif * Math.min(1, dt * (st.rapido ? 5 : 2.2)); }
-        if (!st.destino || T.t > 12) { st.destino = null; st.foco = k; avisar('foco:' + k); T.fase = 'ver'; T.t = 0; }
+        if (!st.ruta && Math.hypot(ddx, ddz) > 0.3) { let meta = Math.atan2(-ddx, -ddz), dif = meta - st.yaw; dif = Math.atan2(Math.sin(dif), Math.cos(dif)); st.yaw += dif * Math.min(1, dt * (st.rapido ? 5 : 2.2)); }
+        if (!st.destino || T.t > (PJ ? 16 : 12)) { st.destino = null; st.foco = k; avisar('foco:' + k); T.fase = 'ver'; T.t = 0; }
       }
       if (!st.arrastre) { caminar(st.avVel * 6); st.avVel *= Math.pow(0.2, dt); }
-      if (st.destino) {
+      if (st.destino && st.ruta) { /* con personaje: sigue el camino y la cámara gira de a poco hacia donde va */
+        const q = st.ruta[0], dx = q.x - st.x, dz = q.z - st.z, d = Math.hypot(dx, dz), ult = st.ruta.length === 1;
+        const tope = (st.rapido ? 2.2 : 1) * Math.max(1.5, Math.min(3, st.largo / 3)); st.velo = Math.min(tope, (st.velo || 0) + dt * 5);
+        const v = Math.min(d, dt * (ult ? Math.min(st.velo, Math.max(0.5, d * 3)) : st.velo));
+        if (d > 1e-4) { st.x += dx / d * v; st.z += dz / d * v; }
+        if (st.largo > 1.2 && !st.arrastre) { const dif = Math.atan2(-dx, -dz) - st.yaw; if (d > 0.4) st.yaw += Math.atan2(Math.sin(dif), Math.cos(dif)) * Math.min(1, dt * 1.7); }
+        if (d - v < 0.04) { st.ruta.shift(); if (!st.ruta.length) { st.ruta = st.destino = null; st.velo = 0; } }
+      } else if (st.destino) {
         const dx = st.destino.x - st.x, dz = st.destino.z - st.z, d = Math.hypot(dx, dz), v = Math.min(d, dt * (st.rapido ? 2.2 : 1) * Math.max(0.5, Math.min(1.6, d * 1.1)));
         if (d < 0.04) st.destino = null; else { const [rx, rz] = resolver(st.x + dx / d * v, st.z + dz / d * v); if (Math.hypot(rx - st.x, rz - st.z) < v * 0.15) st.destino = null; st.paso += Math.hypot(rx - st.x, rz - st.z); st.x = rx; st.z = rz; }
       }
       st.rapidez += (Math.hypot(st.x - x0, st.z - z0) / Math.max(dt, 1e-3) - st.rapidez) * Math.min(1, dt * 6);
+      if (st.pend && !st.destino) { st.pendT += dt; if (st.pendT > 0.35) { const k = st.pend; st.pend = null; st.foco = k; st.yawVel = 0; avisar('foco:' + k); } } /* llegó: mira el objeto un instante y la cámara se acerca */
       const bob = Math.sin(st.paso * 4.5) * Math.min(1, st.rapidez / 1.5) * 0.018;
       objP = new THREE.Vector3(st.x, OJOS + bob, st.z); objM = new THREE.Vector3(st.x, OJOS - 0.75, st.z - 6);
+      if (conPJ()) { if (st.rapidez > 0.12) PJ.meta = Math.hypot(st.x - x0, st.z - z0) > 1e-4 ? Math.atan2(st.x - x0, st.z - z0) : PJ.meta; else if (st.pend || (T && !st.destino)) { const c = FOCOS[st.pend || T.lista[T.i]].c; PJ.meta = Math.atan2(c[0] - st.x, c[2] - st.z); } }
+    }
+    if (conPJ()) {
+      if (enfocado) { const [lx, lz] = lugarDe(st.foco); st.x = lx; st.z = lz; st.rapidez = 0; st.velo = 0; st.ruta = null; PJ.meta = Math.atan2(enfocado.c[0] - lx, enfocado.c[2] - lz); }
+      if (PJ.meta === undefined) PJ.meta = Math.PI; const dg = PJ.meta - PJ.giro; PJ.giro += Math.atan2(Math.sin(dg), Math.cos(dg)) * Math.min(1, dt * 8);
+      PJ.g.position.set(st.x, 0, st.z); PJ.g.rotation.y = PJ.giro; PJ.cuadro(dt, enfocado ? 0 : st.rapidez);
     }
     if (enfocado) { objP = new THREE.Vector3(...enfocado.p); objM = new THREE.Vector3(...enfocado.c); }
     if (!st.libre || enfocado) { objP.x += st.puntero[0] * 0.25; objP.y -= st.puntero[1] * 0.15; }
@@ -1542,8 +1571,17 @@ export function crearEscena(canvas, avisar, opts = {}) {
     objM.copy(objP).add(dir); objM.y += Math.sin(giroX) * dist * -1;
     const vz = st.rapido ? (enfocado ? 0.02 : 0.01) : enfocado ? 0.2 : 0.1;
     objP.y += Math.sin(t * 0.7) * 0.012; objP.x += Math.sin(t * 0.45) * 0.01;
-    if (st.libre && !enfocado) { suave.p.lerp(objP, 1 - Math.pow(st.rapido ? 0.01 : 0.06, dt)); const meta = suave.p.clone().add(objM.clone().sub(objP)); suave.m.lerp(meta, 1 - Math.pow(st.rapido ? 0.002 : 0.02, dt)); }
+    if (conPJ() && st.libre && !enfocado) { /* la mueve la cámara de tercera persona, más abajo */ }
+    else if (st.libre && !enfocado) { suave.p.lerp(objP, 1 - Math.pow(st.rapido ? 0.01 : 0.06, dt)); const meta = suave.p.clone().add(objM.clone().sub(objP)); suave.m.lerp(meta, 1 - Math.pow(st.rapido ? 0.002 : 0.02, dt)); }
     else { suave.p.lerp(objP, 1 - Math.pow(vz, dt)); suave.m.lerp(objM, 1 - Math.pow(vz * 0.8, dt)); }
+    if (conPJ() && st.libre && !enfocado) { /* cámara de tercera persona: detrás y sobre el hombro; si hay una pared atrás, se acerca y sube */
+      const a = giroY, sx = Math.sin(a), sz = Math.cos(a), D = 3.7; let dd = D;
+      const tope = (o, s, lo, hi) => { if (s > 1e-3) dd = Math.min(dd, (hi - o) / s); else if (s < -1e-3) dd = Math.min(dd, (lo - o) / s); };
+      tope(st.x, sx, -7.3, 7.3); tope(st.z, sz, -4.5, 15.7); dd = Math.max(0.9, dd);
+      PJ.dd = PJ.dd === undefined ? dd : PJ.dd + (dd - PJ.dd) * Math.min(1, dt * 5); const q = PJ.dd, alto = 2.75 + (D - q) * 0.5;
+      const P0 = new THREE.Vector3(st.x + sx * q, alto, st.z + sz * q), M0 = new THREE.Vector3(st.x - sx * 1.6, 1.45 - giroX * 2, st.z - sz * 1.6);
+      suave.p.lerp(P0, 1 - Math.pow(st.rapido ? 0.001 : 0.03, dt)); suave.m.lerp(M0, 1 - Math.pow(st.rapido ? 0.001 : 0.02, dt));
+    }
     cam.position.copy(suave.p); cam.lookAt(suave.m);
     /* corazón */
     st.latido = Math.max(0, st.latido - dt * 1.6);
@@ -1634,7 +1672,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
   requestAnimationFrame(loop);
 
   return {
-    ...(location.hash.includes('prueba') ? { _st: st } : {}), /* solo para pruebas */
+    ...(location.hash.includes('prueba') ? { _st: st, _pj: PJ, _lugar: lugarDe } : {}), /* solo para pruebas */
     progreso(p) { st.prog = p; },
     latir,
     corazon(on, animar = false) { corEst.on = on; if (!animar) corEst.p = on ? 1 : 0; else if (on) { estallido(new THREE.Vector3(0, 1.4, 5), 1.2); setTimeout(latir, 1300); } },
@@ -1682,7 +1720,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
         if (hechas === urls.length || hechas === 2) { const q = st0.cuadro; q.fotosT = lista.filter(Boolean); q.i = 0; q.fotoA.material.map = q.fotosT[0]; q.fotoB.material.map = q.fotosT[1 % q.fotosT.length]; q.fotoA.material.needsUpdate = q.fotoB.material.needsUpdate = true; }
       }, undefined, () => { hechas++; }));
     },
-    recorrido(lista, espera = 6) { st.tour = { lista: lista.filter(k => FOCOS[k]), i: 0, fase: 'ir', puesto: false, t: 0, espera }; st.foco = null; st.destino = null; },
+    recorrido(lista, espera = 6) { st.tour = { lista: lista.filter(k => FOCOS[k]), i: 0, fase: 'ir', puesto: false, t: 0, espera }; st.foco = null; st.destino = null; st.pend = null; },
     detenerRecorrido() { finTour(); },
     rapido(on) { st.rapido = on; },
     entrada() { suave.p.set(0, 3.1, 14.6); suave.m.set(0, 2.4, 6); },
@@ -1691,7 +1729,7 @@ export function crearEscena(canvas, avisar, opts = {}) {
     persiana(abajo) { PER.meta = abajo ? 1 : 0; PER.avisar = true; },
     persianaAbajo() { return PER.meta === 1; },
     persianaTexto(info) { const n = texPersiana(info); n.repeat.y = telaT.repeat.y; telaT.dispose(); telaT = n; tela.material.map = n; tela.material.needsUpdate = true; },
-    empujar(dYaw, dAv) { finTour(); st.yawVel += dYaw * 0.55; st.avVel += dAv * 0.55; st.destino = null; if (st.foco) { st.foco = null; avisar('sinfoco'); } },
+    empujar(dYaw, dAv) { finTour(); st.yawVel += dYaw * 0.55; st.avVel += dAv * 0.55; st.destino = null; st.pend = null; if (st.foco) { st.foco = null; avisar('sinfoco'); } },
     acento(hex, corazonHex, texto) {
       if (corazonHex && st0.hm) { st0.hm.material.color.set(corazonHex); mitades.forEach(x => x.m.material.color.set(corazonHex)); }
       if (!st.deco) return;

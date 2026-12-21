@@ -312,6 +312,8 @@ function limpiar(d, id) {
     fondo: FONDOS.includes(d.fondo) ? d.fondo : "corazones",
     // perfil transversal (solo cambia el fondo y las figuras que flotan): navidad o verano
     temporada: ["navidad", "verano"].includes(d.temporada) ? d.temporada : "",
+    // personaje que recorre el cuarto: él, ella o ninguno
+    personaje: ["el", "ella"].includes(d.personaje) ? d.personaje : "",
     cielo: {
       on: !!(d.cielo && d.cielo.on),
       /* 5 dic: país, región y ciudad en texto (antes solo una clave de 9 ciudades chilenas; las claves antiguas se siguen aceptando) */

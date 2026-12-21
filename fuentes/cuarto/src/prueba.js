@@ -14,7 +14,7 @@ const MODOS = {
 let LS = 'cs-prueba'; /* espacio del modo que atiende la petición en curso */
 
 export const SEMILLA = () => ({
-  tipo: 'amor', de: 'Pedro', para: 'Ana', fecha: '2024-02-14', tema: 'pasion', wrapped: true, temporada: '',
+  tipo: 'amor', de: 'Pedro', para: 'Ana', fecha: '2024-02-14', tema: 'pasion', wrapped: true, temporada: '', personaje: 'ella',
   carta: 'Ana:\n\nEste es un regalo de prueba. Cambia esta carta desde el editor y mira cómo queda en el cuarto.\n\nCon cariño,\nPedro',
   mensajes: ['Me encanta cómo te ríes.', 'Gracias por acompañarme siempre.', 'Eres mi persona favorita.', 'Contigo todo es más fácil.', 'Quiero muchos años más contigo.'],
   qs: [{ q: '¿Dónde fue nuestra primera cita?', ops: ['En la playa', 'En el cine', 'En un café', 'En un parque'], ok: 2 }],
@@ -28,7 +28,7 @@ const escribir = e => { try { localStorage.setItem(LS, JSON.stringify(e)); } cat
 const estado = (M = MODOS[PRUEBA]) => { let e = leer(); if (!e) { e = { datos: M.borrador ? SEMILLA_BORRADOR() : SEMILLA(), cabina: [], abierto: null, creado: new Date().toISOString() }; escribir(e); } return e; };
 /* borrador: parte vacío, con lo mismo con que partía el registro (tipo Amor; se cambia en la lámina «Para quién es») */
 const SEMILLA_BORRADOR = () => ({
-  tipo: 'amor', de: '', para: '', tema: 'pasion', fondo: 'corazones', wrapped: true, temporada: '',
+  tipo: 'amor', de: '', para: '', tema: 'pasion', fondo: 'corazones', wrapped: true, temporada: '', personaje: '',
   citas: ['Picnic al atardecer', 'Ver las estrellas lejos de la ciudad', 'Cocinar juntos una receta nueva'],
   ruleta: { on: true, items: ['Un masaje de 15 minutos', 'Desayuno en la cama', 'Tú eliges la película', 'Cena que tú elijas', 'Un día sin lavar la loza', 'Salida sorpresa'] },
   final: 'Estos juegos son para los dos y muy pronto vamos a poder jugarlos juntos. Te amo.', qs: [], fotos: [], razones: [], canciones: [], apagadas: [], ocultas: [], tl: [], mensajes: [],

@@ -624,7 +624,7 @@ function Editor({ ses, onInicio }) {
   /* 10 dic: qué tiene cada lámina, qué borra «Limpiar» y cómo queda vacía. El tipo (Amor, Familia, Amistad) y «Ocultar en el cuarto» no se tocan. */
   const nFotos = (D.fotos || []).length;
   const LIMPIAR = {
-    para: { hay: !!(D.fecha || D.temporada), que: 'Se borran la fecha y el ambiente. El tipo de regalo (Amor, Familia o Amistad) se mantiene.', fn: d => ({ ...d, fecha: '', temporada: '' }) },
+    para: { hay: !!(D.fecha || D.temporada || D.personaje), que: 'Se borran la fecha, el ambiente y el personaje. El tipo de regalo (Amor, Familia o Amistad) se mantiene.', fn: d => ({ ...d, fecha: '', temporada: '', personaje: '' }) },
     carta: { hay: !!(D.carta || '').trim(), que: 'Se borra todo el texto de la carta.', fn: d => ({ ...d, carta: '' }) },
     fotos: { hay: nFotos > 0, que: `Se borran ${nFotos === 1 ? 'la foto subida' : 'las ' + nFotos + ' fotos subidas'} y sus pies de foto.`, archivos: () => (D.fotos || []).flatMap(f => [f.ruta, f.mini]), fn: d => ({ ...d, fotos: [] }) },
     librero: { hay: (D.mensajes || []).length > 0, que: 'Se borran todos los mensajes de los libros.', fn: d => ({ ...d, mensajes: [] }) },
@@ -645,6 +645,9 @@ function Editor({ ses, onInicio }) {
     para: <>
       <div className="tipos">{[['amor', 'amor', 'Amor'], ['familia', 'casa', 'Familia'], ['amistad', 'amistad', 'Amistad']].map(([k, i, n]) => (
         <button type="button" key={k} className={'tipo' + (D.tipo === k ? ' on' : '')} onClick={() => cambiarPerfil(() => setD(d => conTipo(d, k)))}><Ico n={i} t={28} />{n}</button>))}</div>
+      <label className="etq-temporada">¿Quién recorre el cuarto? <small>(un personaje que camina por su regalo)</small></label>
+      <div className="tipos temporadas">{[['ella', 'ella', 'Ella'], ['el', 'el', 'Él'], ['', 'nada', 'Sin personaje']].map(([k, i, n]) => (
+        <button type="button" key={k || 'nada'} aria-pressed={(D.personaje || '') === k} className={'tipo' + ((D.personaje || '') === k ? ' on' : '')} onClick={() => setD(d => ({ ...d, personaje: k }))}><Ico n={i} t={24} />{n}</button>))}</div>
       <label className="etq-temporada">Ambiente <small>(opcional: solo cambia el fondo)</small></label>
       <div className="tipos temporadas">{[['', 'nada', 'Ninguno'], ['navidad', 'arbol', 'Navidad'], ['verano', 'sol', 'Verano']].map(([k, i, n]) => (
         <button type="button" key={k || 'nada'} className={'tipo' + ((D.temporada || '') === k ? ' on' : '')} onClick={() => cambiarPerfil(() => setD(d => ({ ...d, temporada: k })))}><Ico n={i} t={24} />{n}</button>))}</div>
