@@ -50,7 +50,7 @@ export function crearPersonaje(quien, cargador, esc) {
     m.scale.multiplyScalar(k); m.position.y -= b.min.y * k; cuerpo.add(m);
     const ojos = [];
     m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
-      if (o.morphTargetDictionary && o.morphTargetDictionary.parpadeo !== undefined) ojos.push(o);
+      if (o.morphTargetDictionary && o.morphTargetDictionary.parpadeo !== undefined) { o.morphTargetInfluences.fill(0); ojos.push(o); }
       const mt = o.material; if (mt.name === 'brillo') { mt.emissive = new THREE.Color('#ffffff'); mt.emissiveIntensity = 1.2; }
       /* luz de borde (rim light): un brillo cálido en el contorno, como en los juegos animados */
       else mt.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(1.0, 0.86, 0.7) * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0) * 0.32;'); }; });
