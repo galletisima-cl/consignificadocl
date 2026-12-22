@@ -1,11 +1,11 @@
 /* Personaje que recorre el cuarto (20 dic). Datos: datos.personaje = 'el' | 'ella' | '' (sin personaje).
-   El modelo es /modelos/personajes/<el|ella>.glb y debe traer dos animaciones: "caminar" (en el lugar, sin avanzar) y "espera".
-   Para cambiar de personaje basta con reemplazar el .glb; ajustar PASO si camina patinando. */
+   22 dic: personajes originales estilo juguete (fuentes/personajes/modelar.py, Blender), con el esqueleto y animaciones CC0 de KayKit.
+   El .glb trae "caminar" (en el lugar), "espera" y "saludo", y la forma "parpadeo" en los ojos. Ajustar PASO si camina patinando. */
 import * as THREE from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
-const ALTO = 2.1;                       /* alto en el cuarto (los muebles están a una escala un poco mayor que la real) */
-const PASO = { el: 0.775, ella: 0.739 }; /* metros por segundo que avanza la animación "caminar", dividido por el alto del modelo */
+const ALTO = 1.95;                      /* alto en el cuarto: personaje de proporciones de juguete (cabeza grande) */
+const PASO = 0.36;                      /* lo que avanza por segundo la animación "caminar" (2 pasos de 0,39 en 1,04 s), dividido por el alto del modelo */
 
 /* buscador de caminos (pathfinding A*) sobre una grilla de 25 cm; libre(x, z) dice si ahí se puede pisar */
 export function crearCaminos(L, libre) {
@@ -35,20 +35,66 @@ export function crearCaminos(L, libre) {
 
 export function crearPersonaje(quien, cargador, esc) {
   const g = new THREE.Group(); g.visible = false; esc.add(g);
-  const p = { g, listo: false, giro: Math.PI, cuadro() {} };
-  /* sombra de contacto: un círculo suave bajo los pies */
-  const c = document.createElement('canvas'); c.width = c.height = 64; { const x = c.getContext('2d'), d = x.createRadialGradient(32, 32, 2, 32, 32, 31); d.addColorStop(0, 'rgba(30,22,24,.42)'); d.addColorStop(1, 'rgba(30,22,24,0)'); x.fillStyle = d; x.fillRect(0, 0, 64, 64); }
-  const som = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); som.rotation.x = -Math.PI / 2; som.position.y = 0.045; g.add(som);
+  const cuerpo = new THREE.Group(); g.add(cuerpo); /* aquí van el estirar y aplastar (squash & stretch) y la inclinación, sin tocar la posición */
+  const p = { g, listo: false, giro: Math.PI, mirar: null, cuadro() {}, llegar() {} };
+  const blando = (c, d) => { const k = document.createElement('canvas'); k.width = k.height = 64; const x = k.getContext('2d'), r = x.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, c); r.addColorStop(1, d); x.fillStyle = r; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(k); };
+  /* sombra de contacto bajo los pies (se achica cuando salta) */
+  const som = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), new THREE.MeshBasicMaterial({ map: blando('rgba(30,22,24,.42)', 'rgba(30,22,24,0)'), transparent: true, depthWrite: false })); som.rotation.x = -Math.PI / 2; som.position.y = 0.045; g.add(som);
+  /* nubecitas de polvo al arrancar, frenar o girar fuerte (dust puffs) */
+  const polvoT = blando('rgba(255,250,240,.95)', 'rgba(255,245,230,0)'), nubes = [];
+  const polvo = (n, fuerza = 1) => { for (let i = 0; i < n; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: polvoT, transparent: true, depthWrite: false, opacity: 0.85 }));
+    const a = p.giro + Math.PI + (Math.random() - 0.5) * 2.2, d = 0.15 + Math.random() * 0.2; s.position.set(g.position.x + Math.sin(a) * d, 0.08, g.position.z + Math.cos(a) * d);
+    s.userData = { v: new THREE.Vector3(Math.sin(a) * 0.6 * fuerza, 0.35 + Math.random() * 0.3, Math.cos(a) * 0.6 * fuerza), vida: 0, dura: 0.5 + Math.random() * 0.35, t0: 0.12 + Math.random() * 0.1 }; s.scale.setScalar(0.1); esc.add(s); nubes.push(s); } };
   cargador.load('/modelos/personajes/' + quien + '.glb', gl => {
     const m = clone(gl.scene); m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m, true), alto = b.max.y - b.min.y, k = ALTO / alto;
-    m.scale.multiplyScalar(k); m.position.y -= b.min.y * k; g.add(m);
-    m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.material.transparent) { o.material.transparent = false; o.material.alphaTest = 0.45; o.material.side = THREE.DoubleSide; } });
+    m.scale.multiplyScalar(k); m.position.y -= b.min.y * k; cuerpo.add(m);
+    const ojos = [];
+    m.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+      if (o.morphTargetDictionary && o.morphTargetDictionary.parpadeo !== undefined) ojos.push(o);
+      const mt = o.material; if (mt.name === 'brillo') { mt.emissive = new THREE.Color('#ffffff'); mt.emissiveIntensity = 1.2; }
+      /* luz de borde (rim light): un brillo cálido en el contorno, como en los juegos animados */
+      else mt.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(1.0, 0.86, 0.7) * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0) * 0.32;'); }; });
+    const cab = m.getObjectByName('head');
     const mz = new THREE.AnimationMixer(m), an = n => { const a = mz.clipAction(THREE.AnimationClip.findByName(gl.animations, n)); a.play(); return a; };
     const camina = an('caminar'), espera = an('espera'); let peso = 0; camina.setEffectiveWeight(0);
-    const natural = PASO[quien] * ALTO;
-    p.cuadro = (dt, v) => { /* mezcla suave (crossfade) entre esperar y caminar, y la zancada sigue a la velocidad real */
-      peso += ((v > 0.12 ? 1 : 0) - peso) * Math.min(1, dt * 8); camina.setEffectiveWeight(peso); espera.setEffectiveWeight(1 - peso); camina.setEffectiveTimeScale(Math.max(0.55, Math.min(1.9, v / natural))); mz.update(dt); };
+    const saludo = mz.clipAction(THREE.AnimationClip.findByName(gl.animations, 'saludo')); saludo.setLoop(THREE.LoopOnce); saludo.clampWhenFinished = false;
+    const natural = PASO * ALTO;
+    /* resorte para estirar y aplastar: e = cuánto se estira (+) o aplasta (−) */
+    let e = 0, ev = 0, vAnt = 0, rotAnt = null, incl = 0, ladeo = 0, salto = 0, parp = 2 + Math.random() * 2, parpT = -1, mira = 0, sal = 0;
+    p.llegar = () => { ev -= 2.2; polvo(3, 0.5); if (saludo.getClip()) { saludo.reset(); saludo.setEffectiveWeight(1); saludo.fadeIn(0.15).play(); sal = saludo.getClip().duration; } };
+    const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), qy = new THREE.Quaternion(), arriba = new THREE.Vector3(0, 1, 0);
+    p.cuadro = (dt, v) => {
+      peso += ((v > 0.12 ? 1 : 0) - peso) * Math.min(1, dt * 8); camina.setEffectiveWeight(peso); espera.setEffectiveWeight(1 - peso);
+      camina.setEffectiveTimeScale(Math.max(0.6, Math.min(2, v / natural)));
+      if (sal > 0) { sal -= dt; if (sal < 0.2) saludo.fadeOut(0.2); }
+      /* arranque y frenada: impulso al resorte y polvo */
+      const ac = (v - vAnt) / Math.max(dt, 1e-3);
+      if (vAnt < 0.25 && v >= 0.25) { ev += 1.8; polvo(4, 1); } else if (vAnt > 0.5 && v < 0.15) { ev -= 2.6; polvo(3, 0.6); }
+      vAnt = v;
+      /* giro: se ladea hacia la curva (banking); si gira muy fuerte, polvo */
+      const r = g.rotation.y, w = rotAnt === null ? 0 : Math.atan2(Math.sin(r - rotAnt), Math.cos(r - rotAnt)) / Math.max(dt, 1e-3); rotAnt = r;
+      if (Math.abs(w) > 5 && v > 0.8 && Math.random() < dt * 8) polvo(1, 0.8);
+      ladeo += (Math.max(-0.22, Math.min(0.22, -w * v * 0.035)) - ladeo) * Math.min(1, dt * 6);
+      incl += (Math.max(-0.12, Math.min(0.2, v * 0.045 + ac * 0.02)) - incl) * Math.min(1, dt * 5);
+      ev += (-90 * e - 9 * ev) * dt; e += ev * dt; e = Math.max(-0.22, Math.min(0.22, e));
+      const bote = v > 0.3 ? Math.abs(Math.sin(camina.time / camina.getClip().duration * Math.PI * 2)) * 0.035 * Math.min(1, v / natural) : 0;
+      cuerpo.scale.set(1 - e * 0.5, 1 + e + bote * 0.6, 1 - e * 0.5); cuerpo.position.y = bote * 0.6; cuerpo.rotation.set(incl, 0, ladeo, 'YXZ');
+      som.scale.setScalar(1 - bote * 2);
+      mz.update(dt);
+      /* mira hacia el objeto que va a ver (gira la cabeza encima de la animación) */
+      let meta = 0; if (p.mirar && v < 0.6) { const d = Math.atan2(p.mirar[0] - g.position.x, p.mirar[2] - g.position.z) - p.giro; meta = Math.max(-0.8, Math.min(0.8, Math.atan2(Math.sin(d), Math.cos(d)))); }
+      mira += (meta - mira) * Math.min(1, dt * 4);
+      if (cab && Math.abs(mira) > 0.002) { cab.getWorldQuaternion(q1); qy.setFromAxisAngle(arriba, mira); cab.parent.getWorldQuaternion(q2).invert(); cab.quaternion.copy(q2.multiply(qy.multiply(q1))); }
+      /* parpadeo cada 2 a 5 segundos (a veces doble) */
+      parp -= dt; if (parp < 0) { parpT = 0; parp = Math.random() < 0.2 ? 0.25 : 2 + Math.random() * 3; }
+      let cierre = 0; if (parpT >= 0) { parpT += dt; cierre = parpT < 0.07 ? parpT / 0.07 : parpT < 0.15 ? 1 - (parpT - 0.07) / 0.08 : 0; if (parpT >= 0.15) parpT = -1; }
+      ojos.forEach(o => { o.morphTargetInfluences[o.morphTargetDictionary.parpadeo] = cierre; });
+    };
     p.listo = true; g.visible = true;
   }, undefined, () => { p.fallo = true; });
-  return p;
+  const viejo = p;
+  /* el polvo se anima aunque el modelo no haya cargado */
+  const cuadroPolvo = dt => { for (let i = nubes.length - 1; i >= 0; i--) { const s = nubes[i], u = s.userData; u.vida += dt; const f = u.vida / u.dura;
+    if (f >= 1) { esc.remove(s); s.material.dispose(); nubes.splice(i, 1); continue; } s.position.addScaledVector(u.v, dt); u.v.multiplyScalar(Math.pow(0.15, dt)); s.scale.setScalar(u.t0 + f * 0.35); s.material.opacity = 0.85 * (1 - f) * (1 - f); } };
+  return new Proxy(viejo, { get(t, k) { if (k === 'cuadro') return (dt, v) => { cuadroPolvo(dt); t.cuadro(dt, v); }; return t[k]; }, set(t, k, val) { t[k] = val; return true; } });
 }
