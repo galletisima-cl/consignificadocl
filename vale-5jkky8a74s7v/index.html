@@ -136,7 +136,7 @@ const V=[ /* id fijo: no cambiar, con él se guarda lo canjeado. [id, antes, nom
 ['b','Vale por','McDonald','','burger','#ff9f68'],['c','Vale por','McDonald','','burger','#ff9f68'],
 ['d','Vale por','Desayuno Dulce','','desayuno','#ffc2d1'],
 ['e','Free Pass','Libre de Mandados','No aplica para obligaciones','pase','#8ce99a'],['f','Free Pass','Libre de Mandados','No aplica para obligaciones','pase','#8ce99a'],['g','Free Pass','Libre de Mandados','No aplica para obligaciones','pase','#8ce99a'],
-['h','Vale por','Helado','','helado','#a5d8ff'],['i','Vale por','Helado','','helado','#a5d8ff'],
+['h','Vale por','un IceCream','','helado','#a5d8ff'],['i','Vale por','un IceCream','','helado','#a5d8ff'],
 ['j','Vale por','Faltar al Colegio','','colegio','#d0bfff'],['k','Vale por','Faltar al Colegio','','colegio','#d0bfff'],['l','Vale por','Faltar al Colegio','','colegio','#d0bfff']];
 const $=i=>document.getElementById(i),dib=k=>`<svg viewBox="0 0 120 120" aria-hidden="true">${D[k]}</svg>`,bola=`<svg viewBox="0 0 24 24">${pelota}</svg>`;
 document.querySelectorAll('.pel').forEach(c=>c.innerHTML=Array.from({length:12},(_,i)=>`<i style="--x:${(i*37+4)%94}%;--y:${(i*53+6)%92}%;--w:${16+i*7%22}px;--o:${.35+i%3*.15};--s:${14+i*5%9}s;--e:-${i*2.9}s">${bola}</i>`).join(''));
